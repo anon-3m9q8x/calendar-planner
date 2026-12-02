@@ -696,7 +696,7 @@ window.App={evOn,find,addEvent,updateEvent,deleteEvent,isSeries,seriesRule,askSc
   /* 機能スクリプト用（public/*.js）。ext.connect()/ext.stats() は画面HTMLを返す。ext.prefs は設定画面に足すセクションHTMLを返す関数の配列。
      ext.travel(r,d,toId) は詳細パネルの移動欄に足すHTML（r は calc() の結果。経路が無い区間では r.pick が null）。 */
   ext:{prefs:[]}, get S(){return S}, get STORE(){return STORE}, get SERIES(){return SERIES}, get PLC(){return PLC}, get RLIST(){return RLIST},
-  get route(){return route}, get sel(){return sel}, calc, travel, blocks, warnings, live, head, reload:()=>reload(), offline, jd, dur, KIND, PKIND, MODES};
+  get route(){return route}, get loaded(){return LOADED}, get sel(){return sel}, calc, travel, blocks, warnings, live, head, reload:()=>reload(), offline, jd, dur, KIND, PKIND, MODES};
 addEventListener('DOMContentLoaded',()=>{netBanner();boot()});
 if('serviceWorker' in navigator&&location.protocol!=='file:') addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 </script>

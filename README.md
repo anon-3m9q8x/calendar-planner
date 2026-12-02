@@ -7,19 +7,25 @@
 - `public/` 画面（バニラJS、PWA）。`index.html` 本体、`api.js` 通信とパスキー、`edit.js` 編集フォーム、`drag.js` ドラッグ操作、`sw.js` アプリ殻のキャッシュ
 - 本番: Render の Web サービス（`calendar-planner-app`）と PostgreSQL（`calendar-planner-db`、Singapore）
 
-## 実装済み（Phase 1）
-- パスキーでのログイン。最初に登録した本人だけが使え、初回登録にはサーバーの `SETUP_TOKEN` が必要
-- 予定の登録・編集・削除（論理削除）、ドラッグでの時刻変更、繰り返し（この回だけ／以降／全体、例外の維持）
-- 日・3日・週・月・年・一覧の6表示
-- 端末間の同期（10秒ごとに差分を確認）、版による競合検出（409）、二重送信防止（Idempotency-Key）
-- 場所と、本人が手入力した移動枠（手段・所要時間・乗換・運賃・運転間隔）による移動・準備・余裕の計算と警告、1本前／1本後
-- PWA（インストール、オフライン時の表示）
+## 実装済み
+- パスキーでのログイン（本人専用。初回登録にはサーバーの `SETUP_TOKEN` が必要）、Google ログイン（環境変数を設定し、設定画面で連携したアカウントのみ）
+- 予定の登録・編集・削除、ドラッグでの時刻変更、繰り返し（この回だけ／以降／全体）、6表示
+- 端末間の同期、競合検出（409）、二重送信防止、オフライン中の変更の保存と再送（IndexedDB）
+- 場所と手入力の移動枠による移動判定、1本前／1本後
+- Google の経路検索（Routes API）と場所候補（Places API）。結果は保存せず表示のみ。月額予算で停止。Yahoo!乗換案内への導線
+- 通知（Web Push とアプリ内通知）: 開始前・出発前・朝と翌日のまとめ・移動不足。時刻変更で旧通知を取消、静音時間
+- 実績の記録、分析（時間配分・カテゴリ別・達成率・欠損率・交通費）、空き時間への TODO 割当と順序最適化の提案（承認制）
+- 外部アプリ連携: 接続と API トークン、候補の受信箱（承認制）、署名付き Webhook 受信、ICS 書き出し・取込、CSV 書き出し（`docs/integrations.md`）
 
-## 未実装（Phase 2 以降）
-- Google の場所検索・経路検索、Yahoo!乗換案内連携、乗換の詳細（番線など）
-- 通知、空き時間の割当・最適化、実績・分析、AI入力、予算制御
-- 外部アプリ・Google/Outlook/Apple との連携、受信箱
-- オフライン中の変更の保存と再送、Google ログイン
+## 未実装・条件付き
+- Google Calendar / Outlook / Apple Calendar との双方向同期（各社の OAuth アプリ登録が必要）、外部への送信 Webhook
+- 番線・乗車位置・出口・混雑・遅延情報（Google の経路検索では提供されない。許諾済みの鉄道データが必要）
+- AI による自然文・メール・画像からの予定抽出（現状は簡易な自然文解析のみ）、テンプレート、添付ファイル
+- 自作サイト側（学習サイトなど）の API 改修
+
+## 環境変数
+`DATABASE_URL`, `APP_ORIGIN`, `RP_ID`, `SETUP_TOKEN`, `NODE_ENV=production`, `APP_SECRET`,
+`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`（通知）, `GOOGLE_MAPS_API_KEY`（経路検索）, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`（Google ログイン）
 
 ## ローカルで動かす
 ```bash

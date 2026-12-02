@@ -101,6 +101,8 @@
     var a = t.getAttribute('data-notify');
     if (a === 'enable') enable(); else if (a === 'disable') disable(); else if (a === 'save') save(); else if (a === 'test') test(); else if (a === 'read') read(t.getAttribute('data-nid'));
   });
-  setTimeout(load, 800);
-  setInterval(function () { if (document.visibilityState === 'visible') list().then(function () { if (document.querySelector('[data-notify-sec]')) App.render(); }); }, 60000);
+  // ログインして予定を読み込むまで通知 API は呼ばない（未ログインの 401 を出さない）
+  var started = false;
+  setInterval(function () { if (!started && App.loaded) { started = true; load(); } }, 1000);
+  setInterval(function () { if (App.loaded && document.visibilityState === 'visible') list().then(function () { if (document.querySelector('[data-notify-sec]')) App.render(); }); }, 60000);
 })();
