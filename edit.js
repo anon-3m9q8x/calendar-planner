@@ -1,0 +1,288 @@
+/* edit.js — 予定の編集・新規作成・削除・繰り返し設定フォーム
+   window.App（calendar-ui.html 本体）に App.openEditor(d, id) を追加する。
+   自前の属性は data-ed、要素 id は ed- で始める。 */
+(function () {
+  'use strict';
+  var App = (window.App = window.App || {});
+  var WD = ['日', '月', '火', '水', '木', '金', '土'];
+  var ED = null; // {d, id, isNew, orig, okKey}
+
+  /* ---------- style ---------- */
+  if (!document.getElementById('ed-style')) {
+    var st = document.createElement('style');
+    st.id = 'ed-style';
+    st.textContent = [
+      '.ed{display:grid;gap:14px;min-width:0;font-size:14px}',
+      '.ed-f{display:grid;gap:4px;min-width:0}',
+      '.ed-f>label,.ed-f>.ed-cap{font-size:12px;color:var(--sub)}',
+      '.ed-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}',
+      '.ed input[type=text],.ed select,.ed input[type=date],.ed input[type=time],.ed textarea{width:100%;min-width:0;max-width:100%;min-height:36px;box-sizing:border-box;font:inherit;font-size:14px;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 8px}',
+      '.ed input[type=date],.ed input[type=time]{-webkit-appearance:none;appearance:none;display:block}',
+      '.ed textarea{min-height:72px;resize:vertical;line-height:1.5}',
+      '.ed [aria-invalid="true"]{border-color:var(--bad)}',
+      '.ed-chk{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font-size:14px}',
+      '.ed input[type=checkbox]{width:20px;height:20px;margin:0;flex:none;accent-color:var(--accent)}',
+      '.ed-wd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}',
+      '.ed-wd label{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:44px;border:1px solid var(--line);border-radius:6px;cursor:pointer;font-size:14px}',
+      '.ed-wd label:has(input:checked){border-color:var(--accent);background:var(--mute)}',
+      '.ed-box{border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:10px;background:var(--bg);min-width:0}',
+      '.ed-box ul{margin:0;padding-left:18px}',
+      '.ed-box .kv{grid-template-columns:64px minmax(0,1fr)}',
+      '.ed-err{font-size:14px}',
+      '.ed-err:empty{display:none}',
+      '.ed-foot{display:grid;gap:12px;border-top:1px solid var(--line);padding-top:14px}',
+      '.ed .btns .ed-sp{flex:1}',
+      '.ed [hidden]{display:none!important}'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+
+  /* ---------- helpers ---------- */
+  function U() { return App.util; }
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return U().esc(s == null ? '' : String(s)); }
+  function opts(map, cur) {
+    return Object.keys(map).map(function (k) {
+      return '<option value="' + esc(k) + '"' + (k === cur ? ' selected' : '') + '>' + esc(map[k]) + '</option>';
+    }).join('');
+  }
+  function validDate(d) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d || '')) return false;
+    var p = d.split('-'), x = new Date(+p[0], +p[1] - 1, +p[2]);
+    return x.getFullYear() === +p[0] && x.getMonth() === +p[1] - 1 && x.getDate() === +p[2];
+  }
+  function validTime(t) { return /^([01]\d|2[0-3]):[0-5]\d$/.test(t || ''); }
+  function defaults(d) {
+    var s = Math.min((Math.floor((App.NOW == null ? new Date().getHours() * 60 : App.NOW) / 60) + 1) * 60, 23 * 60), e = Math.min(s + 60, 23 * 60 + 59);
+    return { d: d, t: '', s: U().f(s), e: U().f(e), p: '', cat: 'life', st: 'tentative', fixed: false, allDay: false, notes: '', days: [], until: '' };
+  }
+  function fromEvent(ev, d) {
+    var v = defaults(d);
+    v.t = ev.t || ''; v.p = ev.p || ''; v.cat = ev.cat || 'life'; v.st = ev.st || 'tentative';
+    v.fixed = !!ev.fixed; v.allDay = !!ev.allDay; v.notes = ev.notes || '';
+    if (!v.allDay && ev.s && ev.e) { v.s = ev.s; v.e = ev.e; }
+    return v;
+  }
+  function when(v) { return U().jd(v.d) + ' ' + (v.allDay ? '終日' : v.s + '–' + v.e) + (v.p ? '・' + v.p : ''); }
+  function moveKey(v) { return [v.d, v.allDay ? 'A' : v.s + '-' + v.e, v.p].join('|'); }
+
+  /* ---------- render ---------- */
+  function render(v) {
+    var isNew = ED.isNew;
+    var html =
+      '<div class="btns" style="justify-content:space-between"><h2 id="ed-h">' + (isNew ? '予定を作成' : '予定を編集') + '</h2>' +
+      '<button type="button" class="pill sm" data-ed="close">閉じる</button></div>' +
+      '<div class="ed" id="ed-form">' +
+        '<div class="ed-f"><label for="ed-title">タイトル</label>' +
+          '<input type="text" id="ed-title" value="' + esc(v.t) + '" autocomplete="off" aria-describedby="ed-err-title">' +
+          '<div class="bad ed-err" id="ed-err-title" role="alert"></div></div>' +
+        '<div class="ed-f"><label for="ed-date">日付</label>' +
+          '<input type="date" id="ed-date" value="' + esc(v.d) + '" aria-describedby="ed-err-date">' +
+          '<div class="bad ed-err" id="ed-err-date" role="alert"></div></div>' +
+        '<label class="ed-chk"><input type="checkbox" id="ed-allday" data-ed="allday"' + (v.allDay ? ' checked' : '') + '>終日（時刻を決めない）</label>' +
+        '<div class="ed-f" id="ed-timerow"' + (v.allDay ? ' hidden' : '') + '><div class="ed-2">' +
+          '<div class="ed-f"><label for="ed-start">開始</label><input type="time" id="ed-start" value="' + esc(v.s) + '" aria-describedby="ed-err-time"></div>' +
+          '<div class="ed-f"><label for="ed-end">終了</label><input type="time" id="ed-end" value="' + esc(v.e) + '" aria-describedby="ed-err-time"></div>' +
+          '</div><div class="bad ed-err" id="ed-err-time" role="alert"></div></div>' +
+        '<div class="ed-f"><label for="ed-place">場所</label>' +
+          '<input type="text" id="ed-place" list="ed-places" value="' + esc(v.p) + '" autocomplete="off" placeholder="例：自宅">' +
+          '<datalist id="ed-places">' + (App.PLACES || []).map(function (p) { return '<option value="' + esc(p) + '"></option>'; }).join('') + '</datalist></div>' +
+        '<div class="ed-2">' +
+          '<div class="ed-f"><label for="ed-cat">カテゴリ</label><select id="ed-cat">' + opts(App.CAT || {}, v.cat) + '</select></div>' +
+          '<div class="ed-f"><label for="ed-st">状態</label><select id="ed-st">' + opts(App.ST || {}, v.st) + '</select></div>' +
+        '</div>' +
+        '<div class="ed-f"><label for="ed-fixed">時間の扱い</label><select id="ed-fixed">' +
+          '<option value="0"' + (v.fixed ? '' : ' selected') + '>可動（都合で動かしてよい）</option>' +
+          '<option value="1"' + (v.fixed ? ' selected' : '') + '>固定（動かさない）</option></select></div>' +
+        '<div class="ed-f"><label for="ed-notes">メモ</label><textarea id="ed-notes" rows="3">' + esc(v.notes) + '</textarea></div>' +
+        (isNew ?
+          '<div class="ed-f" role="group" aria-labelledby="ed-rep-cap"><div class="ed-cap" id="ed-rep-cap">繰り返し（繰り返す曜日を選ぶ。選ばなければ1回だけ）</div>' +
+            '<div class="ed-wd">' + WD.map(function (w, i) {
+              return '<label><input type="checkbox" id="ed-wd-' + i + '" value="' + i + '"' + (v.days.indexOf(i) >= 0 ? ' checked' : '') + '><span>' + w + '</span></label>';
+            }).join('') + '</div>' +
+            '<div class="ed-f" style="margin-top:8px"><label for="ed-until">繰り返しの終了日（空欄なら終わりなし）</label>' +
+            '<input type="date" id="ed-until" value="' + esc(v.until) + '" aria-describedby="ed-err-rep"></div>' +
+            '<div class="bad ed-err" id="ed-err-rep" role="alert"></div></div>'
+          : (ED.series ? '<div class="sub">この予定は繰り返しの1回です。保存・削除のときに、どの回まで反映するかを選べます。</div>' : '')) +
+        '<div class="ed-foot" id="ed-foot"></div>' +
+      '</div>';
+    App.sheet(html);
+    foot('main');
+  }
+
+  function foot(mode, extra) {
+    var el = $('ed-foot'); if (!el) return;
+    var h = '';
+    if (mode === 'main') {
+      h = '<div class="btns"><button type="button" class="pill fill" id="ed-save" data-ed="save">保存</button>' +
+          '<button type="button" class="pill" data-ed="close">やめる</button><span class="ed-sp"></span>' +
+          (ED.isNew ? '' : '<button type="button" class="pill bad" id="ed-del" data-ed="del">削除</button>') + '</div>';
+    } else if (mode === 'impact') {
+      h = '<div class="ed-box" id="ed-impact" role="status">' + extra + '</div>' +
+          '<div class="btns"><button type="button" class="pill fill" id="ed-confirm" data-ed="save">この内容で保存</button>' +
+          '<button type="button" class="pill" data-ed="back">修正する</button></div>';
+    } else if (mode === 'del') {
+      h = '<div class="ed-box" id="ed-delbox" role="alertdialog" aria-labelledby="ed-delmsg">' +
+          '<div id="ed-delmsg">「' + esc(ED.orig.t) + '」を削除しますか？ 削除すると元に戻せません。</div>' +
+          '<div class="btns"><button type="button" class="pill bad" id="ed-del-yes" data-ed="del-yes">削除する</button>' +
+          '<button type="button" class="pill" id="ed-del-no" data-ed="back">やめる</button></div></div>';
+    }
+    el.innerHTML = h;
+    if (mode !== 'main') {
+      el.scrollIntoView({ block: 'end' });
+      var b = el.querySelector(mode === 'del' ? '#ed-del-no' : '#ed-confirm'); if (b) b.focus();
+    }
+  }
+
+  /* ---------- read / validate ---------- */
+  function read() {
+    var v = {
+      t: $('ed-title').value.trim(), d: $('ed-date').value, allDay: $('ed-allday').checked,
+      s: $('ed-start').value, e: $('ed-end').value, p: $('ed-place').value.trim(),
+      cat: $('ed-cat').value, st: $('ed-st').value, fixed: $('ed-fixed').value === '1',
+      notes: $('ed-notes').value, days: [], until: ''
+    };
+    if (ED.isNew) {
+      for (var i = 0; i < 7; i++) if ($('ed-wd-' + i).checked) v.days.push(i);
+      v.until = $('ed-until').value;
+    }
+    return v;
+  }
+  function setErr(key, msg, inputs) {
+    var el = $('ed-err-' + key); if (!el) return;
+    el.textContent = msg ? '▲ ' + msg : '';
+    (inputs || []).forEach(function (id) { var i = $(id); if (i) { if (msg) i.setAttribute('aria-invalid', 'true'); else i.removeAttribute('aria-invalid'); } });
+  }
+  function validate(v) {
+    var first = null, e;
+    function mark(key, msg, inputs) { setErr(key, msg, inputs); if (msg && !first) first = inputs[0]; }
+    mark('title', v.t ? '' : 'タイトルが空です。予定の名前を入力してください。', ['ed-title']);
+    mark('date', validDate(v.d) ? '' : '日付が入っていません。予定の日を選んでください。', ['ed-date']);
+    e = '';
+    if (!v.allDay) {
+      if (!validTime(v.s) || !validTime(v.e)) e = '開始と終了の時刻を両方入れてください。時刻を決めないなら「終日」にチェックを入れてください。';
+      else if (U().m(v.s) >= U().m(v.e)) e = '終了（' + v.e + '）が開始（' + v.s + '）より前か同じです。終了を開始より後の時刻にしてください。';
+    }
+    mark('time', e, ['ed-start', 'ed-end']);
+    if (ED.isNew) {
+      e = '';
+      if (v.until && !validDate(v.until)) e = '終了日が正しくありません。選び直すか、空欄にしてください。';
+      else if (v.until && !v.days.length) e = '終了日だけが入っています。繰り返す曜日を1つ以上選ぶか、終了日を空欄にしてください。';
+      else if (v.until && validDate(v.d) && v.until < v.d) e = '終了日が予定の日付より前です。' + U().jd(v.d) + ' 以降の日にしてください。';
+      mark('rep', e, ['ed-until']);
+    }
+    if (first) { var f = $(first); if (f) f.focus(); }
+    return !first;
+  }
+  function patchOf(v) {
+    var o = ED.base, p = {};
+    ['t', 'd', 'p', 'cat', 'st', 'fixed', 'allDay', 'notes'].forEach(function (k) { if (v[k] !== o[k]) p[k] = v[k]; });
+    if (!v.allDay && (o.allDay || v.s !== o.s || v.e !== o.e)) { p.s = v.s; p.e = v.e; }
+    return p;
+  }
+
+  /* ---------- actions ---------- */
+  function impactHtml(v, pv) {
+    var after = (pv && pv.after) || [];
+    return '<div class="lbl">変更の影響</div>' +
+      '<dl class="kv"><dt>変更前</dt><dd>' + esc(when(ED.base)) + '</dd><dt>変更後</dt><dd>' + esc(when(v)) + '</dd></dl>' +
+      (after.length
+        ? '<div><div class="warn">変更後に出る移動の警告（' + after.length + '件）</div><ul class="warn">' + after.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul></div>'
+        : '<div class="ok">移動の警告なし</div>');
+  }
+
+  function save() {
+    var v = read();
+    if (!validate(v)) { foot('main'); ED.okKey = null; return; }
+    if (ED.isNew) {
+      var ev = { d: v.d, t: v.t, p: v.p, cat: v.cat, st: v.st, fixed: v.fixed, allDay: v.allDay, notes: v.notes };
+      if (!v.allDay) { ev.s = v.s; ev.e = v.e; }
+      if (v.days.length) App.addEvent(ev, { days: v.days.slice(), until: v.until || null });
+      else App.addEvent(ev);
+      done(v.days.length ? '繰り返しの予定を作成しました' : '予定を作成しました');
+      return;
+    }
+    var patch = patchOf(v);
+    if (!Object.keys(patch).length) { done('変更はありません'); return; }
+    var key = moveKey(v);
+    if (key !== moveKey(ED.base) && ED.okKey !== key) {
+      var pv = null;
+      try { pv = App.preview(ED.d, ED.id, patch); } catch (err) { pv = null; }
+      ED.okKey = key;
+      foot('impact', impactHtml(v, pv));
+      return;
+    }
+    var ed = ED;
+    if (ed.series) {
+      App.askScope('どの回まで変更しますか？').then(function (scope) {
+        if (!scope) { ED = ed; render(v); return; }
+        App.updateEvent(ed.d, ed.id, patch, scope);
+        done('保存しました');
+      });
+    } else {
+      App.updateEvent(ed.d, ed.id, patch, 'one');
+      done('保存しました');
+    }
+  }
+
+  function del() {
+    var ed = ED, v = read();
+    if (ed.series) {
+      App.askScope('どの回まで削除しますか？').then(function (scope) {
+        if (!scope) { ED = ed; render(v); return; }
+        App.deleteEvent(ed.d, ed.id, scope);
+        done('削除しました');
+      });
+    } else {
+      App.deleteEvent(ed.d, ed.id, 'one');
+      done('削除しました');
+    }
+  }
+
+  function done(msg) {
+    ED = null;
+    App.closeAll();
+    App.toast(msg);
+  }
+
+  /* ---------- public ---------- */
+  App.openEditor = function (d, id) {
+    d = d || App.TODAY;
+    if (id == null) {
+      ED = { d: d, id: null, isNew: true, series: false, orig: null, base: null, okKey: null };
+      render(defaults(d));
+      var t = $('ed-title'); if (t) t.focus();
+      return;
+    }
+    var ev = App.find(d, id);
+    if (!ev) { App.toast('この予定が見つかりません。画面を開き直してください。'); return; }
+    var base = fromEvent(ev, d);
+    ED = { d: d, id: id, isNew: false, series: !!App.isSeries(d, id), orig: ev, base: base, okKey: null };
+    render(base);
+  };
+
+  /* ---------- events (delegated) ---------- */
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('[data-ed]'); if (!b) return;
+    var a = b.dataset.ed;
+    if (a === 'close') { ED = null; App.closeAll(); return; }
+    if (!ED || !$('ed-form')) return;
+    if (a === 'save') save();
+    else if (a === 'del') foot('del');
+    else if (a === 'del-yes') del();
+    else if (a === 'back') { ED.okKey = null; foot('main'); }
+  });
+  document.addEventListener('change', function (ev) {
+    var t = ev.target; if (!ED || !t || !t.id || t.id.indexOf('ed-') !== 0) return;
+    if (t.dataset.ed === 'allday') {
+      $('ed-timerow').hidden = t.checked;
+      if (t.checked) setErr('time', '', ['ed-start', 'ed-end']);
+    }
+    // 日時・場所を変えたら、確認し直す
+    if (ED.okKey && ['ed-date', 'ed-allday', 'ed-start', 'ed-end', 'ed-place'].indexOf(t.id) >= 0) { ED.okKey = null; foot('main'); }
+  });
+  document.addEventListener('input', function (ev) {
+    var t = ev.target; if (!ED || !t || !t.id) return;
+    if (t.id === 'ed-title' && t.value.trim()) setErr('title', '', ['ed-title']);
+  });
+})();
