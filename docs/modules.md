@@ -2,7 +2,7 @@
 
 ## サーバー: server/mods/<name>.js
 `export async function register(ctx)` を書く。server/index.js が起動時に server/mods/*.js をすべて読み込んで呼ぶ。
-- `ctx.priv` … Express Router。/api/v1 配下・ログイン必須・CSRF 検査済み。`req.user.id`（＝ownerId）。他人のデータは必ず ownerId で絞る。
+- `ctx.priv` … Express Router。/api/v1 配下・ログイン必須・CSRF 検査済み。`req.userId`（＝ownerId）。他人のデータは必ず ownerId で絞る。
 - `ctx.auth` … /api/v1/auth 配下に足すルーター（セッション読込済み、未ログイン可、CSRF 検査済み）。
 - `ctx.pub` … /api/v1/pub 配下。セッション・CSRF なし。`req.rawBody`（Buffer）あり。外部アプリ・Webhook・OAuth コールバック用。
 - `ctx.app` … Express 本体（OAuth のリダイレクト先など GET の画面遷移が要るとき）。

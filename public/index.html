@@ -190,7 +190,7 @@ input[type=number]{width:76px}
 </style>
 </head>
 <body>
-<div id="offline" role="status" hidden>オフラインです。経路は未確認、変更は送信できません</div>
+<div id="offline" role="status" hidden>オフラインです。変更はこの端末に保存し、接続が戻ったら送信します（0件待ち）。経路は未確認です。</div>
 <div id="login" hidden></div>
 <div class="app" hidden>
   <nav class="nav" aria-label="メイン">
@@ -271,14 +271,18 @@ const noD=p=>{const x=Object.assign({},p);delete x.d;return x};
 const evById=id=>STORE.find(x=>x.id===rid(id));
 const srById=id=>SERIES.find(x=>x.id===rid(id));
 function offline(){return !navigator.onLine}
-function refuseOffline(){if(offline()){setTimeout(()=>toast('オフラインのため変更は送信できません。接続が戻ってから操作してください。'),0);return true}return false}
+/* オフライン中の変更は api.js → offline.js で IndexedDB の送信待ちに入る（拒否しない） */
+function refuseOffline(){return false}
+const QN=()=>window.OfflineQ?OfflineQ.count():0;
+function snap(){return {events:STORE,series:SERIES,places:PLC,routes:RLIST,settings:{depPrep:S.depPrep,arrPrep:S.arrPrep,buffer:S.buffer,sort:S.sort},cursor:CURSOR}}
+function saveSnap(){if(window.OfflineQ&&LOADED)OfflineQ.saveSnap(snap())}
 function errMsg(err){
   if(err&&err.status===409) return '別の端末で更新されています。最新の内容を読み込みました';
   return (err&&err.message)||'保存できませんでした。最新の内容を読み込みました';
 }
 function send(fn){
   PENDING++;
-  Q=Q.then(fn).then(()=>{PENDING--},err=>{PENDING--; if(err&&err.status===401) return;
+  Q=Q.then(fn).then(()=>{PENDING--;saveSnap()},err=>{PENDING--; if(err&&err.status===401) return;
     toast(err&&err.status===409?errMsg(err):errMsg(err)+(err&&err.status!==409?'（最新の内容を読み込み直しました）':''));
     return reload()});
   return Q;
@@ -586,6 +590,7 @@ document.addEventListener('click',ev=>{
   else if(a==='menu')sheet(`<div class="btns" style="justify-content:space-between"><h2>その他</h2><button class="pill sm" data-act="close">閉じる</button></div><div class="rows">${NAV.slice(2).map(n=>`<button class="row" style="grid-template-columns:1fr;min-height:44px" data-act="nav" data-r="${n[0]}"><span>${n[1]}</span></button>`).join('')}<button class="row" style="grid-template-columns:1fr;min-height:44px" data-act="logout"><span>ログアウト</span></button></div>`);
   else if(a==='mapnext'){const nx=blocks(TODAY).find(b=>b.k==='move'&&b.s>NOW);if(!nx){toast('この後の移動はありません');return}sel={d:TODAY,id:nx.to};render();openSide()}
   else if(a==='logout')doLogout();
+  else if(a==='logoutForce'){closeAll();doLogout(true)}
   else if(a==='login'){b.disabled=true;Api.login().then(startApp).catch(loginErr).then(()=>{b.disabled=false})}
   else if(a==='register'){const t=$('setupTok');b.disabled=true;Api.register(t?t.value.trim():'').then(startApp).catch(loginErr).then(()=>{b.disabled=false})}
   else if(a==='retry')showLogin();
@@ -600,7 +605,7 @@ document.addEventListener('change',ev=>{
   else if(c==='set'){S[ev.target.dataset.k]=Math.max(0,Math.min(60,+ev.target.value||0));const id=ev.target.id;render();const el=$(id);if(el)el.focus();saveSettings()}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
-function saveSettings(){if(offline())return toast('オフラインのため設定は保存できません。');clearTimeout(saveSettings.h);saveSettings.h=setTimeout(()=>send(()=>Api.put('/settings',{depPrep:S.depPrep,arrPrep:S.arrPrep,buffer:S.buffer,sort:S.sort})),400)}
+function saveSettings(){clearTimeout(saveSettings.h);saveSettings.h=setTimeout(()=>send(()=>Api.put('/settings',{depPrep:S.depPrep,arrPrep:S.arrPrep,buffer:S.buffer,sort:S.sort})),400)}
 document.addEventListener('submit',ev=>{
   const fm=ev.target.closest('[data-form]'); if(!fm) return; ev.preventDefault(); if(refuseOffline()) return;
   const v=Object.fromEntries(new FormData(fm)), num=x=>x===''||x==null?null:+x;
@@ -620,9 +625,10 @@ let pointerDown=false, POLL=null, AUTH=null;
 addEventListener('pointerdown',()=>{pointerDown=true},true);
 addEventListener('pointerup',()=>{pointerDown=false},true);
 addEventListener('pointercancel',()=>{pointerDown=false},true);
-function reload(){return Api.get('/bootstrap').then(b=>{setData(b);if(sel.id&&!find(sel.d,sel.id))sel={d:sel.d,id:null};render()},err=>{if(err&&err.status!==401)toast(err.message)})}
+function reload(){if(offline())return Promise.resolve();return Api.get('/bootstrap').then(b=>{setData(b);saveSnap();if(sel.id&&!find(sel.d,sel.id))sel={d:sel.d,id:null};render()},err=>{if(err&&err.status!==401)toast(err.message)})}
 function poll(){
   if(!LOADED||document.visibilityState!=='visible'||PENDING||pointerDown||offline()) return;
+  if(QN()) return OfflineQ.drain();
   Api.get('/changes?cursor='+encodeURIComponent(CURSOR==null?'':CURSOR)).then(r=>{
     if(!r) return; if(r.changed&&!PENDING&&!pointerDown) return reload(); if(r.cursor!=null&&!r.changed) CURSOR=r.cursor;
   },()=>{});
@@ -631,9 +637,19 @@ function tick(){const t=tokyoNow(), dayChanged=t.d!==TODAY; NOW=t.n; if(dayChang
   if(LOADED&&!pointerDown) render()}
 function startApp(){
   $('login').hidden=true; document.querySelector('.app').hidden=false; $('bnav').hidden=false;
-  return Api.get('/bootstrap').then(b=>{setData(b);render();
+  return Api.get('/bootstrap').then(b=>{setData(b);saveSnap();render();
     clearInterval(POLL); POLL=setInterval(poll,10000);
+    if(window.OfflineQ) OfflineQ.ready.then(()=>{netBanner();if(QN())OfflineQ.drain()});
   });
+}
+/* オフライン起動：直前に保存した bootstrap で表示 */
+let OFFSTART=false;
+function startOffline(){
+  const fb=()=>showLogin(); if(!window.OfflineQ) return fb();
+  OfflineQ.loadSnap().then(b=>{ if(!b) return fb();
+    $('login').hidden=true; document.querySelector('.app').hidden=false; $('bnav').hidden=false;
+    OFFSTART=true; setData(b); render(); clearInterval(POLL); POLL=setInterval(poll,10000); netBanner();
+  },fb);
 }
 function showLogin(st){
   wipeData(); clearInterval(POLL); closeAll();
@@ -644,22 +660,35 @@ function showLogin(st){
       `<p class="sub">初回登録です。サーバーに設定したセットアップ用トークンを入力し、この端末のパスキーを登録してください。</p>
        <label class="lbl" for="setupTok">セットアップ用トークン</label><input type="password" id="setupTok" autocomplete="off" style="width:100%;margin:6px 0 14px">
        <button class="pill fill" data-act="register">パスキーを登録</button>`}
-      <p class="bad" id="loginErr" role="alert"></p></div>`};
+      <div id="gLogin"></div><p class="bad" id="loginErr" role="alert">${esc(GERR)}</p></div>`;
+    Api.get('/auth/google/config',{noAuthRedirect:true}).then(c=>{const el=$('gLogin');if(el&&c&&c.enabled&&s.registered)el.innerHTML='<p class="sub" style="text-align:center;margin:10px 0">または</p><a class="pill" href="/api/v1/pub/google/start?mode=login" style="width:100%;justify-content:center;min-height:44px">Google でログイン</a>'},()=>{})};
   if(st) draw(st);
   else { $('login').innerHTML='<div class="login-in"><h1>カレンダー</h1><p class="sub">確認しています…</p></div>';
     Api.authState().then(draw,err=>{$('login').innerHTML=`<div class="login-in"><h1>カレンダー</h1><p class="bad">${esc(err.message)}</p><button class="pill" data-act="retry">再試行</button></div>`}) }
 }
 function loginErr(err){const el=$('loginErr'); if(el) el.textContent=err&&err.message||'ログインできませんでした'}
-function doLogout(){
+function doLogout(force){
+  const n=QN();
+  if(n&&!force) return sheet(`<h2>ログアウトしますか？</h2><p class="warn">⚠ 未送信の変更が${n}件あります。ログアウトするとこの端末から消去され、送信されません。</p>
+    <div class="btns"><button class="pill" data-act="close">やめる</button><button class="pill fill" data-act="logoutForce">破棄してログアウト</button></div>`);
   const done=()=>{wipeData();showLogin()};
-  Api.logout().then(done,done);
+  const wipe=()=>window.OfflineQ?OfflineQ.wipe():Promise.resolve();
+  Api.logout().then(wipe,wipe).then(done,done);
 }
+/* Google ログインのエラー（/?gerr=コード） */
+const GERRS={state:'ログインの有効期限が切れたか、不正な要求です。もう一度お試しください。',not_linked:'この Google アカウントは連携されていません。パスキーでログインし、設定から連携してください。',
+  verify:'Google の応答を検証できませんでした。',denied:'Google でのログインが取り消されました。',not_configured:'Google ログインはサーバーで未設定です。',login_required:'連携するにはログインが必要です。',in_use:'この Google アカウントは別のユーザーに連携済みです。',error:'Google ログインでエラーが発生しました。'};
+let GERR='';{const g=new URLSearchParams(location.search).get('gerr');if(g){GERR=GERRS[g]||GERRS.error;history.replaceState(null,'',location.pathname+location.hash)}}
+{const g=new URLSearchParams(location.search).get('glinked');if(g){history.replaceState(null,'',location.pathname+location.hash);setTimeout(()=>toast('Google アカウントを連携しました'),500)}}
 function boot(){
   Api.setUnauthorizedHandler(()=>showLogin());
-  Api.authState().then(s=>{ if(s&&s.loggedIn) return startApp().catch(err=>{if(err.status!==401)showLogin()}); showLogin(s) },()=>showLogin());
+  if(offline()) return startOffline();
+  Api.authState().then(s=>{ if(s&&s.loggedIn) return startApp().catch(err=>{if(err.status===0)return startOffline();if(err.status!==401)showLogin()}); showLogin(s) },err=>{if(err&&err.status===0)return startOffline();showLogin()});
 }
-function netBanner(){$('offline').hidden=navigator.onLine}
-addEventListener('online',()=>{netBanner();poll()}); addEventListener('offline',netBanner);
+function netBanner(){const n=QN(), el=$('offline');
+  el.textContent=`オフラインです。変更はこの端末に保存し、接続が戻ったら送信します（${n}件待ち）。経路は未確認です。`;
+  el.hidden=navigator.onLine}
+addEventListener('online',()=>{netBanner();if(OFFSTART){OFFSTART=false;return startApp().catch(err=>{if(err.status!==401&&err.status!==0)showLogin()})}poll()}); addEventListener('offline',netBanner); addEventListener('offlineq',netBanner);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){tick();poll()}});
 setInterval(tick,60000);
 window.App={evOn,find,addEvent,updateEvent,deleteEvent,isSeries,seriesRule,askScope,preview,sheet,closeAll,toast,render:()=>render(),util:{m,f,esc,jd,addD},CAT,ST,openEditor:null,
@@ -668,9 +697,8 @@ window.App={evOn,find,addEvent,updateEvent,deleteEvent,isSeries,seriesRule,askSc
      ext.travel(r,d,toId) は詳細パネルの移動欄に足すHTML（r は calc() の結果。経路が無い区間では r.pick が null）。 */
   ext:{prefs:[]}, get S(){return S}, get STORE(){return STORE}, get SERIES(){return SERIES}, get PLC(){return PLC}, get RLIST(){return RLIST},
   get route(){return route}, get sel(){return sel}, calc, travel, blocks, warnings, live, head, reload:()=>reload(), offline, jd, dur, KIND, PKIND, MODES};
-netBanner();
+addEventListener('DOMContentLoaded',()=>{netBanner();boot()});
 if('serviceWorker' in navigator&&location.protocol!=='file:') addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
-boot();
 </script>
 <script src="/edit.js"></script>
 <script src="/offline.js"></script>

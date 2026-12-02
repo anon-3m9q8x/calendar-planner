@@ -14,7 +14,7 @@
   }
   ApiError.prototype = Object.create(Error.prototype);
 
-  var onUnauthorized = null;
+  var onUnauthorized = null, interceptor = null;
   var uuid = function () {
     if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
     return 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2);
@@ -27,6 +27,11 @@
     if (body !== undefined) h['Content-Type'] = 'application/json';
     if (opt.version != null) h['If-Match'] = String(opt.version);
     if (opt.idem) h['Idempotency-Key'] = opt.idem === true ? uuid() : opt.idem;
+    if (opt.headers) Object.keys(opt.headers).forEach(function (k) { if (opt.headers[k] != null) h[k] = String(opt.headers[k]); });
+    // オフライン送信待ち（offline.js）。変更系のみ。認証系と再送（direct）は対象外
+    if (interceptor && method !== 'GET' && !opt.direct && path.indexOf('/auth/') !== 0) {
+      var q = interceptor(method, path, body, h); if (q) return q;
+    }
     return fetch(BASE + path, {
       method: method, credentials: 'same-origin', headers: h, cache: 'no-store',
       body: body === undefined ? undefined : JSON.stringify(body)
@@ -100,6 +105,8 @@
     Error: ApiError,
     uuid: uuid,
     setUnauthorizedHandler: function (fn) { onUnauthorized = fn; },
+    setInterceptor: function (fn) { interceptor = fn; },
+    raw: function (method, p, b, headers) { return req(method, p, b, { direct: true, noAuthRedirect: true, headers: headers }); },
     get: function (p, o) { return req('GET', p, undefined, o); },
     post: function (p, b, o) { return req('POST', p, b === undefined ? {} : b, o); },
     patch: function (p, b, o) { return req('PATCH', p, b, o); },
