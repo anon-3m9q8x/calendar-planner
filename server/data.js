@@ -350,9 +350,10 @@ router.put('/settings', wrap(async (req, res) => {
   v.int(b, 'buffer', { max: 240, required: true }); v.oneOf(b, 'sort', SORTS, { required: true });
   v.throwIf();
   const s = { depPrep: b.depPrep, arrPrep: b.arrPrep, buffer: b.buffer, sort: b.sort };
-  await prisma.$transaction([
-    prisma.user.update({ where: { id: req.userId }, data: { settings: s, changeSeq: { increment: 1 } } }),
-  ]);
+  // 通知・予算・TODO など他の機能が User.settings に持つ値を消さないよう、既存の値にマージする
+  const cur = await prisma.user.findUnique({ where: { id: req.userId }, select: { settings: true } });
+  const merged = Object.assign({}, (cur && cur.settings && typeof cur.settings === 'object') ? cur.settings : {}, s);
+  await prisma.user.update({ where: { id: req.userId }, data: { settings: merged, changeSeq: { increment: 1 } } });
   res.json(s);
 }));
 
