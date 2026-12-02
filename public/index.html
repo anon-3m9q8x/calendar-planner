@@ -446,9 +446,11 @@ function vPlan(){
   <section>${head('警告',w.length+'件')}<div class="rows">${w.map(x=>`<div class="row ${x.lv==='bad'?'bad':'warn'}" style="grid-template-columns:104px minmax(0,1fr)"><span>${x.lb}</span><span>${esc(x.msg)}</span></div>`).join('')||'<div class="row dim" style="grid-template-columns:1fr"><span>✓ なし</span></div>'}</div></section>`;
 }
 function vConnect(){
+  if(App.ext.connect) return App.ext.connect();
   return `<p class="stmt">外部アプリ・他のカレンダーとの連携と、取り込み候補の承認。<span class="sub">この機能は Phase 3/4 で実装します。現在は接続されているサービスはなく、予定はこのアプリで直接登録したものだけです。</span></p>`;
 }
 function vStats(){
+  if(App.ext.stats) return App.ext.stats();
   return `<p class="stmt">カテゴリ別の時間や達成率などの分析。<span class="sub">この機能は Phase 3/4 で実装します。</span></p>`;
 }
 function vPrefs(){
@@ -464,7 +466,7 @@ function vPrefs(){
     <datalist id="pf-places">${opt}</datalist>
     <form class="fgrid" data-form="route"><input name="a" required list="pf-places" placeholder="地点A" aria-label="地点A"><input name="b" required list="pf-places" placeholder="地点B" aria-label="地点B"><select name="mode" aria-label="手段">${MODES.map(x=>`<option>${x}</option>`).join('')}</select><input name="min" type="number" min="1" max="600" required placeholder="所要分" aria-label="所要分"><input name="tr" type="number" min="0" max="10" placeholder="乗換回数" aria-label="乗換回数"><input name="walk" type="number" min="0" max="20000" placeholder="徒歩m" aria-label="徒歩m"><input name="fare" type="number" min="0" max="100000" placeholder="運賃（円）" aria-label="運賃"><input name="freq" type="number" min="1" max="240" placeholder="運転間隔（分）" aria-label="運転間隔"><button class="pill sm fill">移動枠を追加</button></form>
     <p class="note">a ↔ b の双方向に使います。運転間隔を入れると「1本前／1本後」を選べます。</p></section>
-  <section>${head('通知の初期値','Phase 3 で実装')}<div class="rows"><div class="row dim" style="grid-template-columns:1fr"><span>通知は Phase 3 で実装します。現在は通知されません。</span></div></div></section>
+  ${App.ext.prefs.map(fn=>{try{return fn()}catch(e){console.error(e);return ''}}).join('')}
   <section>${head('表示','')}<div class="rows"><div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span>テーマ</span><button class="pill sm" data-act="theme" id="themeBtn2"></button></div></div></section>
   <section>${head('アカウント','')}<div class="rows"><div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span>この端末からログアウトします。</span><button class="pill sm" data-act="logout">ログアウト</button></div></div></section>`;
 }
@@ -483,7 +485,7 @@ function vSide(){
     ${r.pick?routeDetail(r,sel.d,e.id):''}
     ${mapSvg(r.A.p,r.B.p)}
     <p class="sub" style="margin:10px 0">混雑・運行状況：未取得。<br>所要時間は本人が登録した移動枠（手入力）から計算しています。</p>`
-    :`<p class="warn" style="margin:12px 0">？ この区間の移動枠が未登録のため、間に合うかは未判定です。設定の「移動枠（手入力）」で追加できます。</p>`}
+    :`<p class="warn" style="margin:12px 0">？ この区間の移動枠が未登録のため、間に合うかは未判定です。設定の「移動枠（手入力）」で追加できます。</p>`+(App.ext.travel?App.ext.travel(r,sel.d,e.id):'')}
     <div class="btns"><a class="pill sm" href="https://transit.yahoo.co.jp/" target="_blank" rel="noopener">Yahoo!乗換案内で確認 ↗</a><button class="pill sm" data-act="copy" data-t="${esc(r.A.p)} → ${esc(r.B.p)} ${f(r.deadline)}着">駅名と時刻をコピー</button></div></section>`;
   }
   return `<div class="btns" style="justify-content:space-between;align-items:flex-start"><h2><i class="dot ${e.cat}"></i>${esc(e.t)}</h2>${x}</div>
@@ -512,7 +514,7 @@ function routeDetail(r,d,to){
       rows.push(`<button class="row ${n===p.n?'sel':''}" data-act="shift" data-k="${key}" data-n="${n}" aria-pressed="${n===p.n}" style="grid-template-columns:118px minmax(0,1fr) auto"><span style="white-space:nowrap">${f(dep)} → ${f(arr)}</span><span class="sub">${n===0?'最初の候補':n>0?n+'本後':(-n)+'本前'}${n===p.n?'・表示中':''}</span><span class="r">${judge(dep,arr)}</span></button>`)}
     near=`<div class="btns" style="justify-content:space-between;margin:16px 0 6px"><span class="lbl">前後の便（${p.freq}分間隔）</span><span class="btns"><button class="pill sm" data-act="shift" data-k="${key}" data-n="${p.n-1}" ${m(p.dep)-p.freq<0?'disabled':''}>← 1本前</button><button class="pill sm" data-act="shift" data-k="${key}" data-n="${p.n+1}" ${m(p.arr)+p.freq>=1440?'disabled':''}>1本後 →</button></span></div><div class="rows">${rows.join('')}</div>`;
   }
-  return `${near}<p class="lbl" style="margin:16px 0 6px">${esc(p.mode)}　${p.dep} 発 → ${p.arr} 着</p><p class="sub">乗換の詳細は経路検索の接続後に表示します（未実装）</p>`;
+  return `${near}<p class="lbl" style="margin:16px 0 6px">${esc(p.mode)}　${p.dep} 発 → ${p.arr} 着（手入力の移動枠）</p>`+(App.ext.travel?App.ext.travel(r,d,to):'');
 }
 function mapSvg(a,b){
   return `<svg class="map" viewBox="0 0 340 150" role="img" aria-label="${esc(a)}から${esc(b)}への経路の略図" style="margin-top:14px">
@@ -661,12 +663,21 @@ addEventListener('online',()=>{netBanner();poll()}); addEventListener('offline',
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){tick();poll()}});
 setInterval(tick,60000);
 window.App={evOn,find,addEvent,updateEvent,deleteEvent,isSeries,seriesRule,askScope,preview,sheet,closeAll,toast,render:()=>render(),util:{m,f,esc,jd,addD},CAT,ST,openEditor:null,
-  get PLACES(){return PLACES}, get TODAY(){return TODAY}, get NOW(){return NOW}};
+  get PLACES(){return PLACES}, get TODAY(){return TODAY}, get NOW(){return NOW},
+  /* 機能スクリプト用（public/*.js）。ext.connect()/ext.stats() は画面HTMLを返す。ext.prefs は設定画面に足すセクションHTMLを返す関数の配列。
+     ext.travel(r,d,toId) は詳細パネルの移動欄に足すHTML（r は calc() の結果。経路が無い区間では r.pick が null）。 */
+  ext:{prefs:[]}, get S(){return S}, get STORE(){return STORE}, get SERIES(){return SERIES}, get PLC(){return PLC}, get RLIST(){return RLIST},
+  get route(){return route}, get sel(){return sel}, calc, travel, blocks, warnings, live, head, reload:()=>reload(), offline, jd, dur, KIND, PKIND, MODES};
 netBanner();
 if('serviceWorker' in navigator&&location.protocol!=='file:') addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 boot();
 </script>
 <script src="/edit.js"></script>
+<script src="/offline.js"></script>
+<script src="/push.js"></script>
+<script src="/travel.js"></script>
+<script src="/integrations.js"></script>
+<script src="/stats.js"></script>
 <script src="/drag.js"></script>
 </body>
 </html>

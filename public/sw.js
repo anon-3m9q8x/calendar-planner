@@ -1,6 +1,9 @@
 /* アプリ殻だけを cache-first で保持する。/api/ は一切キャッシュしない。 */
-const VERSION = 'cal-shell-v1';
-const SHELL = ['/', '/index.html', '/api.js', '/edit.js', '/drag.js', '/manifest.webmanifest', '/icon.svg'];
+const VERSION = 'cal-shell-v2';
+const SHELL = ['/', '/index.html', '/api.js', '/edit.js', '/drag.js', '/offline.js', '/push.js', '/travel.js', '/integrations.js', '/stats.js', '/manifest.webmanifest', '/icon.svg'];
+// Web Push の受信・通知クリックは sw-push.js（通知担当）に置く
+try { importScripts('/sw-push.js'); } catch (e) {}
+// アプリ殻は network-first（更新を速く反映）、失敗時のみキャッシュ
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -16,5 +19,5 @@ self.addEventListener('fetch', (e) => {
   if (url.pathname.startsWith('/api/')) return; // ネットワークのみ
   const key = req.mode === 'navigate' ? '/' : url.pathname;
   if (!SHELL.includes(key)) return;
-  e.respondWith(caches.match(key).then((hit) => hit || fetch(req)));
+  e.respondWith(fetch(req).then((r) => { if (r.ok) { const c = r.clone(); caches.open(VERSION).then((x) => x.put(key, c)); } return r; }).catch(() => caches.match(key)));
 });

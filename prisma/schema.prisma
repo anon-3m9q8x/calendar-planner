@@ -149,3 +149,135 @@ model IdempotencyKey {
 
   @@unique([key, ownerId])
 }
+
+// ---- Phase 2-4 ----
+model PushSubscription {
+  id        String   @id @default(uuid()) @db.Uuid
+  ownerId   String   @db.Uuid
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  userAgent String   @default("")
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+  @@index([ownerId])
+}
+
+model Notification {
+  id         String    @id @default(uuid()) @db.Uuid
+  ownerId    String    @db.Uuid
+  dedupeKey  String
+  kind       String
+  refId      String    @default("")
+  title      String
+  body       String    @default("")
+  scheduleAt DateTime  @db.Timestamptz
+  state      String    @default("pending")
+  sentAt     DateTime? @db.Timestamptz
+  readAt     DateTime? @db.Timestamptz
+  createdAt  DateTime  @default(now()) @db.Timestamptz
+  updatedAt  DateTime  @updatedAt @db.Timestamptz
+  @@unique([ownerId, dedupeKey])
+  @@index([state, scheduleAt])
+}
+
+model Connection {
+  id            String    @id @default(uuid()) @db.Uuid
+  ownerId       String    @db.Uuid
+  provider      String
+  name          String
+  status        String    @default("verifying")
+  scopes        String[]
+  direction     String    @default("inbound")
+  tokenHash     String?   @unique
+  secretEnc     String?
+  config        Json      @default("{}")
+  lastSuccessAt DateTime? @db.Timestamptz
+  lastError     String?
+  createdAt     DateTime  @default(now()) @db.Timestamptz
+  updatedAt     DateTime  @updatedAt @db.Timestamptz
+  @@index([ownerId])
+}
+
+model WebhookDelivery {
+  id           String   @id @default(uuid()) @db.Uuid
+  ownerId      String   @db.Uuid
+  connectionId String   @db.Uuid
+  eventId      String
+  type         String
+  status       String
+  detail       String   @default("")
+  createdAt    DateTime @default(now()) @db.Timestamptz
+  @@unique([connectionId, eventId])
+  @@index([ownerId, createdAt])
+}
+
+model ExternalMapping {
+  id            String   @id @default(uuid()) @db.Uuid
+  ownerId       String   @db.Uuid
+  connectionId  String   @db.Uuid
+  externalId    String
+  localId       String
+  remoteVersion String   @default("")
+  createdAt     DateTime @default(now()) @db.Timestamptz
+  updatedAt     DateTime @updatedAt @db.Timestamptz
+  @@unique([connectionId, externalId])
+}
+
+model Proposal {
+  id           String   @id @default(uuid()) @db.Uuid
+  ownerId      String   @db.Uuid
+  connectionId String?  @db.Uuid
+  source       String
+  externalId   String   @default("")
+  kind         String
+  targetId     String?
+  payload      Json
+  state        String   @default("pending")
+  dedupeKey    String
+  createdAt    DateTime @default(now()) @db.Timestamptz
+  updatedAt    DateTime @updatedAt @db.Timestamptz
+  @@unique([ownerId, dedupeKey])
+  @@index([ownerId, state])
+}
+
+model Actual {
+  id        String    @id @default(uuid()) @db.Uuid
+  ownerId   String    @db.Uuid
+  eventKey  String
+  date      DateTime  @db.Date
+  startAt   DateTime? @db.Timestamptz
+  endAt     DateTime? @db.Timestamptz
+  done      Boolean   @default(false)
+  cost      Int?
+  currency  String    @default("JPY")
+  distanceM Int?
+  note      String    @default("")
+  source    String    @default("self")
+  version   Int       @default(1)
+  createdAt DateTime  @default(now()) @db.Timestamptz
+  updatedAt DateTime  @updatedAt @db.Timestamptz
+  @@unique([ownerId, eventKey])
+  @@index([ownerId, date])
+}
+
+model UsageCounter {
+  id        String   @id @default(uuid()) @db.Uuid
+  ownerId   String   @db.Uuid
+  month     String
+  sku       String
+  count     Int      @default(0)
+  estYen    Int      @default(0)
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+  @@unique([ownerId, month, sku])
+}
+
+model GoogleIdentity {
+  id        String   @id @default(uuid()) @db.Uuid
+  ownerId   String   @db.Uuid
+  sub       String   @unique
+  email     String   @default("")
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+}

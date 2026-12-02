@@ -46,6 +46,22 @@ app.use((_req, res, next) => {
   next();
 });
 
+// ---- 機能モジュール（server/mods/*.js）。各モジュールは register(ctx) を export する ----
+// ctx.pub   : /api/v1/pub 配下。セッション・CSRF なし。req.rawBody あり（Webhook 署名検証・外部アプリの Bearer 用）
+// ctx.auth  : /api/v1/auth 配下に追加するルーター（セッション読込済み・CSRF 検査済み・未ログインでも可）
+// ctx.priv  : ログイン必須・CSRF 検査済みのルーター（/api/v1 配下）
+// ctx.start : サーバー起動後に呼ばれる関数を登録（定期処理など）
+import fs from 'node:fs';
+const MOD_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'mods');
+const pub = express.Router(), authExt = express.Router(), priv = express.Router(), starters = [];
+pub.use(express.json({ limit: '200kb', verify: (req, _res, buf) => { req.rawBody = buf; } }));
+pub.use(express.text({ type: ['text/calendar', 'text/csv', 'text/plain'], limit: '1mb' }));
+for (const f of (fs.existsSync(MOD_DIR) ? fs.readdirSync(MOD_DIR) : []).filter(x => x.endsWith('.js')).sort()) {
+  const mod = await import(path.join(MOD_DIR, f));
+  if (typeof mod.register === 'function') await mod.register({ app, pub, auth: authExt, priv, start: fn => starters.push(fn), prisma, HttpError, APP_ORIGIN, isProd });
+}
+app.use('/api/v1/pub', (_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); }, pub);
+
 // ---- API ----
 const api = express.Router();
 api.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
@@ -70,8 +86,8 @@ const authLimit = (req, _res, next) => {
   if (n > 30) return next(new HttpError(429, 'rate_limited', 'リクエストが多すぎます。しばらくしてからお試しください'));
   next();
 };
-api.use('/auth', authLimit, authRouter);
-api.use(requireLogin, dataRouter);
+api.use('/auth', authLimit, authExt, authRouter);
+api.use(requireLogin, priv, dataRouter);
 api.use((_req, _res, next) => next(new HttpError(404, 'not_found', '見つかりません')));
 
 app.use('/api/v1', api);
@@ -105,4 +121,4 @@ app.use((err, req, res, _next) => {
   res.status(e.status).json({ code: e.code, message: e.message, requestId: req.id, ...e.extra });
 });
 
-app.listen(PORT, () => console.log(JSON.stringify({ msg: 'listening', port: PORT })));
+app.listen(PORT, () => { console.log(JSON.stringify({ msg: 'listening', port: PORT })); for (const fn of starters) { try { fn(); } catch (e) { console.error(JSON.stringify({ msg: 'starter_failed', error: String(e && e.message) })); } } });
