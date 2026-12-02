@@ -1,0 +1,21 @@
+{
+  "name": "calendar-planner",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "build": "prisma generate && prisma migrate deploy",
+    "dev": "node --watch server/index.js"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.22.0",
+    "@simplewebauthn/server": "^10.0.1",
+    "cookie-parser": "^1.4.7",
+    "express": "^4.22.3",
+    "prisma": "^5.22.0"
+  }
+}

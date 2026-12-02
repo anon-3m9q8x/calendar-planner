@@ -1,0 +1,151 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String   @id @default(uuid()) @db.Uuid
+  ownerId     String?  @db.Uuid
+  changeSeq   Int      @default(0)
+  settings    Json     @default("{\"depPrep\":5,\"arrPrep\":5,\"buffer\":10,\"sort\":\"fast\"}")
+  createdAt   DateTime @default(now()) @db.Timestamptz
+  updatedAt   DateTime @updatedAt @db.Timestamptz
+  credentials Credential[]
+  sessions    Session[]
+}
+
+model Credential {
+  id           String   @id @default(uuid()) @db.Uuid
+  ownerId      String   @db.Uuid
+  owner        User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  credentialId String   @unique
+  publicKey    Bytes
+  counter      BigInt   @default(0)
+  transports   String[]
+  createdAt    DateTime @default(now()) @db.Timestamptz
+  updatedAt    DateTime @updatedAt @db.Timestamptz
+}
+
+model Session {
+  id        String   @id @default(uuid()) @db.Uuid
+  ownerId   String   @db.Uuid
+  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  idHash    String   @unique
+  expiresAt DateTime @db.Timestamptz
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+}
+
+model Event {
+  id        String    @id @default(uuid()) @db.Uuid
+  ownerId   String    @db.Uuid
+  startAt   DateTime? @db.Timestamptz
+  endAt     DateTime? @db.Timestamptz
+  date      DateTime  @db.Date
+  allDay    Boolean   @default(false)
+  tz        String    @default("Asia/Tokyo")
+  title     String
+  place     String    @default("")
+  cat       String
+  status    String
+  fixed     Boolean   @default(false)
+  notes     String    @default("")
+  version   Int       @default(1)
+  deletedAt DateTime? @db.Timestamptz
+  createdAt DateTime  @default(now()) @db.Timestamptz
+  updatedAt DateTime  @updatedAt @db.Timestamptz
+
+  @@index([ownerId, date])
+}
+
+model Series {
+  id         String            @id @default(uuid()) @db.Uuid
+  ownerId    String            @db.Uuid
+  title      String
+  startTime  String?
+  endTime    String?
+  allDay     Boolean           @default(false)
+  tz         String            @default("Asia/Tokyo")
+  place      String            @default("")
+  cat        String
+  status     String
+  fixed      Boolean           @default(false)
+  notes      String            @default("")
+  days       Int[]
+  fromDate   DateTime          @db.Date
+  untilDate  DateTime?         @db.Date
+  rrule      String
+  version    Int               @default(1)
+  deletedAt  DateTime?         @db.Timestamptz
+  createdAt  DateTime          @default(now()) @db.Timestamptz
+  updatedAt  DateTime          @updatedAt @db.Timestamptz
+  exceptions SeriesException[]
+
+  @@index([ownerId])
+}
+
+model SeriesException {
+  id        String   @id @default(uuid()) @db.Uuid
+  ownerId   String   @db.Uuid
+  seriesId  String   @db.Uuid
+  series    Series   @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+  date      DateTime @db.Date
+  cancelled Boolean  @default(false)
+  override  Json     @default("{}")
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  @@unique([seriesId, date])
+}
+
+model Place {
+  id        String    @id @default(uuid()) @db.Uuid
+  ownerId   String    @db.Uuid
+  name      String
+  kind      String
+  address   String    @default("")
+  isHome    Boolean   @default(false)
+  version   Int       @default(1)
+  deletedAt DateTime? @db.Timestamptz
+  createdAt DateTime  @default(now()) @db.Timestamptz
+  updatedAt DateTime  @updatedAt @db.Timestamptz
+
+  @@index([ownerId])
+}
+
+model Route {
+  id        String    @id @default(uuid()) @db.Uuid
+  ownerId   String    @db.Uuid
+  a         String
+  b         String
+  mode      String
+  min       Int
+  tr        Int       @default(0)
+  walk      Int       @default(0)
+  fare      Int?
+  freq      Int?
+  note      String    @default("")
+  version   Int       @default(1)
+  deletedAt DateTime? @db.Timestamptz
+  createdAt DateTime  @default(now()) @db.Timestamptz
+  updatedAt DateTime  @updatedAt @db.Timestamptz
+
+  @@index([ownerId])
+}
+
+model IdempotencyKey {
+  id        String   @id @default(uuid()) @db.Uuid
+  ownerId   String   @db.Uuid
+  key       String
+  status    Int
+  response  Json
+  expiresAt DateTime @db.Timestamptz
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  @@unique([key, ownerId])
+}

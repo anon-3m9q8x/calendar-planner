@@ -1,0 +1,103 @@
+import { PrismaClient } from '@prisma/client';
+import crypto from 'node:crypto';
+
+export const prisma = new PrismaClient();
+
+export class HttpError extends Error {
+  constructor(status, code, message, extra = {}) {
+    super(message);
+    this.status = status; this.code = code; this.extra = extra;
+  }
+}
+
+export const sha256 = (s) => crypto.createHash('sha256').update(s).digest('hex');
+export const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+
+// ---- Asia/Tokyo (+09:00, DST なし) ⇔ UTC ----
+export const TZ = 'Asia/Tokyo';
+export const toUtc = (d, hm) => new Date(`${d}T${hm}:00+09:00`);
+export const dateOnly = (d) => new Date(`${d}T00:00:00Z`); // @db.Date 用
+export const fmtDate = (dt) => (dt && !Number.isNaN(dt.getTime()) ? dt.toISOString().slice(0, 10) : null);
+export const fmtHm = (dt) => {
+  if (!dt) return null;
+  const j = new Date(dt.getTime() + 9 * 3600e3);
+  return j.toISOString().slice(11, 16);
+};
+export const addDays = (d, n) => {
+  const t = dateOnly(d); t.setUTCDate(t.getUTCDate() + n); return fmtDate(t);
+};
+
+// ---- 検証 ----
+export const CATS = ['work', 'study', 'life', 'meal', 'fun'];
+export const STS = ['tentative', 'confirmed', 'active', 'done', 'postponed', 'cancelled'];
+export const KINDS = ['home', 'work', 'station', 'facility', 'other'];
+export const MODES = ['電車', 'バス', '徒歩', '自転車', '車', 'タクシー'];
+export const SORTS = ['fast', 'cheap', 'tr', 'walk'];
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const HM_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+export const isDate = (v) => typeof v === 'string' && DATE_RE.test(v) && fmtDate(dateOnly(v)) === v;
+export const isHm = (v) => typeof v === 'string' && HM_RE.test(v);
+
+export class V {
+  constructor() { this.errors = {}; }
+  err(f, m) { if (!this.errors[f]) this.errors[f] = m; }
+  str(obj, f, { max, required } = {}) {
+    if (!(f in obj)) { if (required) this.err(f, '必須項目です'); return; }
+    const v = obj[f];
+    if (typeof v !== 'string') return this.err(f, '文字列で指定してください');
+    if (required && !v.trim()) return this.err(f, '必須項目です');
+    if (max && v.length > max) this.err(f, `${max}文字以内で入力してください`);
+  }
+  bool(obj, f, { required } = {}) {
+    if (!(f in obj)) { if (required) this.err(f, '必須項目です'); return; }
+    if (typeof obj[f] !== 'boolean') this.err(f, 'true か false で指定してください');
+  }
+  int(obj, f, { min = 0, max = 100000, required, nullable } = {}) {
+    if (!(f in obj)) { if (required) this.err(f, '必須項目です'); return; }
+    const v = obj[f];
+    if (v === null && nullable) return;
+    if (!Number.isInteger(v) || v < min || v > max) this.err(f, `${min}〜${max} の整数で指定してください`);
+  }
+  oneOf(obj, f, list, { required } = {}) {
+    if (!(f in obj)) { if (required) this.err(f, '必須項目です'); return; }
+    if (!list.includes(obj[f])) this.err(f, `次のいずれかを指定してください: ${list.join(', ')}`);
+  }
+  date(obj, f, { required, nullable } = {}) {
+    if (!(f in obj)) { if (required) this.err(f, '必須項目です'); return; }
+    if (obj[f] === null && nullable) return;
+    if (!isDate(obj[f])) this.err(f, '日付は YYYY-MM-DD 形式で指定してください');
+  }
+  hm(obj, f) {
+    if (!(f in obj) || obj[f] === null) return;
+    if (!isHm(obj[f])) this.err(f, '時刻は HH:MM 形式で指定してください');
+  }
+  // 終日/時刻の整合（merged = 更新後の値）
+  timeRange(m) {
+    if (this.errors.s || this.errors.e) return;
+    if (m.allDay) {
+      if (m.s != null || m.e != null) this.err('s', '終日の予定では開始・終了時刻を指定できません');
+    } else {
+      if (m.s == null) this.err('s', '開始時刻を指定してください');
+      if (m.e == null) this.err('e', '終了時刻を指定してください');
+      if (m.s != null && m.e != null && m.s >= m.e) this.err('e', '終了時刻は開始時刻より後にしてください');
+    }
+  }
+  throwIf() {
+    if (Object.keys(this.errors).length)
+      throw new HttpError(422, 'validation', '入力内容に誤りがあります', { fieldErrors: this.errors });
+  }
+}
+
+export function requireObject(b) {
+  if (!b || typeof b !== 'object' || Array.isArray(b)) throw new HttpError(400, 'bad_request', 'リクエストの形式が不正です');
+  return b;
+}
+
+export function parseIfMatch(req) {
+  const h = req.get('If-Match');
+  if (h == null) throw new HttpError(400, 'if_match_required', 'If-Match ヘッダ（version）が必要です');
+  const n = Number(String(h).replace(/^W\//, '').replace(/"/g, '').trim());
+  if (!Number.isInteger(n)) throw new HttpError(400, 'bad_request', 'If-Match の形式が不正です');
+  return n;
+}
