@@ -4,8 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style>
-<title>カレンダーアプリ UI試作</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;600&display=swap">
+<title>カレンダー</title>
+<meta name="theme-color" content="#F8F8F8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101010" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon.svg">
 <style>
 /* Layout: index/table type. One text size (14px, 12px for labels); hierarchy by color and weight.
    Desktop 3 panes (nav 240 / main / detail 380), tablet 2 panes, phone 1 pane + bottom nav. */
@@ -176,96 +180,76 @@ input[type=number]{width:76px}
   .pill,.seg button{min-height:44px}
   .seg{max-width:100%;overflow-x:auto}
 }
+#offline{position:sticky;top:0;z-index:30;background:var(--warn);color:var(--surface);padding:8px 16px;font-size:var(--fs-s);text-align:center}
+#login{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:var(--bg)}
+.login-in{width:100%;max-width:380px;background:var(--surface);border:1px solid var(--line);padding:24px}
+.login-in h1{margin:0 0 12px;font-size:20px}
+.login-in .pill{width:100%;justify-content:center}
+.fgrid{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.fgrid input:not([type=checkbox]),.fgrid select{flex:1 1 140px;min-width:0}
 </style>
 </head>
 <body>
-
-<div class="app">
+<div id="offline" role="status" hidden>オフラインです。経路は未確認、変更は送信できません</div>
+<div id="login" hidden></div>
+<div class="app" hidden>
   <nav class="nav" aria-label="メイン">
-    <h1>カレンダー <span class="sub" style="font-weight:400">試作</span></h1>
+    <h1>カレンダー</h1>
     <ul id="navlist"></ul>
     <div class="foot">
       <button class="pill fill" data-act="add" style="justify-content:center">＋ 予定を追加</button>
       <button class="sub" data-act="theme" id="themeBtn" style="min-height:36px"></button>
-      <span class="lbl">表示はすべてサンプルデータ</span>
+      <button class="sub" data-act="logout" style="min-height:36px">ログアウト</button>
     </div>
   </nav>
   <main class="main" id="main"></main>
   <aside class="side" id="side" aria-label="予定の詳細"></aside>
 </div>
-<nav class="bnav" id="bnav" aria-label="下部ナビ"></nav>
+<nav class="bnav" id="bnav" aria-label="下部ナビ" hidden></nav>
 <div class="scrim" id="scrim" data-act="close"></div>
 <div id="sheetHost"></div>
 <div id="toastHost" aria-live="polite"></div>
 
+<script src="/api.js"></script>
 <script>
-const TODAY='2026-12-02', NOW=13*60+20, WD=['日','月','火','水','木','金','土'];
+const WD=['日','月','火','水','木','金','土'];
 const m=s=>{const a=s.split(':');return a[0]*60+ +a[1]}, f=x=>String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0');
 const dur=x=>x>=60?Math.floor(x/60)+'時間'+(x%60?x%60+'分':''):x+'分';
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pd=d=>{const a=d.split('-');return new Date(+a[0],a[1]-1,+a[2])};
 const ds=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const addD=(d,n)=>{const x=pd(d);x.setDate(x.getDate()+n);return ds(x)};
 const jd=d=>{const x=pd(d);return (x.getMonth()+1)+'月'+x.getDate()+'日（'+WD[x.getDay()]+'）'};
 
+/* 実時計（Asia/Tokyo）から今日の日付と現在分を求める */
+const TZF=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+function tokyoNow(){const p={};TZF.formatToParts(new Date()).forEach(x=>p[x.type]=x.value);return {d:p.year+'-'+p.month+'-'+p.day,n:(+p.hour%24)*60+ +p.minute}}
+let TODAY, NOW; {const t=tokyoNow();TODAY=t.d;NOW=t.n}
+
 const CAT={work:'仕事',study:'学習',life:'生活',meal:'食事',fun:'娯楽'};
 const ST={tentative:'◌ 未確定',confirmed:'● 確定',active:'▶ 進行中',done:'✓ 完了',postponed:'⏸ 延期',cancelled:'✕ 取消'};
 const KIND={sleep:'睡眠',event:'予定',move:'移動',prep:'準備',wait:'待機・余裕',free:'自由時間',na:'移動 未計算'};
-const S={depPrep:5,arrPrep:5,buffer:10,sort:'fast',view:'week',cur:TODAY,budget:3000,spent:1240};
-let route='today', sel={d:TODAY,id:'e6'}, todoState='open';
+const PKIND={home:'自宅',work:'職場',station:'駅',facility:'施設',other:'その他'};
+const MODES=['電車','バス','徒歩','自転車','車','タクシー'];
+const S={depPrep:5,arrPrep:5,buffer:10,sort:'fast',view:'week',cur:TODAY};
+let route='today', sel={d:TODAY,id:null};
 
-let SEQ=100;
-let STORE=[
- {id:'e1',d:TODAY,t:'朝食',s:'07:15',e:'07:45',p:'自宅',cat:'meal',st:'done',fixed:false},
- {id:'e2',d:TODAY,t:'設計レビュー',s:'09:30',e:'12:00',p:'港南オフィス',cat:'work',st:'done',fixed:true},
- {id:'e3',d:TODAY,t:'昼食',s:'12:00',e:'12:45',p:'港南オフィス',cat:'meal',st:'done',fixed:false},
- {id:'e4',d:TODAY,t:'歯科検診',s:'14:00',e:'15:00',p:'駅前歯科',cat:'life',st:'confirmed',fixed:true},
- {id:'e5',d:TODAY,t:'見積書の作成',s:'15:40',e:'17:00',p:'港南オフィス',cat:'work',st:'confirmed',fixed:false},
- {id:'e6',d:TODAY,t:'映画鑑賞',s:'18:00',e:'20:10',p:'北浜シネマ',cat:'fun',st:'confirmed',fixed:true},
- {id:'e7',d:TODAY,t:'AWS SAP学習',s:'21:00',e:'22:00',p:'自宅',cat:'study',st:'tentative',fixed:false},
- {id:'x1',d:'2026-12-05',t:'買い出し',s:'10:00',e:'11:00',p:'スーパー',cat:'life',st:'confirmed',fixed:false},
- {id:'x2',d:'2026-12-06',t:'ジム',s:'09:00',e:'10:30',p:'スポーツセンター',cat:'life',st:'confirmed',fixed:false},
- {id:'x3',d:'2026-12-08',t:'CCNA 模試',s:'20:00',e:'21:30',p:'自宅',cat:'study',st:'confirmed',fixed:false},
- {id:'x4',d:'2026-12-12',t:'忘年会',s:'19:00',e:'21:30',p:'みなと中央',cat:'fun',st:'tentative',fixed:true},
- {id:'x5',d:'2026-12-20',t:'AWS SAP 模擬試験',s:'13:00',e:'16:00',p:'自宅',cat:'study',st:'confirmed',fixed:true},
- {id:'h1',d:'2026-12-29',t:'冬期休暇',allDay:true,p:'',cat:'life',st:'confirmed',fixed:true},
- {id:'h2',d:'2026-12-30',t:'冬期休暇',allDay:true,p:'',cat:'life',st:'confirmed',fixed:true},
- {id:'h3',d:'2026-12-31',t:'冬期休暇',allDay:true,p:'',cat:'life',st:'confirmed',fixed:true}
-];
-const OFF={[TODAY]:{cancelled:true},'2026-12-29':{cancelled:true},'2026-12-30':{cancelled:true},'2026-12-31':{cancelled:true}};
-let SERIES=[
- {id:'s1',t:'勤務',s:'09:30',e:'18:00',p:'港南オフィス',cat:'work',st:'confirmed',fixed:true,days:[1,2,3,4,5],from:'2026-01-05',until:null,ex:Object.assign({},OFF)},
- {id:'s2',t:'AWS SAP学習',s:'21:00',e:'22:00',p:'自宅',cat:'study',st:'tentative',fixed:false,days:[1,3],from:'2026-11-02',until:null,ex:Object.assign({},OFF)}
-];
-/* 取得済みの経路（サンプル）。取得時の予定時刻と一致しなくなったら破棄して再計算する */
-const TRF={
- e2:{from:'e1',ae:'07:45',bs:'09:30',c:[{mode:'電車',freq:10,dep:'08:42',arr:'09:12',tr:1,walk:650,fare:220,legs:[{k:'walk',from:'自宅',to:'みなと中央駅',dep:'08:42',arr:'08:50',m:550},{k:'ride',mode:'電車',line:'湾岸線',kind:'各停',dest:'中町行',from:'みなと中央',to:'中町',dep:'08:52',arr:'08:57',pf:'1番線',pt:'2番線',car:'4号車（中ほど）',stops:2},{k:'xfer',at:'中町',min:3,pf:'2番線',pt:'3番線',note:'同じホームの向かい側'},{k:'ride',mode:'電車',line:'臨海線',kind:'快速',dest:'港南行',from:'中町',to:'港南',dep:'09:00',arr:'09:07',pf:'3番線',pt:'1番線',car:'前から2両目',stops:2,exit:'東口'},{k:'walk',from:'港南駅 東口',to:'港南オフィス',dep:'09:08',arr:'09:12',m:100}]}]},
- e4:{from:'e3',ae:'12:45',bs:'14:00',c:[{mode:'徒歩',dep:'13:30',arr:'13:42',tr:0,walk:900,fare:0,legs:[{k:'walk',from:'港南オフィス',to:'駅前歯科',dep:'13:30',arr:'13:42',m:900}]}]},
- e5:{from:'e4',ae:'15:00',bs:'15:40',c:[{mode:'徒歩',dep:'15:08',arr:'15:20',tr:0,walk:900,fare:0,legs:[{k:'walk',from:'駅前歯科',to:'港南オフィス',dep:'15:08',arr:'15:20',m:900}]}]},
- e6:{from:'e5',ae:'17:00',bs:'18:00',c:[
-   {mode:'電車',freq:10,dep:'17:10',arr:'17:45',tr:1,walk:600,fare:220,legs:[{k:'walk',from:'港南オフィス',to:'港南駅',dep:'17:10',arr:'17:14',m:300},{k:'ride',mode:'電車',line:'臨海線',kind:'快速',dest:'みなと中央行',from:'港南',to:'みなと中央',dep:'17:16',arr:'17:25',pf:'2番線',pt:'4番線',car:'後ろから3両目（階段の近く）',stops:3},{k:'xfer',at:'みなと中央',min:6,pf:'4番線',pt:'6番線',note:'中央階段で地下2階の北浜線ホームへ'},{k:'ride',mode:'電車',line:'北浜線',kind:'各停',dest:'北浜行',from:'みなと中央',to:'北浜',dep:'17:31',arr:'17:40',pf:'6番線',pt:'1番線',car:'前から1両目',stops:4,exit:'B2出口'},{k:'walk',from:'北浜駅 B2出口',to:'北浜シネマ',dep:'17:40',arr:'17:45',m:300}]},
-   {mode:'バス',freq:15,dep:'17:14',arr:'17:50',tr:0,walk:250,fare:null,legs:[{k:'walk',from:'港南オフィス',to:'港南二丁目',dep:'17:14',arr:'17:16',m:150},{k:'ride',mode:'バス',line:'港02系統',kind:'',dest:'北浜シネマ前行',from:'港南二丁目',to:'北浜シネマ前',dep:'17:16',arr:'17:47',pf:'2番のりば',pt:null,car:null,stops:14},{k:'walk',from:'北浜シネマ前',to:'北浜シネマ',dep:'17:47',arr:'17:50',m:100}]}]}
-};
-/* 場所の組ごとの所要時間（サンプル）。北浜シネマ ↔ 自宅 はわざと未登録＝未判定 */
-const ROUTES={
- '自宅|港南オフィス':[{mode:'電車',min:30,tr:1,walk:650,fare:220}],
- '港南オフィス|駅前歯科':[{mode:'徒歩',min:12,tr:0,walk:900,fare:0}],
- '港南オフィス|北浜シネマ':[{mode:'電車',min:35,tr:1,walk:600,fare:220},{mode:'バス',min:36,tr:0,walk:250,fare:null}],
- '自宅|スーパー':[{mode:'徒歩',min:10,tr:0,walk:700,fare:0}],
- '自宅|スポーツセンター':[{mode:'自転車',min:15,tr:0,walk:0,fare:0}],
- '港南オフィス|みなと中央':[{mode:'電車',min:11,tr:0,walk:300,fare:170}],
- '自宅|みなと中央':[{mode:'徒歩',min:8,tr:0,walk:600,fare:0}],
- '自宅|駅前歯科':[{mode:'電車',min:26,tr:1,walk:500,fare:220}]
-};
-const PLACES=['自宅','港南オフィス','みなと中央','駅前歯科','北浜シネマ','スーパー','スポーツセンター'];
+/* サーバーから読み込んだデータ（ログアウトで破棄） */
+let SEQ=0, CURSOR=null, LOADED=false;
+let STORE=[], SERIES=[], PLC=[], RLIST=[], ROUTES={}, PLACES=[];
 const SELC={}, SHIFT={};
 function shiftC(x,n){if(!n||!x.freq)return x;const t=v=>v&&f(m(v)+n*x.freq);return Object.assign({},x,{dep:t(x.dep),arr:t(x.arr),legs:x.legs.map(l=>Object.assign({},l,{dep:t(l.dep),arr:t(l.arr)}))})}
-let INBOX=[
- {id:'i1',src:'aws-study',kind:'新規',t:'AWS SAP学習',d:'2026-12-04',s:'19:00',e:'21:00',cat:'study',diff:'12月4日（金）19:00–21:00 に追加'},
- {id:'i2',src:'映画鑑賞最適化',kind:'変更',t:'映画鑑賞',d:TODAY,s:'18:20',e:'20:30',target:'e6',diff:'開始 18:00 → 18:20（上映回の変更）'}
-];
-const CONN=[['AWS Architecture Academy','検証中','受信のみ。サイト側のAPI追加が必要'],['映画鑑賞最適化','稼働','双方向・承認式　最終成功 13:02'],['メモ / TODO','稼働','双方向・承認式　最終成功 12:48'],
- ['家計簿','未接続','—'],['業務管理','停止','本人が停止中'],['Google Calendar','稼働','差分同期　最終成功 13:15'],['Outlook','未接続','—'],['Apple Calendar','検証中','ICS取込のみ。双方向は未完成']];
+function setData(b){
+  STORE=(b.events||[]).map(e=>Object.assign({},e));
+  SERIES=(b.series||[]).map(s=>Object.assign({},s,{days:(s.days||[]).slice(),ex:Object.assign({},s.ex||{})}));
+  PLC=(b.places||[]).slice(); RLIST=(b.routes||[]).slice();
+  ROUTES={}; RLIST.forEach(r=>{const k=r.a+'|'+r.b;(ROUTES[k]=ROUTES[k]||[]).push({mode:r.mode,min:r.min,tr:r.tr||0,walk:r.walk||0,fare:r.fare==null?null:r.fare,freq:r.freq||0})});
+  PLACES=PLC.map(p=>p.name);
+  if(b.settings){['depPrep','arrPrep','buffer','sort'].forEach(k=>{if(b.settings[k]!=null)S[k]=b.settings[k]})}
+  if(b.cursor!=null) CURSOR=b.cursor;
+  LOADED=true;
+}
+function wipeData(){STORE=[];SERIES=[];PLC=[];RLIST=[];ROUTES={};PLACES=[];CURSOR=null;LOADED=false;sel={d:TODAY,id:null};Q=Promise.resolve();PENDING=0;IDMAP={}}
 
 const FIELDS=['t','s','e','p','cat','st','fixed','allDay','notes'];
 const pick=o=>{const r={};FIELDS.forEach(k=>{if(o[k]!==undefined)r[k]=o[k]});return r};
@@ -280,27 +264,75 @@ const live=e=>e&&e.st!=='cancelled'&&e.st!=='postponed';
 const isSeries=(d,id)=>String(id).indexOf('@')>0;
 function seriesRule(d,id){const sr=SERIES.find(x=>x.id===String(id).split('@')[0]);return sr?{days:sr.days.slice(),until:sr.until}:null}
 
+/* ---------- 変更操作：ローカルに先に反映 → API に送る（直列）。失敗時は読み直す ---------- */
+let Q=Promise.resolve(), PENDING=0, IDMAP={};
+const rid=id=>IDMAP[id]||id;
+const noD=p=>{const x=Object.assign({},p);delete x.d;return x};
+const evById=id=>STORE.find(x=>x.id===rid(id));
+const srById=id=>SERIES.find(x=>x.id===rid(id));
+function offline(){return !navigator.onLine}
+function refuseOffline(){if(offline()){setTimeout(()=>toast('オフラインのため変更は送信できません。接続が戻ってから操作してください。'),0);return true}return false}
+function errMsg(err){
+  if(err&&err.status===409) return '別の端末で更新されています。最新の内容を読み込みました';
+  return (err&&err.message)||'保存できませんでした。最新の内容を読み込みました';
+}
+function send(fn){
+  PENDING++;
+  Q=Q.then(fn).then(()=>{PENDING--},err=>{PENDING--; if(err&&err.status===401) return;
+    toast(err&&err.status===409?errMsg(err):errMsg(err)+(err&&err.status!==409?'（最新の内容を読み込み直しました）':''));
+    return reload()});
+  return Q;
+}
+function renameId(tmp,real){IDMAP[tmp]=real;
+  if(sel.id===tmp) sel.id=real; else if(sel.id&&sel.id.split('@')[0]===tmp) sel.id=real+'@'+sel.id.split('@')[1]}
+function setVer(o,res){if(o&&res&&res.version!=null)o.version=res.version}
+
 function apply(d,id,patch,scope){
   const i=String(id).indexOf('@'), p=Object.assign({},patch);
   if(i<0){const e=STORE.find(x=>x.id===id); if(!e) return; Object.assign(e,p); if(sel.id===id&&p.d) sel.d=p.d; return}
   const sr=SERIES.find(x=>x.id===id.slice(0,i)); if(!sr) return; const cur=find(d,id)||{};
-  if(scope==='all'){delete p.d;Object.assign(sr,p)}
-  else if(scope==='following'){delete p.d; const n=Object.assign({},sr,pick(cur),p,{id:'s'+(++SEQ),from:d,ex:{}});
-    Object.keys(sr.ex).forEach(k=>{if(k>d&&sr.ex[k].cancelled)n.ex[k]=sr.ex[k]}); sr.until=addD(d,-1); SERIES.push(n); if(sel.id===id) sel.id=n.id+'@'+d}
-  else if(p.d&&p.d!==d){sr.ex[d]={cancelled:true}; const ne=Object.assign({fixed:false},pick(cur),p,{id:'n'+(++SEQ)}); STORE.push(ne); if(sel.id===id) sel={d:p.d,id:ne.id}}
-  else {delete p.d; sr.ex[d]=Object.assign({},sr.ex[d],p)}
+  if(scope==='all'){delete p.d;Object.assign(sr,p); return {k:'all',sid:sr.id,body:noD(patch)}}
+  else if(scope==='following'){delete p.d; const n=Object.assign({},sr,pick(cur),p,{id:'tmps'+(++SEQ),from:d,ex:{},version:0});
+    Object.keys(sr.ex).forEach(k=>{if(k>d&&sr.ex[k].cancelled){n.ex[k]=sr.ex[k];delete sr.ex[k]}}); sr.until=addD(d,-1); SERIES.push(n); if(sel.id===id) sel.id=n.id+'@'+d;
+    return {k:'split',sid:sr.id,tmp:n.id,body:{date:d,patch:noD(patch)}}}
+  else if(p.d&&p.d!==d){sr.ex[d]={cancelled:true}; const ne=Object.assign({fixed:false},pick(cur),p,{id:'tmp'+(++SEQ)}); STORE.push(ne); if(sel.id===id) sel={d:p.d,id:ne.id};
+    return {k:'move',sid:sr.id,d,tmp:ne.id,body:Object.assign({fixed:false},pick(cur),p)}}
+  else {delete p.d; sr.ex[d]=Object.assign({},sr.ex[d],p); return {k:'ex',sid:sr.id,d,body:Object.assign({},sr.ex[d])}}
 }
-function updateEvent(d,id,patch,scope){apply(d,id,patch,scope||'one');render()}
+function updateEvent(d,id,patch,scope){
+  if(refuseOffline()) return;
+  const isS=String(id).indexOf('@')>0, r=apply(d,id,patch,scope||'one'); render();
+  if(!isS){send(()=>{const e=evById(id);return Api.patch('/events/'+encodeURIComponent(rid(id)),patch,{version:e&&e.version}).then(res=>setVer(evById(id),res))});return}
+  if(!r) return;
+  send(()=>{const sid=rid(r.sid), sr=srById(r.sid), v=sr&&sr.version, P='/series/'+encodeURIComponent(sid);
+    if(r.k==='all') return Api.patch(P,r.body,{version:v}).then(res=>setVer(srById(r.sid),res));
+    if(r.k==='ex') return Api.put(P+'/exceptions/'+r.d,r.body,{version:v}).then(res=>setVer(srById(r.sid),res));
+    if(r.k==='move') return Api.put(P+'/exceptions/'+r.d,{cancelled:true},{version:v}).then(res=>{setVer(srById(r.sid),res);
+      return Api.post('/events',r.body,{idem:true})}).then(res=>{const e=STORE.find(x=>x.id===r.tmp);if(e){e.id=res.id;e.version=res.version}renameId(r.tmp,res.id);render()});
+    if(r.k==='split') return Api.post(P+'/split',r.body,{version:v,idem:true}).then(res=>{setVer(srById(r.sid),res&&res.old);
+      const n=SERIES.find(x=>x.id===r.tmp); if(n&&res&&res.new){n.id=res.new.id;n.version=res.new.version;renameId(r.tmp,res.new.id)} render()});
+  });
+}
 function deleteEvent(d,id,scope){
+  if(refuseOffline()) return;
   const i=String(id).indexOf('@');
-  if(i<0) STORE=STORE.filter(x=>x.id!==id);
-  else{const sr=SERIES.find(x=>x.id===id.slice(0,i)); if(sr){ if(scope==='all') SERIES=SERIES.filter(x=>x!==sr); else if(scope==='following') sr.until=addD(d,-1); else sr.ex[d]={cancelled:true} }}
+  if(i<0){const e=STORE.find(x=>x.id===id); STORE=STORE.filter(x=>x.id!==id);
+    send(()=>Api.del('/events/'+encodeURIComponent(rid(id)),{version:e&&e.version}))}
+  else{const sr=SERIES.find(x=>x.id===id.slice(0,i)); if(sr){const sk=sr.id;
+    if(scope==='all'){SERIES=SERIES.filter(x=>x!==sr); send(()=>Api.del('/series/'+encodeURIComponent(rid(sk)),{version:sr.version}))}
+    else if(scope==='following'){const u=addD(d,-1); sr.until=u; send(()=>{const s=srById(sk);return Api.patch('/series/'+encodeURIComponent(rid(sk)),{until:u},{version:s&&s.version}).then(res=>setVer(srById(sk),res))})}
+    else{sr.ex[d]={cancelled:true}; send(()=>{const s=srById(sk);return Api.put('/series/'+encodeURIComponent(rid(sk))+'/exceptions/'+d,{cancelled:true},{version:s&&s.version}).then(res=>setVer(srById(sk),res))})}}}
   if(sel.id===id) sel={d,id:null}; render();
 }
 function addEvent(ev,rule){
-  const e=Object.assign({p:'',cat:'life',st:'tentative',fixed:false},ev); let id;
-  if(rule&&rule.days&&rule.days.length){const sr=Object.assign(pick(e),{id:'s'+(++SEQ),days:rule.days.slice(),from:e.d,until:rule.until||null,ex:{}}); SERIES.push(sr); id=sr.id+'@'+e.d}
-  else{id='n'+(++SEQ); STORE.push(Object.assign(e,{id}))}
+  if(refuseOffline()) return null;
+  const e=Object.assign({p:'',cat:'life',st:'tentative',fixed:false,allDay:false,notes:''},ev); let id;
+  if(e.allDay){e.s=null;e.e=null}
+  if(rule&&rule.days&&rule.days.length){const body=Object.assign(pick(e),{s:e.s||null,e:e.e||null,days:rule.days.slice(),from:e.d,until:rule.until||null});
+    const sr=Object.assign({},body,{id:'tmps'+(++SEQ),ex:{},version:0}); SERIES.push(sr); id=sr.id+'@'+e.d;
+    send(()=>Api.post('/series',body,{idem:true}).then(res=>{const s=SERIES.find(x=>x.id===sr.id);if(s){s.id=res.id;s.version=res.version}renameId(sr.id,res.id);render()}))}
+  else{const tmp='tmp'+(++SEQ), body=Object.assign({d:e.d},pick(e),{s:e.s||null,e:e.e||null}); id=tmp; STORE.push(Object.assign(e,{id:tmp,version:0}));
+    send(()=>Api.post('/events',body,{idem:true}).then(res=>{const x=STORE.find(y=>y.id===tmp);if(x){x.id=res.id;x.version=res.version}renameId(tmp,res.id);render()}))}
   render(); return id;
 }
 function preview(d,id,patch){
@@ -313,9 +345,8 @@ function travel(d){
   const es=evOn(d).filter(e=>live(e)&&!e.allDay&&e.p), out=[];
   const key={fast:x=>x.a-x.d,cheap:x=>x.fare==null?1e9:x.fare,tr:x=>x.tr,walk:x=>x.walk}[S.sort];
   for(let n=1;n<es.length;n++){const A=es[n-1],B=es[n]; if(A.p===B.p) continue;
-    const ready=m(A.e)+S.depPrep, deadline=m(B.s)-S.arrPrep-S.buffer, fx=TRF[B.id]; let raw, fixed=false;
-    if(fx&&fx.from===A.id&&fx.ae===A.e&&fx.bs===B.s){raw=fx.c;fixed=true}
-    else raw=(ROUTES[A.p+'|'+B.p]||ROUTES[B.p+'|'+A.p]||[]).map(r=>{const dep=Math.max(ready,deadline-r.min-3);const ride=r.mode==='電車'||r.mode==='バス';return Object.assign({dep:f(dep),arr:f(dep+r.min),freq:ride?(r.mode==='電車'?10:15):0,legs:[ride?{k:'ride',mode:r.mode,line:null,from:A.p,to:B.p,dep:f(dep),arr:f(dep+r.min),pf:null,pt:null}:{k:'walk',mode:r.mode,from:A.p,to:B.p,dep:f(dep),arr:f(dep+r.min),m:r.walk}]},r)});
+    const ready=m(A.e)+S.depPrep, deadline=m(B.s)-S.arrPrep-S.buffer, fixed=false;
+    const raw=(ROUTES[A.p+'|'+B.p]||ROUTES[B.p+'|'+A.p]||[]).map(r=>{const dep=Math.max(ready,deadline-r.min-3);const ride=r.mode==='電車'||r.mode==='バス';return Object.assign({dep:f(dep),arr:f(dep+r.min),freq:r.freq||0,legs:[ride?{k:'ride',mode:r.mode,line:null,from:A.p,to:B.p,dep:f(dep),arr:f(dep+r.min),pf:null,pt:null}:{k:'walk',mode:r.mode,from:A.p,to:B.p,dep:f(dep),arr:f(dep+r.min),m:r.walk}]},r)});
     const c=raw.map((x0,i)=>{const n=SHIFT[d+'|'+B.id+'|'+i]||0, x=shiftC(x0,n), dep=m(x.dep),arr=m(x.arr);return Object.assign({},x,{i,n,base:x0,d:dep,a:arr,ds:Math.max(0,ready-dep),as:Math.max(0,arr-deadline),slack:deadline-arr})});
     c.sort((x,y)=>key(x)-key(y)||y.slack-x.slack||x.tr-y.tr||x.d-y.d);
     const k=d+'|'+B.id, si=k in SELC?SELC[k]:0;
@@ -343,7 +374,7 @@ function warnings(d){
   const w=[], es=evOn(d).filter(e=>live(e)&&!e.allDay);
   for(let n=1;n<es.length;n++){const o=m(es[n-1].e)-m(es[n].s); if(o>0) w.push({lv:'bad',lb:'▲ 重複',to:es[n].id,msg:`${es[n-1].t} と ${es[n].t} が${o}分重なっています`})}
   travel(d).forEach(r=>{const to=r.B.id;
-    if(!r.pick) w.push({lv:'na',lb:'？ 未判定',to,msg:`${r.A.p} → ${r.B.p}：経路が未取得のため未判定`});
+    if(!r.pick) w.push({lv:'na',lb:'？ 未判定',to,msg:`${r.A.p} → ${r.B.p}：移動枠が未登録のため未判定（設定の「移動枠」で追加できます）`});
     else if(r.pick.as||r.pick.ds) w.push({lv:'bad',lb:'▲ 移動不足',to,msg:`${r.B.t}：${r.pick.as?'到着が期限を'+r.pick.as+'分超過':''}${r.pick.as&&r.pick.ds?'、':''}${r.pick.ds?'出発準備が'+r.pick.ds+'分不足':''}（${r.pick.mode} ${r.pick.dep}発）`});
   }); return w;
 }
@@ -355,13 +386,13 @@ const evRow=(e,d,extra)=>`<button class="row ${sel.id===e.id&&sel.d===d?'sel':''
 
 function vToday(){
   const bl=blocks(TODAY), w=warnings(TODAY), nextMv=bl.find(b=>b.k==='move'&&b.s>NOW), nextEv=evOn(TODAY).filter(e=>live(e)&&!e.allDay).find(e=>m(e.s)>NOW);
-  let stmt='今日の予定はすべて終わりました。';
+  let stmt=evOn(TODAY).length?'今日の予定はすべて終わりました。':'今日の予定はまだありません。';
   if(nextMv){const r=nextMv.r; stmt=`次は ${f(nextMv.s)} に${esc(r.A.p)}を出発。<span class="sub">あと${nextMv.s-NOW}分。${esc(nextMv.p.mode)}${nextMv.e-nextMv.s}分で${esc(r.B.p)}に ${f(nextMv.e)} 着、${esc(r.B.t)}（${r.B.s}）の到着期限 ${f(r.deadline)} まで${r.pick.slack>=0?r.pick.slack+'分の余り':'<span class="bad">'+(-r.pick.slack)+'分の不足</span>'}。</span>`}
   else if(nextEv) stmt=`次は ${nextEv.s} の${esc(nextEv.t)}。`;
   const tot={}; bl.forEach(b=>{const k=b.k==='na'?'free':b.k; tot[k]=(tot[k]||0)+b.e-b.s});
-  const order=['sleep','event','move','prep','wait','free'], pct=Math.round(S.spent/S.budget*100);
+  const order=['sleep','event','move','prep','wait','free'];
   return `<p class="stmt">${jd(TODAY)} ${f(NOW)}。${stmt}</p>
-  <section>${head('今日の予定',evOn(TODAY).filter(live).length+'件')}<div class="rows">${
+  <section>${head('今日の予定',evOn(TODAY).filter(live).length+'件')}<div class="rows">${evOn(TODAY).length?'':'<div class="row dim" style="grid-template-columns:1fr"><span>今日の予定はありません。「＋ 追加」から登録できます。</span></div>'}${
     bl.filter(b=>b.k==='event'||b.k==='move'||b.k==='na').map(b=>b.k==='event'?evRow(b.ev,TODAY):
       `<button class="row ${b.k==='move'?'mv':'warn'}" data-act="sel" data-d="${TODAY}" data-id="${b.to}"><span>${f(b.s)}–${f(b.e)}</span><span>→ ${esc(b.t)}</span><span class="pl">${b.p?(b.p.tr?'乗換'+b.p.tr+'回':'乗換なし'):''}</span><span class="r">${b.k==='move'?dur(b.e-b.s):'未判定'}</span></button>`).join('')}</div></section>
   <section>${head('警告',w.length?w.length+'件':'なし')}<div class="rows">${w.map(x=>`<button class="row ${x.lv==='bad'?'bad':'warn'}" data-act="sel" data-d="${TODAY}" data-id="${x.to}" style="grid-template-columns:104px minmax(0,1fr)"><span>${x.lb}</span><span>${esc(x.msg)}</span></button>`).join('')||'<div class="row dim" style="grid-template-columns:1fr"><span>✓ 移動不足・重複はありません</span></div>'}</div></section>
@@ -370,16 +401,7 @@ function vToday(){
     <div class="bar" role="img" aria-label="今日の時間の内訳">${order.map(k=>`<i class="k-${k}" style="width:${(tot[k]||0)/14.4}%"></i>`).join('')}</div>
     <div class="rows">${order.map(k=>`<div class="row" style="grid-template-columns:minmax(0,1fr) 92px"><span><i class="sw k-${k}"></i>${KIND[k]}</span><span class="r">${dur(tot[k]||0)}</span></div>`).join('')}</div>
     <p class="note">移動中の徒歩と乗換待ちは移動に含め、二重に数えません。</p></section>
-  <section>${head('今月の外部サービス費用',pct+'%')}
-    <div class="bar" role="img" aria-label="予算の消化 ${pct}%"><i class="k-event" style="width:${Math.min(100,pct)}%"></i><b class="tick" style="left:50%"></b><b class="tick" style="left:80%"></b></div>
-    <div class="rows"><div class="row" style="grid-template-columns:minmax(0,1fr) 110px"><span>見積 / 月額上限</span><span class="r">${S.spent.toLocaleString()} / ${S.budget.toLocaleString()}円</span></div>
-    <div class="row" style="grid-template-columns:minmax(0,1fr) 110px"><span>経路検索</span><span class="r">148回</span></div>
-    <div class="row dim" style="grid-template-columns:1fr"><span>50%・80%で通知、100%で有料検索を止めて手動リンクに切替</span></div></div></section>
-  </div>
-  <section>${head('承認待ちの候補',INBOX.length+'件')}${inboxRows()}</section>`;
-}
-function inboxRows(){
-  return `<div class="rows">${INBOX.map(i=>`<div class="row" style="grid-template-columns:104px minmax(0,1fr) auto"><span class="sub">${i.kind}・${esc(i.src)}</span><span>${esc(i.t)}<br><span class="sub">${esc(i.diff)}</span></span><span class="btns"><button class="pill sm fill" data-act="approve" data-id="${i.id}">承認</button><button class="pill sm" data-act="reject" data-id="${i.id}">却下</button></span></div>`).join('')||'<div class="row dim" style="grid-template-columns:1fr"><span>承認待ちはありません</span></div>'}</div>`;
+  </div>`;
 }
 
 function vCalendar(){
@@ -399,7 +421,7 @@ function vCalendar(){
       return `<button class="ym" data-act="month" data-d="${ds(new Date(x.getFullYear(),mo,1))}"><b>${mo+1}月</b>${'<span></span>'.repeat(off)}${Array.from({length:n},(_,i)=>{const d=ds(new Date(x.getFullYear(),mo,i+1)), has=evOn(d).some(e=>e.cat!=='work');return `<span class="${d===TODAY?'today':has?'has':''}">${i+1}</span>`}).join('')}</button>`}).join('')}</div><p class="note">太字は勤務以外の予定がある日。</p>`;
   } else {
     title=jd(c)+' から14日間';
-    body=`<div class="rows" style="border-top:1px solid var(--fg)">${Array.from({length:14},(_,i)=>{const d=addD(c,i),es=evOn(d);return es.length?`<div class="row" style="grid-template-columns:1fr"><span class="lbl ${d===TODAY?'acc':''}">${jd(d)}${d===TODAY?'　今日':''}</span></div>`+es.map(e=>evRow(e,d)).join(''):''}).join('')}</div>`;
+    body=`<div class="rows" style="border-top:1px solid var(--fg)">${Array.from({length:14},(_,i)=>{const d=addD(c,i),es=evOn(d);return es.length?`<div class="row" style="grid-template-columns:1fr"><span class="lbl ${d===TODAY?'acc':''}">${jd(d)}${d===TODAY?'　今日':''}</span></div>`+es.map(e=>evRow(e,d)).join(''):''}).join('')||'<div class="row dim" style="grid-template-columns:1fr"><span>この14日間に予定はありません。「＋ 追加」から登録できます。</span></div>'}</div>`;
   }
   const VS=[['day','日'],['3day','3日'],['week','週'],['month','月'],['year','年'],['agenda','一覧']];
   return `<div class="cal-bar"><div class="btns"><button class="pill sm" data-act="step" data-n="-1" aria-label="前へ">←</button><button class="pill sm" data-act="step" data-n="0">今日</button><button class="pill sm" data-act="step" data-n="1" aria-label="次へ">→</button><span class="em">${title}</span></div>
@@ -421,30 +443,30 @@ function vPlan(){
   const bl=blocks(TODAY), w=warnings(TODAY);
   return `<p class="stmt">${jd(TODAY)}の1日プラン。<span class="sub">予定の間を移動・準備・余裕でつないだ並びです。提案は承認するまで予定を動かしません。</span></p>
   <section>${head('時系列','24時間')}<div class="rows">${bl.map(b=>`<${b.ev||b.to?'button data-act="sel" data-d="'+TODAY+'" data-id="'+(b.ev?b.ev.id:b.to)+'"':'div'} class="row ${b.k==='move'?'mv':b.k==='na'?'warn':b.k==='event'?'':'dim'} ${b.s<=NOW&&NOW<b.e?'sel':''}" style="grid-template-columns:104px 92px minmax(0,1fr) 80px"><span>${f(b.s)}–${f(b.e)}</span><span>${KIND[b.k]}</span><span>${b.ev?`<i class="dot ${b.ev.cat}"></i>`:''}${esc(b.t)}${b.s<=NOW&&NOW<b.e?'　<span class="acc">いまここ</span>':''}</span><span class="r">${b.k==='na'?'未判定':dur(b.e-b.s)}</span></${b.ev||b.to?'button':'div'}>`).join('')}</div></section>
-  <section>${head('警告',w.length+'件')}<div class="rows">${w.map(x=>`<div class="row ${x.lv==='bad'?'bad':'warn'}" style="grid-template-columns:104px minmax(0,1fr)"><span>${x.lb}</span><span>${esc(x.msg)}</span></div>`).join('')||'<div class="row dim" style="grid-template-columns:1fr"><span>✓ なし</span></div>'}</div></section>
-  <section>${head('提案','承認制')}<div class="rows">
-    <div class="row" style="grid-template-columns:104px minmax(0,1fr) auto"><span class="sub">空き時間</span><span>TODO「年賀状の宛名確認」（20分）を 22:10–22:30 に割り当て<br><span class="sub">自宅のまま。移動なし、期限 12月10日</span></span><span class="btns">${todoState==='open'?'<button class="pill sm fill" data-act="todo" data-v="ok">承認</button><button class="pill sm" data-act="todo" data-v="no">却下</button>':`<span class="sub">${todoState==='ok'?'✓ 反映済み':'✕ 却下'}</span>`}</span></div>
-    <div class="row dim" style="grid-template-columns:104px minmax(0,1fr)"><span>順序の入替</span><span>確定できる提案はありません。北浜シネマ → 自宅の経路が未計算です。</span></div></div></section>`;
+  <section>${head('警告',w.length+'件')}<div class="rows">${w.map(x=>`<div class="row ${x.lv==='bad'?'bad':'warn'}" style="grid-template-columns:104px minmax(0,1fr)"><span>${x.lb}</span><span>${esc(x.msg)}</span></div>`).join('')||'<div class="row dim" style="grid-template-columns:1fr"><span>✓ なし</span></div>'}</div></section>`;
 }
 function vConnect(){
-  return `<p class="stmt">外部アプリからの予定は、ここで承認してから反映します。<span class="sub">接続ごとに状態を分けて表示します。</span></p>
-  <section>${head('候補の受信箱',INBOX.length+'件')}${inboxRows()}</section>
-  <section>${head('接続',CONN.length+'件')}<div class="rows">${CONN.map(c=>`<div class="row ${c[1]==='未接続'||c[1]==='停止'?'dim':''}" style="grid-template-columns:minmax(0,1fr) 72px minmax(0,1.2fr)"><span>${c[0]}</span><span class="${c[1]==='稼働'?'ok':c[1]==='検証中'?'warn':''}">${{稼働:'●',検証中:'◐',未接続:'○',停止:'■',障害:'▲'}[c[1]]} ${c[1]}</span><span class="sub">${c[2]}</span></div>`).join('')}</div></section>`;
+  return `<p class="stmt">外部アプリ・他のカレンダーとの連携と、取り込み候補の承認。<span class="sub">この機能は Phase 3/4 で実装します。現在は接続されているサービスはなく、予定はこのアプリで直接登録したものだけです。</span></p>`;
 }
 function vStats(){
-  const R=[['仕事','work',40,38.5],['学習','study',5,3],['生活','life',4.5,null],['食事','meal',8,7.5],['娯楽','fun',4,null]];
-  return `<p class="stmt">11月30日 – 12月6日の週。<span class="sub">実績は本人が記録した値だけで集計します。未記録は0にせず、未記録と表示します。</span></p>
-  <section>${head('カテゴリ別の時間','予定 / 実績')}<div class="rows">${R.map(r=>`<div class="row" style="grid-template-columns:92px minmax(0,1fr) 120px"><span><i class="dot ${r[1]}"></i>${r[0]}</span><span><span class="bar" style="margin:6px 0 0"><i class="k-event" style="width:${r[2]/40*100}%"></i></span></span><span class="r">${r[2]}h / ${r[3]==null?'<span class="sub">未記録</span>':r[3]+'h'}</span></div>`).join('')}</div></section>
-  <section>${head('今週の指標','')}<div class="rows">
-    ${[['達成率','完了 9件 ÷ 期限到来 12件（取消を除く）','75%'],['実績の欠損率','実績が未記録の予定 4件 / 14件','29%'],['移動時間','今日までの選択済みルート合計','3時間12分'],['交通費（実費）','本人入力分のみ','880円'],['仕事 : 学習 : 生活','予定時間の比','65 : 8 : 27']].map(r=>`<div class="row" style="grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) 92px"><span>${r[0]}</span><span class="sub">${r[1]}</span><span class="r">${r[2]}</span></div>`).join('')}</div></section>`;
+  return `<p class="stmt">カテゴリ別の時間や達成率などの分析。<span class="sub">この機能は Phase 3/4 で実装します。</span></p>`;
 }
 function vPrefs(){
   const n=(k,l)=>`<div class="row" style="grid-template-columns:minmax(0,1fr) auto"><label for="p-${k}">${l}</label><span><input type="number" id="p-${k}" data-ch="set" data-k="${k}" min="0" max="60" value="${S[k]}"> 分</span></div>`;
+  const pl=PLC.map(x=>`<div class="row" style="grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto"><span>${esc(x.name)}${x.isHome?'<span class="sub">（自宅）</span>':''}</span><span class="sub">${PKIND[x.kind]||''}${x.address?'・'+esc(x.address):''}</span><button class="pill sm" data-act="delPlace" data-id="${esc(x.id)}" aria-label="${esc(x.name)}を削除">削除</button></div>`).join('')||'<div class="row dim" style="grid-template-columns:1fr"><span>場所はまだありません。下の欄から名前と種類を入れて追加してください。</span></div>';
+  const rl=RLIST.map(r=>`<div class="row" style="grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto"><span>${esc(r.a)} ↔ ${esc(r.b)}</span><span class="sub">${esc(r.mode)} ${r.min}分・乗換${r.tr||0}回・徒歩${r.walk||0}m・${r.fare==null?'運賃未入力':r.fare+'円'}${r.freq?'・'+r.freq+'分間隔':''}</span><button class="pill sm" data-act="delRoute" data-id="${esc(r.id)}" aria-label="${esc(r.a)}と${esc(r.b)}の移動枠を削除">削除</button></div>`).join('')||'<div class="row dim" style="grid-template-columns:1fr"><span>移動枠はまだありません。2つの場所と所要時間を入れると、予定の間の移動を判定できます。</span></div>';
+  const opt=PLACES.map(x=>`<option value="${esc(x)}"></option>`).join('');
   return `<p class="stmt">設定。<span class="sub">準備と余裕の時間を変えると、今日の移動判定がすぐに再計算されます。</span></p>
   <section>${head('準備・余裕（全体の初期値）','予定個別 ＞ 場所 ＞ カテゴリ ＞ 全体')}<div class="rows">${n('depPrep','出発準備')}${n('arrPrep','現地準備')}${n('buffer','到着余裕')}</div></section>
-  <section>${head('登録した場所','4件')}<div class="rows">${[['自宅','1日の開始・終了地点'],['港南オフィス','職場'],['みなと中央駅','定期券区間：みなと中央 – 港南'],['北浜シネマ','施設']].map(r=>`<div class="row" style="grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)"><span>${r[0]}</span><span class="sub">${r[1]}</span></div>`).join('')}</div></section>
-  <section>${head('通知の初期値','')}<div class="rows">${[['開始前','10分前'],['出発前','10分前'],['乗車前','3分前'],['朝のまとめ','7:00'],['翌日のまとめ','21:00']].map(r=>`<div class="row" style="grid-template-columns:minmax(0,1fr) 92px"><span>${r[0]}</span><span class="r">${r[1]}</span></div>`).join('')}</div></section>
-  <section>${head('表示','')}<div class="rows"><div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span>テーマ</span><button class="pill sm" data-act="theme" id="themeBtn2"></button></div></div></section>`;
+  <section>${head('登録した場所',PLC.length+'件')}<div class="rows">${pl}</div>
+    <form class="fgrid" data-form="place"><input name="name" required maxlength="80" placeholder="名前（例：自宅）" aria-label="場所の名前"><select name="kind" aria-label="種類">${Object.keys(PKIND).map(k=>`<option value="${k}" ${k==='other'?'selected':''}>${PKIND[k]}</option>`).join('')}</select><input name="address" maxlength="200" placeholder="住所（任意）" aria-label="住所"><label class="sub"><input type="checkbox" name="isHome"> 自宅</label><button class="pill sm fill">場所を追加</button></form></section>
+  <section>${head('移動枠（手入力）',RLIST.length+'件')}<div class="rows">${rl}</div>
+    <datalist id="pf-places">${opt}</datalist>
+    <form class="fgrid" data-form="route"><input name="a" required list="pf-places" placeholder="地点A" aria-label="地点A"><input name="b" required list="pf-places" placeholder="地点B" aria-label="地点B"><select name="mode" aria-label="手段">${MODES.map(x=>`<option>${x}</option>`).join('')}</select><input name="min" type="number" min="1" max="600" required placeholder="所要分" aria-label="所要分"><input name="tr" type="number" min="0" max="10" placeholder="乗換回数" aria-label="乗換回数"><input name="walk" type="number" min="0" max="20000" placeholder="徒歩m" aria-label="徒歩m"><input name="fare" type="number" min="0" max="100000" placeholder="運賃（円）" aria-label="運賃"><input name="freq" type="number" min="1" max="240" placeholder="運転間隔（分）" aria-label="運転間隔"><button class="pill sm fill">移動枠を追加</button></form>
+    <p class="note">a ↔ b の双方向に使います。運転間隔を入れると「1本前／1本後」を選べます。</p></section>
+  <section>${head('通知の初期値','Phase 3 で実装')}<div class="rows"><div class="row dim" style="grid-template-columns:1fr"><span>通知は Phase 3 で実装します。現在は通知されません。</span></div></div></section>
+  <section>${head('表示','')}<div class="rows"><div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span>テーマ</span><button class="pill sm" data-act="theme" id="themeBtn2"></button></div></div></section>
+  <section>${head('アカウント','')}<div class="rows"><div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span>この端末からログアウトします。</span><button class="pill sm" data-act="logout">ログアウト</button></div></div></section>`;
 }
 
 /* ---------- detail pane ---------- */
@@ -460,8 +482,8 @@ function vSide(){
     <div role="radiogroup" aria-label="移動候補">${r.c.map(c=>`<button class="cand" role="radio" aria-checked="${!!r.pick&&c.i===r.pick.i}" data-act="cand" data-d="${sel.d}" data-to="${e.id}" data-i="${c.i}"><i class="rd"></i><span><span class="em">${c.mode}　${c.dep} → ${c.arr}</span>${c.n?`<span class="acc">　${c.n>0?c.n+'本後':(-c.n)+'本前'}</span>`:''}　${c.a-c.d}分<br><span class="sub">${c.tr?'乗換'+c.tr+'回':'乗換なし'}・徒歩${c.walk}m・運賃 ${c.fare==null?'未取得':c.fare===0?'なし':c.fare+'円'}</span><br>${c.as||c.ds?`<span class="bad">▲ 不可　${c.as?'到着が'+c.as+'分超過':''}${c.ds?' 出発準備が'+c.ds+'分不足':''}</span>`:`<span class="ok">✓ 間に合う　${c.slack?'期限の'+c.slack+'分前に到着':'期限ちょうどに到着'}</span>`}</span></button>`).join('')}</div>
     ${r.pick?routeDetail(r,sel.d,e.id):''}
     ${mapSvg(r.A.p,r.B.p)}
-    <p class="sub" style="margin:10px 0">混雑：未取得。運行状況未確認。<br>番線・乗車位置・出口はサンプル値です。本番では許諾済みの鉄道データか本人入力がある場合だけ表示し、ない項目は「未取得」と出します。<br>${r.fixed?'出典 サンプルデータ／取得 13:05':'出典 サンプル経路表／予定の時刻が変わったため古い結果を破棄して再計算'}</p>`
-    :`<p class="warn" style="margin:12px 0">？ 経路が未取得のため、間に合うかは未判定です。</p>`}
+    <p class="sub" style="margin:10px 0">混雑・運行状況：未取得。<br>所要時間は本人が登録した移動枠（手入力）から計算しています。</p>`
+    :`<p class="warn" style="margin:12px 0">？ この区間の移動枠が未登録のため、間に合うかは未判定です。設定の「移動枠（手入力）」で追加できます。</p>`}
     <div class="btns"><a class="pill sm" href="https://transit.yahoo.co.jp/" target="_blank" rel="noopener">Yahoo!乗換案内で確認 ↗</a><button class="pill sm" data-act="copy" data-t="${esc(r.A.p)} → ${esc(r.B.p)} ${f(r.deadline)}着">駅名と時刻をコピー</button></div></section>`;
   }
   return `<div class="btns" style="justify-content:space-between;align-items:flex-start"><h2><i class="dot ${e.cat}"></i>${esc(e.t)}</h2>${x}</div>
@@ -490,7 +512,7 @@ function routeDetail(r,d,to){
       rows.push(`<button class="row ${n===p.n?'sel':''}" data-act="shift" data-k="${key}" data-n="${n}" aria-pressed="${n===p.n}" style="grid-template-columns:118px minmax(0,1fr) auto"><span style="white-space:nowrap">${f(dep)} → ${f(arr)}</span><span class="sub">${n===0?'最初の候補':n>0?n+'本後':(-n)+'本前'}${n===p.n?'・表示中':''}</span><span class="r">${judge(dep,arr)}</span></button>`)}
     near=`<div class="btns" style="justify-content:space-between;margin:16px 0 6px"><span class="lbl">前後の便（${p.freq}分間隔）</span><span class="btns"><button class="pill sm" data-act="shift" data-k="${key}" data-n="${p.n-1}" ${m(p.dep)-p.freq<0?'disabled':''}>← 1本前</button><button class="pill sm" data-act="shift" data-k="${key}" data-n="${p.n+1}" ${m(p.arr)+p.freq>=1440?'disabled':''}>1本後 →</button></span></div><div class="rows">${rows.join('')}</div>`;
   }
-  return `${near}<p class="lbl" style="margin:16px 0 6px">乗換の詳細　${p.dep} 発 → ${p.arr} 着</p>${legsHtml(p)}`;
+  return `${near}<p class="lbl" style="margin:16px 0 6px">${esc(p.mode)}　${p.dep} 発 → ${p.arr} 着</p><p class="sub">乗換の詳細は経路検索の接続後に表示します（未実装）</p>`;
 }
 function mapSvg(a,b){
   return `<svg class="map" viewBox="0 0 340 150" role="img" aria-label="${esc(a)}から${esc(b)}への経路の略図" style="margin-top:14px">
@@ -498,16 +520,22 @@ function mapSvg(a,b){
   <path d="M40 112L110 112L170 68L250 68L300 38" stroke="var(--accent)" stroke-width="2.5" fill="none" stroke-linejoin="round"/>
   <circle cx="40" cy="112" r="5" fill="var(--surface)" stroke="var(--fg)" stroke-width="2"/><circle cx="300" cy="38" r="5" fill="var(--accent)"/>
   <text x="40" y="134" font-size="11" fill="var(--fg)">${esc(a)}</text><text x="300" y="24" font-size="11" fill="var(--fg)" text-anchor="end">${esc(b)}</text>
-  <text x="8" y="14" font-size="10" fill="var(--sub)">略図（本番は地図API。帰属表示を保持）</text></svg>`;
+  <text x="8" y="14" font-size="10" fill="var(--sub)">略図（地図は未接続）</text></svg>`;
 }
 
 /* ---------- shell ---------- */
 const $=id=>document.getElementById(id);
 function themeLabel(){const t=document.documentElement.dataset.theme;return 'テーマ：'+(t==='dark'?'ダーク':t==='light'?'ライト':'システム')}
+let RENDERING=false;
 function render(anim){
-  $('navlist').innerHTML=NAV.map(n=>`<li><button data-act="nav" data-r="${n[0]}" ${route===n[0]?'aria-current="page"':''}><span>${n[1]}</span>${n[0]==='connect'&&INBOX.length?`<span class="acc">${INBOX.length}</span>`:''}</button></li>`).join('');
+  if(!LOADED) return;
+  if(RENDERING){setTimeout(()=>render(),0);return}
+  RENDERING=true; try{renderNow(anim)}finally{RENDERING=false}
+}
+function renderNow(anim){
+  $('navlist').innerHTML=NAV.map(n=>`<li><button data-act="nav" data-r="${n[0]}" ${route===n[0]?'aria-current="page"':''}><span>${n[1]}</span></button></li>`).join('');
   $('bnav').innerHTML=[['today','今日'],['calendar','予定']].map(n=>`<button data-act="nav" data-r="${n[0]}" ${route===n[0]?'aria-current="page"':''}>${n[1]}</button>`).join('')+`<button class="add" data-act="add">＋ 追加</button><button data-act="mapnext">地図</button><button data-act="menu" ${['plan','connect','stats','prefs'].includes(route)?'aria-current="page"':''}>その他</button>`;
-  const top=`<div class="top"><span class="em">${NAV.find(n=>n[0]===route)[1]}</span><span class="lbl">サンプルデータ</span></div>`;
+  const top=`<div class="top"><span class="em">${NAV.find(n=>n[0]===route)[1]}</span></div>`;
   const keep=$('tgs')?$('tgs').scrollTop:null;
   $('main').innerHTML=`<div class="${anim?'fade':''}">${top}${{today:vToday,calendar:vCalendar,plan:vPlan,connect:vConnect,stats:vStats,prefs:vPrefs}[route]()}</div>`;
   if($('tgs')) $('tgs').scrollTop=keep!=null&&!anim?keep:6.5*40;
@@ -524,7 +552,7 @@ let draft=null;
 function addSheet(){
   sheet(`<div class="btns" style="justify-content:space-between"><h2>予定を追加</h2><button class="pill sm" data-act="close">閉じる</button></div>
   <label class="sub" for="addTxt">文章で入力（例：明日 15:00 美容院）</label>
-  <div class="btns" style="margin:8px 0 16px"><input type="text" id="addTxt" style="flex:1;min-width:0" value="明日 15:00 美容院"><button class="pill" data-act="parse">候補にする</button></div><div id="addOut"></div><p style="margin:16px 0 0"><button class="link" data-act="new" style="min-height:36px">項目を指定して追加（繰り返しも設定できます）</button></p>`);
+  <div class="btns" style="margin:8px 0 16px"><input type="text" id="addTxt" style="flex:1;min-width:0" placeholder="明日 15:00 美容院"><button class="pill" data-act="parse">候補にする</button></div><div id="addOut"></div><p style="margin:16px 0 0"><button class="link" data-act="new" style="min-height:36px">項目を指定して追加（繰り返しも設定できます）</button></p>`);
 }
 function parse(){
   const raw=$('addTxt').value.trim(); if(!raw) return;
@@ -548,34 +576,97 @@ document.addEventListener('click',ev=>{
   else if(a==='day'){S.cur=d.d;S.view='day';render(true)}
   else if(a==='month'){S.cur=d.d;S.view='month';render(true)}
   else if(a==='step'){const n=+d.n,v=S.view;if(!n)S.cur=TODAY;else if(v==='month'){const x=pd(S.cur);S.cur=ds(new Date(x.getFullYear(),x.getMonth()+n,1))}else if(v==='year'){const x=pd(S.cur);S.cur=ds(new Date(x.getFullYear()+n,0,1))}else S.cur=addD(S.cur,n*(v==='day'?1:v==='3day'?3:v==='week'?7:14));render()}
-  else if(a==='approve'||a==='reject'){const i=INBOX.find(x=>x.id===d.id);INBOX=INBOX.filter(x=>x!==i);
-    if(a==='approve'){if(i.target)apply(i.d,i.target,{s:i.s,e:i.e},'one');else addEvent({d:i.d,t:i.t,s:i.s,e:i.e,p:'自宅',cat:i.cat,st:'confirmed'});toast('承認して反映しました')}else toast('却下しました');render()}
-  else if(a==='todo'){todoState=d.v;if(d.v==='ok')addEvent({d:TODAY,t:'年賀状の宛名確認',s:'22:10',e:'22:30',p:'自宅',cat:'life',st:'confirmed',fixed:false});toast(d.v==='ok'?'予定に反映しました':'却下しました');render()}
   else if(a==='theme'){const r=document.documentElement,t=r.dataset.theme,n=t==='light'?'dark':t==='dark'?'':'light';if(n)r.dataset.theme=n;else delete r.dataset.theme;try{localStorage.setItem('theme',n)}catch(e){} render()}
   else if(a==='close')closeAll();
   else if(a==='add')addSheet();
   else if(a==='parse')parse();
-  else if(a==='addok'){addEvent(Object.assign({d:d.d},draft));closeAll();S.cur=d.d;S.view='day';route='calendar';render(true);toast('未確定の予定として追加しました')}
-  else if(a==='menu')sheet(`<div class="btns" style="justify-content:space-between"><h2>その他</h2><button class="pill sm" data-act="close">閉じる</button></div><div class="rows">${NAV.slice(2).map(n=>`<button class="row" style="grid-template-columns:1fr;min-height:44px" data-act="nav" data-r="${n[0]}"><span>${n[1]}</span></button>`).join('')}</div>`);
-  else if(a==='mapnext'){const nx=blocks(TODAY).find(b=>b.k==='move'&&b.s>NOW);sel={d:TODAY,id:nx?nx.to:'e6'};render();openSide()}
+  else if(a==='addok'){if(!addEvent(Object.assign({d:d.d},draft)))return;closeAll();S.cur=d.d;S.view='day';route='calendar';render(true);toast('未確定の予定として追加しました')}
+  else if(a==='menu')sheet(`<div class="btns" style="justify-content:space-between"><h2>その他</h2><button class="pill sm" data-act="close">閉じる</button></div><div class="rows">${NAV.slice(2).map(n=>`<button class="row" style="grid-template-columns:1fr;min-height:44px" data-act="nav" data-r="${n[0]}"><span>${n[1]}</span></button>`).join('')}<button class="row" style="grid-template-columns:1fr;min-height:44px" data-act="logout"><span>ログアウト</span></button></div>`);
+  else if(a==='mapnext'){const nx=blocks(TODAY).find(b=>b.k==='move'&&b.s>NOW);if(!nx){toast('この後の移動はありません');return}sel={d:TODAY,id:nx.to};render();openSide()}
+  else if(a==='logout')doLogout();
+  else if(a==='login'){b.disabled=true;Api.login().then(startApp).catch(loginErr).then(()=>{b.disabled=false})}
+  else if(a==='register'){const t=$('setupTok');b.disabled=true;Api.register(t?t.value.trim():'').then(startApp).catch(loginErr).then(()=>{b.disabled=false})}
+  else if(a==='retry')showLogin();
+  else if(a==='delPlace'){if(refuseOffline())return;const x=PLC.find(p=>p.id===d.id);if(!x||!confirm(x.name+' を削除しますか？'))return;PLC=PLC.filter(p=>p!==x);PLACES=PLC.map(p=>p.name);render();send(()=>Api.del('/places/'+encodeURIComponent(x.id)).then(()=>toast('場所を削除しました')))}
+  else if(a==='delRoute'){if(refuseOffline())return;const x=RLIST.find(p=>p.id===d.id);if(!x||!confirm(x.a+' ↔ '+x.b+' の移動枠を削除しますか？'))return;send(()=>Api.del('/routes/'+encodeURIComponent(x.id)).then(()=>{toast('移動枠を削除しました');return reload()}))}
   else if(a==='copy'){const t=d.t;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('コピーしました'),()=>toast(t))}
 });
 document.addEventListener('change',ev=>{
   const c=ev.target.dataset.ch; if(!c) return;
   if(c==='st'){updateEvent(sel.d,sel.id,{st:ev.target.value})}
-  else if(c==='sort'){S.sort=ev.target.value;render()}
-  else if(c==='set'){S[ev.target.dataset.k]=Math.max(0,Math.min(60,+ev.target.value||0));const id=ev.target.id;render();const el=$(id);if(el)el.focus()}
+  else if(c==='sort'){S.sort=ev.target.value;render();saveSettings()}
+  else if(c==='set'){S[ev.target.dataset.k]=Math.max(0,Math.min(60,+ev.target.value||0));const id=ev.target.id;render();const el=$(id);if(el)el.focus();saveSettings()}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
+function saveSettings(){if(offline())return toast('オフラインのため設定は保存できません。');clearTimeout(saveSettings.h);saveSettings.h=setTimeout(()=>send(()=>Api.put('/settings',{depPrep:S.depPrep,arrPrep:S.arrPrep,buffer:S.buffer,sort:S.sort})),400)}
+document.addEventListener('submit',ev=>{
+  const fm=ev.target.closest('[data-form]'); if(!fm) return; ev.preventDefault(); if(refuseOffline()) return;
+  const v=Object.fromEntries(new FormData(fm)), num=x=>x===''||x==null?null:+x;
+  if(fm.dataset.form==='place'){const body={name:v.name.trim(),kind:v.kind,address:(v.address||'').trim(),isHome:!!v.isHome};
+    send(()=>Api.post('/places',body,{idem:true}).then(()=>{toast('場所を追加しました');return reload()}))}
+  else{const body={a:v.a.trim(),b:v.b.trim(),mode:v.mode,min:num(v.min),tr:num(v.tr)||0,walk:num(v.walk)||0,fare:num(v.fare),freq:num(v.freq),note:''};
+    if(body.a===body.b) return toast('2つの地点は別の場所にしてください');
+    send(()=>Api.post('/routes',body,{idem:true}).then(()=>{toast('移動枠を追加しました');return reload()}))}
+});
 function fromHash(){const h=location.hash.slice(1);if(NAV.some(n=>n[0]===h)&&h!==route){route=h;render(true)}}
 addEventListener('hashchange',fromHash);
 try{const t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}
 if(matchMedia('(max-width:720px)').matches)S.view='day';
 {const h=location.hash.slice(1);if(NAV.some(n=>n[0]===h))route=h}
-window.App={evOn,find,addEvent,updateEvent,deleteEvent,isSeries,seriesRule,askScope,preview,sheet,closeAll,toast,render:()=>render(),util:{m,f,esc,jd,addD},CAT,ST,PLACES,TODAY,NOW,openEditor:null};
-render();
+/* ---------- 読み込み・同期・ログイン ---------- */
+let pointerDown=false, POLL=null, AUTH=null;
+addEventListener('pointerdown',()=>{pointerDown=true},true);
+addEventListener('pointerup',()=>{pointerDown=false},true);
+addEventListener('pointercancel',()=>{pointerDown=false},true);
+function reload(){return Api.get('/bootstrap').then(b=>{setData(b);if(sel.id&&!find(sel.d,sel.id))sel={d:sel.d,id:null};render()},err=>{if(err&&err.status!==401)toast(err.message)})}
+function poll(){
+  if(!LOADED||document.visibilityState!=='visible'||PENDING||pointerDown||offline()) return;
+  Api.get('/changes?cursor='+encodeURIComponent(CURSOR==null?'':CURSOR)).then(r=>{
+    if(!r) return; if(r.changed&&!PENDING&&!pointerDown) return reload(); if(r.cursor!=null&&!r.changed) CURSOR=r.cursor;
+  },()=>{});
+}
+function tick(){const t=tokyoNow(), dayChanged=t.d!==TODAY; NOW=t.n; if(dayChanged){if(S.cur===TODAY)S.cur=t.d;TODAY=t.d}
+  if(LOADED&&!pointerDown) render()}
+function startApp(){
+  $('login').hidden=true; document.querySelector('.app').hidden=false; $('bnav').hidden=false;
+  return Api.get('/bootstrap').then(b=>{setData(b);render();
+    clearInterval(POLL); POLL=setInterval(poll,10000);
+  });
+}
+function showLogin(st){
+  wipeData(); clearInterval(POLL); closeAll();
+  document.querySelector('.app').hidden=true; $('bnav').hidden=true; $('login').hidden=false;
+  const draw=s=>{AUTH=s;
+    $('login').innerHTML=`<div class="login-in"><h1>カレンダー</h1>${s.registered?
+      `<p class="sub">登録済みのパスキーでログインします。</p><button class="pill fill" data-act="login">パスキーでログイン</button>`:
+      `<p class="sub">初回登録です。サーバーに設定したセットアップ用トークンを入力し、この端末のパスキーを登録してください。</p>
+       <label class="lbl" for="setupTok">セットアップ用トークン</label><input type="password" id="setupTok" autocomplete="off" style="width:100%;margin:6px 0 14px">
+       <button class="pill fill" data-act="register">パスキーを登録</button>`}
+      <p class="bad" id="loginErr" role="alert"></p></div>`};
+  if(st) draw(st);
+  else { $('login').innerHTML='<div class="login-in"><h1>カレンダー</h1><p class="sub">確認しています…</p></div>';
+    Api.authState().then(draw,err=>{$('login').innerHTML=`<div class="login-in"><h1>カレンダー</h1><p class="bad">${esc(err.message)}</p><button class="pill" data-act="retry">再試行</button></div>`}) }
+}
+function loginErr(err){const el=$('loginErr'); if(el) el.textContent=err&&err.message||'ログインできませんでした'}
+function doLogout(){
+  const done=()=>{wipeData();showLogin()};
+  Api.logout().then(done,done);
+}
+function boot(){
+  Api.setUnauthorizedHandler(()=>showLogin());
+  Api.authState().then(s=>{ if(s&&s.loggedIn) return startApp().catch(err=>{if(err.status!==401)showLogin()}); showLogin(s) },()=>showLogin());
+}
+function netBanner(){$('offline').hidden=navigator.onLine}
+addEventListener('online',()=>{netBanner();poll()}); addEventListener('offline',netBanner);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){tick();poll()}});
+setInterval(tick,60000);
+window.App={evOn,find,addEvent,updateEvent,deleteEvent,isSeries,seriesRule,askScope,preview,sheet,closeAll,toast,render:()=>render(),util:{m,f,esc,jd,addD},CAT,ST,openEditor:null,
+  get PLACES(){return PLACES}, get TODAY(){return TODAY}, get NOW(){return NOW}};
+netBanner();
+if('serviceWorker' in navigator&&location.protocol!=='file:') addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
+boot();
 </script>
-<script src="edit.js"></script>
-<script src="drag.js"></script>
+<script src="/edit.js"></script>
+<script src="/drag.js"></script>
 </body>
 </html>
