@@ -1,5 +1,29 @@
+# 参考用の構成記述。実際のサービスは Render API で作成済み（calendar-planner-app / calendar-planner-db）。
 services:
   - type: web
-    name: calendar-planner
-    runtime: static
-    staticPublishPath: .
+    name: calendar-planner-app
+    runtime: node
+    region: singapore
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: calendar-planner-db
+          property: connectionString
+      - key: APP_ORIGIN
+        sync: false
+      - key: RP_ID
+        sync: false
+      - key: SETUP_TOKEN
+        generateValue: true
+databases:
+  - name: calendar-planner-db
+    region: singapore
+    plan: basic-256mb
+    databaseName: calendar
+    user: calendar
