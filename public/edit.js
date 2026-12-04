@@ -54,17 +54,17 @@
   function validTime(t) { return /^([01]\d|2[0-3]):[0-5]\d$/.test(t || ''); }
   function defaults(d) {
     var s = Math.min((Math.floor((App.NOW == null ? new Date().getHours() * 60 : App.NOW) / 60) + 1) * 60, 23 * 60), e = Math.min(s + 60, 23 * 60 + 59);
-    return { d: d, t: '', s: U().f(s), e: U().f(e), p: '', cat: 'life', st: 'tentative', fixed: false, allDay: false, notes: '', days: [], until: '' };
+    return { d: d, t: '', s: U().f(s), e: U().f(e), p: '', fp: '', cat: 'life', st: 'tentative', fixed: false, allDay: false, notes: '', days: [], until: '' };
   }
   function fromEvent(ev, d) {
     var v = defaults(d);
-    v.t = ev.t || ''; v.p = ev.p || ''; v.cat = ev.cat || 'life'; v.st = ev.st || 'tentative';
+    v.t = ev.t || ''; v.p = ev.p || ''; v.fp = ev.fp || ''; v.cat = ev.cat || 'life'; v.st = ev.st || 'tentative';
     v.fixed = !!ev.fixed; v.allDay = !!ev.allDay; v.notes = ev.notes || '';
     if (!v.allDay && ev.s && ev.e) { v.s = ev.s; v.e = ev.e; }
     return v;
   }
-  function when(v) { return U().jd(v.d) + ' ' + (v.allDay ? '終日' : v.s + '–' + v.e) + (v.p ? '・' + v.p : ''); }
-  function moveKey(v) { return [v.d, v.allDay ? 'A' : v.s + '-' + v.e, v.p].join('|'); }
+  function when(v) { return U().jd(v.d) + ' ' + (v.allDay ? '終日' : v.s + '–' + v.e) + (v.fp ? '・' + v.fp + ' →' : '') + (v.p ? (v.fp ? ' ' : '・') + v.p : ''); }
+  function moveKey(v) { return [v.d, v.allDay ? 'A' : v.s + '-' + v.e, v.p, v.fp].join('|'); }
 
   /* ---------- render ---------- */
   function render(v) {
@@ -84,9 +84,14 @@
           '<div class="ed-f"><label for="ed-start">開始</label><input type="time" id="ed-start" value="' + esc(v.s) + '" aria-describedby="ed-err-time"></div>' +
           '<div class="ed-f"><label for="ed-end">終了</label><input type="time" id="ed-end" value="' + esc(v.e) + '" aria-describedby="ed-err-time"></div>' +
           '</div><div class="bad ed-err" id="ed-err-time" role="alert"></div></div>' +
-        '<div class="ed-f"><label for="ed-place">場所</label>' +
-          '<input type="text" id="ed-place" list="ed-places" value="' + esc(v.p) + '" autocomplete="off" placeholder="例：自宅">' +
-          '<datalist id="ed-places">' + (App.PLACES || []).map(function (p) { return '<option value="' + esc(p) + '"></option>'; }).join('') + '</datalist></div>' +
+        '<div class="ed-2">' +
+          '<div class="ed-f"><label for="ed-from">出発場所</label>' +
+            '<input type="text" id="ed-from" list="ed-places" value="' + esc(v.fp) + '" autocomplete="off" placeholder="空欄＝直前の予定の場所"></div>' +
+          '<div class="ed-f"><label for="ed-place">到着場所（予定の場所）</label>' +
+            '<input type="text" id="ed-place" list="ed-places" value="' + esc(v.p) + '" autocomplete="off" placeholder="例：本社"></div>' +
+        '</div>' +
+        '<datalist id="ed-places">' + (App.PLACES || []).map(function (p) { return '<option value="' + esc(p) + '"></option>'; }).join('') + '</datalist>' +
+        '<div class="ed-box" id="ed-route" aria-live="polite"></div>' +
         '<div class="ed-2">' +
           '<div class="ed-f"><label for="ed-cat">カテゴリ</label><select id="ed-cat">' + opts(App.CAT || {}, v.cat) + '</select></div>' +
           '<div class="ed-f"><label for="ed-st">状態</label><select id="ed-st">' + opts(App.ST || {}, v.st) + '</select></div>' +
@@ -107,6 +112,7 @@
         '<div class="ed-foot" id="ed-foot"></div>' +
       '</div>';
     App.sheet(html);
+    routeBox();
     foot('main');
   }
 
@@ -138,7 +144,7 @@
   function read() {
     var v = {
       t: $('ed-title').value.trim(), d: $('ed-date').value, allDay: $('ed-allday').checked,
-      s: $('ed-start').value, e: $('ed-end').value, p: $('ed-place').value.trim(),
+      s: $('ed-start').value, e: $('ed-end').value, p: $('ed-place').value.trim(), fp: $('ed-from').value.trim(),
       cat: $('ed-cat').value, st: $('ed-st').value, fixed: $('ed-fixed').value === '1',
       notes: $('ed-notes').value, days: [], until: ''
     };
@@ -176,9 +182,56 @@
   }
   function patchOf(v) {
     var o = ED.base, p = {};
-    ['t', 'd', 'p', 'cat', 'st', 'fixed', 'allDay', 'notes'].forEach(function (k) { if (v[k] !== o[k]) p[k] = v[k]; });
+    ['t', 'd', 'p', 'fp', 'cat', 'st', 'fixed', 'allDay', 'notes'].forEach(function (k) { if (v[k] !== o[k]) p[k] = v[k]; });
     if (!v.allDay && (o.allDay || v.s !== o.s || v.e !== o.e)) { p.s = v.s; p.e = v.e; }
     return p;
+  }
+
+  /* ---------- 出発→到着の移動時間 ---------- */
+  // 実際の出発地：入力があればそれ、なければその日の直前の予定の場所
+  function originOf(v) {
+    if (v.fp) return { p: v.fp, auto: false };
+    if (v.allDay) return null;
+    var prev = App.evOn(v.d).filter(function (e) { return !e.allDay && e.p && e.id !== ED.id && e.st !== 'cancelled' && e.st !== 'postponed' && U().m(e.e) <= U().m(v.s); }).pop();
+    return prev ? { p: prev.p, auto: true, t: prev.t } : null;
+  }
+  function routeBox() {
+    var el = $('ed-route'); if (!el || !ED) return;
+    var v = read(), o = originOf(v);
+    // 内容が同じなら描き直さない（入力中の所要時間欄が作り直されてフォーカスが外れるのを防ぐ）
+    var key = [o && o.p, o && o.auto, v.p, v.allDay, v.s, App.routesOf(o ? o.p : '', v.p).length].join('|');
+    if (el.dataset.key === key && el.innerHTML) return;
+    el.dataset.key = key;
+    if (!v.p || !o || o.p === v.p) {
+      el.innerHTML = '<span class="sub">出発場所と到着場所を入れると、移動時間と出発時刻を計算します。</span>';
+      return;
+    }
+    var rs = App.routesOf(o.p, v.p), src = o.auto ? '（直前の予定「' + esc(o.t) + '」の場所から）' : '';
+    if (rs.length) {
+      var r = rs.slice().sort(function (a, b) { return a.min - b.min; })[0], h = '';
+      if (!v.allDay && /^\d\d:\d\d$/.test(v.s)) {
+        var dl = U().m(v.s) - App.S.arrPrep - App.S.buffer, dep = dl - r.min, go = dep - App.S.depPrep;
+        h = '<br>' + U().f(Math.max(0, dep)) + ' 発 → ' + U().f(Math.max(0, dl)) + ' 着' +
+          '<span class="sub">（準備を入れると ' + U().f(Math.max(0, go)) + ' から支度）</span>';
+      }
+      el.innerHTML = '<div class="lbl">移動 ' + esc(o.p) + ' → ' + esc(v.p) + src + '</div>' +
+        '<span class="ok">✓ ' + esc(r.mode) + ' ' + r.min + '分</span>' + (r.tr ? '・乗換' + r.tr + '回' : '') + (r.fare != null ? '・' + r.fare + '円' : '') + h +
+        (rs.length > 1 ? '<br><span class="sub">ほか ' + (rs.length - 1) + ' 件の手段が登録済み。詳細画面で選べます。</span>' : '');
+      return;
+    }
+    var cur = el.querySelector('#ed-rmin'), keep = cur ? { min: cur.value, mode: $('ed-rmode').value } : { min: '', mode: '電車' };
+    el.innerHTML = '<div class="lbl">移動 ' + esc(o.p) + ' → ' + esc(v.p) + src + '</div>' +
+      '<p class="warn" style="margin:4px 0">？ この区間の所要時間がまだ登録されていません。入れておくと、保存と同時に移動枠として登録し、移動時間と出発時刻を計算します。</p>' +
+      '<div class="ed-2"><div class="ed-f"><label for="ed-rmode">手段</label><select id="ed-rmode">' + (App.MODES || []).map(function (m) { return '<option' + (m === keep.mode ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="ed-f"><label for="ed-rmin">所要時間（分）</label><input type="number" id="ed-rmin" min="1" max="600" inputmode="numeric" value="' + esc(keep.min) + '" placeholder="例：25"></div></div>' +
+      '<div class="bad ed-err" id="ed-err-route" role="alert"></div>';
+  }
+  function saveRoute(v) {
+    var mi = $('ed-rmin'); if (!mi || mi.value === '') return true;
+    var o = originOf(v), n = Number(mi.value);
+    if (!Number.isInteger(n) || n < 1 || n > 600) { setErr('route', '所要時間は1〜600分の整数で入れてください。', ['ed-rmin']); mi.focus(); return false; }
+    if (o && v.p && o.p !== v.p && !App.routesOf(o.p, v.p).length) App.addRoute({ a: o.p, b: v.p, mode: $('ed-rmode').value, min: n });
+    return true;
   }
 
   /* ---------- actions ---------- */
@@ -194,8 +247,9 @@
   function save() {
     var v = read();
     if (!validate(v)) { foot('main'); ED.okKey = null; return; }
+    if (!saveRoute(v)) return;
     if (ED.isNew) {
-      var ev = { d: v.d, t: v.t, p: v.p, cat: v.cat, st: v.st, fixed: v.fixed, allDay: v.allDay, notes: v.notes };
+      var ev = { d: v.d, t: v.t, p: v.p, fp: v.fp, cat: v.cat, st: v.st, fixed: v.fixed, allDay: v.allDay, notes: v.notes };
       if (!v.allDay) { ev.s = v.s; ev.e = v.e; }
       if (v.days.length) App.addEvent(ev, { days: v.days.slice(), until: v.until || null });
       else App.addEvent(ev);
@@ -279,10 +333,12 @@
       if (t.checked) setErr('time', '', ['ed-start', 'ed-end']);
     }
     // 日時・場所を変えたら、確認し直す
-    if (ED.okKey && ['ed-date', 'ed-allday', 'ed-start', 'ed-end', 'ed-place'].indexOf(t.id) >= 0) { ED.okKey = null; foot('main'); }
+    if (ED.okKey && ['ed-date', 'ed-allday', 'ed-start', 'ed-end', 'ed-place', 'ed-from'].indexOf(t.id) >= 0) { ED.okKey = null; foot('main'); }
+    if (['ed-place', 'ed-from', 'ed-date', 'ed-start', 'ed-allday'].indexOf(t.id) >= 0) routeBox();
   });
   document.addEventListener('input', function (ev) {
     var t = ev.target; if (!ED || !t || !t.id) return;
     if (t.id === 'ed-title' && t.value.trim()) setErr('title', '', ['ed-title']);
+    if (t.id === 'ed-place' || t.id === 'ed-from') { clearTimeout(routeBox.h); routeBox.h = setTimeout(routeBox, 250); }
   });
 })();

@@ -9,7 +9,8 @@
 <meta name="theme-color" content="#101010" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/icon.svg">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
 <style>
 /* Layout: index/table type. One text size (14px, 12px for labels); hierarchy by color and weight.
    Desktop 3 panes (nav 240 / main / detail 380), tablet 2 panes, phone 1 pane + bottom nav. */
@@ -115,6 +116,11 @@ button.row:hover{background:var(--mute)}
 .mgrid .wd{padding:6px 4px;color:var(--sub);font-size:var(--fs-s);border-bottom:1px solid var(--line)}
 .mcell{min-height:92px;padding:4px;border-bottom:1px solid var(--line);border-left:1px solid var(--line);display:flex;flex-direction:column;gap:1px;min-width:0;overflow:hidden;width:100%}
 .mcell:nth-child(7n+1){border-left:0}
+.tdc{font-size:11px;color:var(--accent);margin-left:6px;font-weight:400}
+.todo .td{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.todo .td label{display:flex;gap:10px;align-items:center;min-height:36px;min-width:0;cursor:pointer}
+.todo .td input{width:20px;height:20px;flex:none;accent-color:var(--accent)}
+.todo .td.done span{color:var(--sub);text-decoration:line-through}
 .mcell.out{color:var(--sub);opacity:.55}
 .mcell .d{font-weight:500}
 .mcell.today .d{color:var(--accent);font-weight:600}
@@ -189,6 +195,9 @@ input[type=number]{width:76px}
 .login-in .pill{width:100%;justify-content:center}
 .fgrid{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
 .fgrid input:not([type=checkbox]),.fgrid select{flex:1 1 140px;min-width:0}
+/* スマホで入力欄を押したときに画面が拡大されないよう、入力欄の文字は16px以上にする（iOS は16px未満で自動拡大する） */
+@media (pointer:coarse),(max-width:720px){input,select,textarea{font-size:16px !important}}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 </style>
 </head>
 <body>
@@ -238,7 +247,7 @@ let route='today', sel={d:TODAY,id:null};
 
 /* サーバーから読み込んだデータ（ログアウトで破棄） */
 let SEQ=0, CURSOR=null, LOADED=false;
-let STORE=[], SERIES=[], PLC=[], RLIST=[], ROUTES={}, PLACES=[];
+let STORE=[], SERIES=[], PLC=[], RLIST=[], ROUTES={}, PLACES=[], DTODO=[];
 const SELC={}, SHIFT={};
 function shiftC(x,n){if(!n||!x.freq)return x;const t=v=>v&&f(m(v)+n*x.freq);return Object.assign({},x,{dep:t(x.dep),arr:t(x.arr),legs:x.legs.map(l=>Object.assign({},l,{dep:t(l.dep),arr:t(l.arr)}))})}
 function setData(b){
@@ -246,14 +255,14 @@ function setData(b){
   SERIES=(b.series||[]).map(s=>Object.assign({},s,{days:(s.days||[]).slice(),ex:Object.assign({},s.ex||{})}));
   PLC=(b.places||[]).slice(); RLIST=(b.routes||[]).slice();
   ROUTES={}; RLIST.forEach(r=>{const k=r.a+'|'+r.b;(ROUTES[k]=ROUTES[k]||[]).push({mode:r.mode,min:r.min,tr:r.tr||0,walk:r.walk||0,fare:r.fare==null?null:r.fare,freq:r.freq||0})});
-  PLACES=PLC.map(p=>p.name);
+  PLACES=PLC.map(p=>p.name); DTODO=(b.daytodos||[]).slice();
   if(b.settings){['depPrep','arrPrep','buffer','sort'].forEach(k=>{if(b.settings[k]!=null)S[k]=b.settings[k]})}
   if(b.cursor!=null) CURSOR=b.cursor;
   LOADED=true;
 }
-function wipeData(){STORE=[];SERIES=[];PLC=[];RLIST=[];ROUTES={};PLACES=[];CURSOR=null;LOADED=false;sel={d:TODAY,id:null};Q=Promise.resolve();PENDING=0;IDMAP={}}
+function wipeData(){STORE=[];SERIES=[];PLC=[];RLIST=[];ROUTES={};PLACES=[];DTODO=[];CURSOR=null;LOADED=false;sel={d:TODAY,id:null};Q=Promise.resolve();PENDING=0;IDMAP={}}
 
-const FIELDS=['t','s','e','p','cat','st','fixed','allDay','notes'];
+const FIELDS=['t','s','e','p','fp','cat','st','fixed','allDay','notes'];
 const pick=o=>{const r={};FIELDS.forEach(k=>{if(o[k]!==undefined)r[k]=o[k]});return r};
 function evOn(d){
   const w=pd(d).getDay(), a=STORE.filter(e=>e.d===d);
@@ -276,7 +285,7 @@ function offline(){return !navigator.onLine}
 /* オフライン中の変更は api.js → offline.js で IndexedDB の送信待ちに入る（拒否しない） */
 function refuseOffline(){return false}
 const QN=()=>window.OfflineQ?OfflineQ.count():0;
-function snap(){return {events:STORE,series:SERIES,places:PLC,routes:RLIST,settings:{depPrep:S.depPrep,arrPrep:S.arrPrep,buffer:S.buffer,sort:S.sort},cursor:CURSOR}}
+function snap(){return {events:STORE,series:SERIES,places:PLC,routes:RLIST,daytodos:DTODO,settings:{depPrep:S.depPrep,arrPrep:S.arrPrep,buffer:S.buffer,sort:S.sort},cursor:CURSOR}}
 function saveSnap(){if(window.OfflineQ&&LOADED)OfflineQ.saveSnap(snap())}
 function errMsg(err){
   if(err&&err.status===409) return '別の端末で更新されています。最新の内容を読み込みました';
@@ -350,9 +359,13 @@ function preview(d,id,patch){
 function travel(d){
   const es=evOn(d).filter(e=>live(e)&&!e.allDay&&e.p), out=[];
   const key={fast:x=>x.a-x.d,cheap:x=>x.fare==null?1e9:x.fare,tr:x=>x.tr,walk:x=>x.walk}[S.sort];
-  for(let n=1;n<es.length;n++){const A=es[n-1],B=es[n]; if(A.p===B.p) continue;
-    const ready=m(A.e)+S.depPrep, deadline=m(B.s)-S.arrPrep-S.buffer, fixed=false;
-    const raw=(ROUTES[A.p+'|'+B.p]||ROUTES[B.p+'|'+A.p]||[]).map(r=>{const dep=Math.max(ready,deadline-r.min-3);const ride=r.mode==='電車'||r.mode==='バス';return Object.assign({dep:f(dep),arr:f(dep+r.min),freq:r.freq||0,legs:[ride?{k:'ride',mode:r.mode,line:null,from:A.p,to:B.p,dep:f(dep),arr:f(dep+r.min),pf:null,pt:null}:{k:'walk',mode:r.mode,from:A.p,to:B.p,dep:f(dep),arr:f(dep+r.min),m:r.walk}]},r)});
+  for(let n=0;n<es.length;n++){
+    /* 出発場所（fp）があればそこから、なければ直前の予定の場所から移動する */
+    const P=es[n-1], B=es[n], from=B.fp||(P&&P.p); if(!from||from===B.p) continue;
+    const deadline=m(B.s)-S.arrPrep-S.buffer, fixed=false, RT=ROUTES[from+'|'+B.p]||ROUTES[B.p+'|'+from]||[];
+    const ready=P?m(P.e)+S.depPrep:Math.max(0,Math.min(...RT.map(r=>deadline-r.min-3).concat([deadline])));
+    const A=P&&P.p===from?P:{p:from,t:from,e:f(Math.max(0,P?m(P.e):ready-S.depPrep)),pseudo:true,id:null};
+    const raw=RT.map(r=>{const dep=Math.max(ready,deadline-r.min-3);const ride=r.mode==='電車'||r.mode==='バス';return Object.assign({dep:f(dep),arr:f(dep+r.min),freq:r.freq||0,legs:[ride?{k:'ride',mode:r.mode,line:null,from:A.p,to:B.p,dep:f(dep),arr:f(dep+r.min),pf:null,pt:null}:{k:'walk',mode:r.mode,from:A.p,to:B.p,dep:f(dep),arr:f(dep+r.min),m:r.walk}]},r)});
     const c=raw.map((x0,i)=>{const n=SHIFT[d+'|'+B.id+'|'+i]||0, x=shiftC(x0,n), dep=m(x.dep),arr=m(x.arr);return Object.assign({},x,{i,n,base:x0,d:dep,a:arr,ds:Math.max(0,ready-dep),as:Math.max(0,arr-deadline),slack:deadline-arr})});
     c.sort((x,y)=>key(x)-key(y)||y.slack-x.slack||x.tr-y.tr||x.d-y.d);
     const k=d+'|'+B.id, si=k in SELC?SELC[k]:0;
@@ -385,6 +398,27 @@ function warnings(d){
   }); return w;
 }
 
+/* ---------- 日付ごとの TODO ---------- */
+const todosOn=d=>DTODO.filter(t=>t.d===d);
+function todoBox(d,label){
+  const ts=todosOn(d), dn=ts.filter(t=>t.done).length;
+  return `<section class="todo">${head(label||'TODO',ts.length?`${dn}/${ts.length} 完了`:'')}<div class="rows">${ts.map(t=>`<div class="row td ${t.done?'done':''}"><label><input type="checkbox" data-ch="dtodo" data-id="${esc(t.id)}" ${t.done?'checked':''}><span>${esc(t.title)}</span></label><button class="pill sm" data-act="dtdel" data-id="${esc(t.id)}" aria-label="${esc(t.title)}を削除">削除</button></div>`).join('')||`<div class="row dim" style="grid-template-columns:1fr"><span>${jd(d)}の TODO はまだありません。</span></div>`}</div>
+  <form class="fgrid" data-form="dtodo"><input type="hidden" name="d" value="${d}"><input name="title" required maxlength="200" placeholder="やること（例：牛乳を買う）" aria-label="${jd(d)}の TODO" autocomplete="off"><button class="pill">追加</button></form></section>`;
+}
+function addTodo(d,title){
+  if(refuseOffline()) return;
+  const t={id:'tmpt'+(++SEQ),d,title,done:false,sort:todosOn(d).length}; DTODO.push(t); render();
+  send(()=>Api.post('/daytodos',{d,title}).then(res=>{t.id=res.id;render()}));
+}
+function setTodo(id,patch){
+  if(refuseOffline()) return; const t=DTODO.find(x=>x.id===id); if(!t) return;
+  Object.assign(t,patch); render(); send(()=>Api.patch('/daytodos/'+encodeURIComponent(t.id),patch));
+}
+function delTodo(id){
+  if(refuseOffline()) return; const t=DTODO.find(x=>x.id===id); if(!t) return;
+  DTODO=DTODO.filter(x=>x!==t); render(); send(()=>Api.del('/daytodos/'+encodeURIComponent(t.id)));
+}
+
 /* ---------- screens ---------- */
 const NAV=[['today','今日'],['calendar','カレンダー'],['plan','1日プラン'],['connect','連携・候補'],['stats','分析'],['prefs','設定'],['help','使い方']];
 const head=(a,b)=>`<div class="sec-h"><span class="em">${a}</span><span class="sub">${b||''}</span></div>`;
@@ -395,19 +429,13 @@ function vToday(){
   let stmt=evOn(TODAY).length?'今日の予定はすべて終わりました。':'今日の予定はまだありません。';
   if(nextMv){const r=nextMv.r; stmt=`次は ${f(nextMv.s)} に${esc(r.A.p)}を出発。<span class="sub">あと${nextMv.s-NOW}分。${esc(nextMv.p.mode)}${nextMv.e-nextMv.s}分で${esc(r.B.p)}に ${f(nextMv.e)} 着、${esc(r.B.t)}（${r.B.s}）の到着期限 ${f(r.deadline)} まで${r.pick.slack>=0?r.pick.slack+'分の余り':'<span class="bad">'+(-r.pick.slack)+'分の不足</span>'}。</span>`}
   else if(nextEv) stmt=`次は ${nextEv.s} の${esc(nextEv.t)}。`;
-  const tot={}; bl.forEach(b=>{const k=b.k==='na'?'free':b.k; tot[k]=(tot[k]||0)+b.e-b.s});
-  const order=['sleep','event','move','prep','wait','free'];
   return `<p class="stmt">${jd(TODAY)} ${f(NOW)}。${stmt}</p>
   <section>${head('今日の予定',evOn(TODAY).filter(live).length+'件')}<div class="rows">${evOn(TODAY).length?'':'<div class="row dim" style="grid-template-columns:1fr"><span>今日の予定はありません。「＋ 追加」から登録できます。</span></div>'}${
-    bl.filter(b=>b.k==='event'||b.k==='move'||b.k==='na').map(b=>b.k==='event'?evRow(b.ev,TODAY):
+    /* 重なった予定も落とさないよう、予定は evOn から、移動は blocks から取って時刻順に並べる */
+    evOn(TODAY).filter(live).map(e=>({k:'event',s:e.allDay?-1:m(e.s),ev:e})).concat(bl.filter(b=>b.k==='move'||b.k==='na')).sort((x,y)=>x.s-y.s).map(b=>b.k==='event'?evRow(b.ev,TODAY):
       `<button class="row ${b.k==='move'?'mv':'warn'}" data-act="sel" data-d="${TODAY}" data-id="${b.to}"><span>${f(b.s)}–${f(b.e)}</span><span>→ ${esc(b.t)}</span><span class="pl">${b.p?(b.p.tr?'乗換'+b.p.tr+'回':'乗換なし'):''}</span><span class="r">${b.k==='move'?dur(b.e-b.s):'未判定'}</span></button>`).join('')}</div></section>
   <section>${head('警告',w.length?w.length+'件':'なし')}<div class="rows">${w.map(x=>`<button class="row ${x.lv==='bad'?'bad':'warn'}" data-act="sel" data-d="${TODAY}" data-id="${x.to}" style="grid-template-columns:104px minmax(0,1fr)"><span>${x.lb}</span><span>${esc(x.msg)}</span></button>`).join('')||'<div class="row dim" style="grid-template-columns:1fr"><span>✓ 移動不足・重複はありません</span></div>'}</div></section>
-  <div class="cols">
-  <section>${head('時間の内訳','合計 '+dur(order.reduce((a,k)=>a+(tot[k]||0),0)))}
-    <div class="bar" role="img" aria-label="今日の時間の内訳">${order.map(k=>`<i class="k-${k}" style="width:${(tot[k]||0)/14.4}%"></i>`).join('')}</div>
-    <div class="rows">${order.map(k=>`<div class="row" style="grid-template-columns:minmax(0,1fr) 92px"><span><i class="sw k-${k}"></i>${KIND[k]}</span><span class="r">${dur(tot[k]||0)}</span></div>`).join('')}</div>
-    <p class="note">移動中の徒歩と乗換待ちは移動に含め、二重に数えません。</p></section>
-  </div>`;
+  ${todoBox(TODAY,'今日の TODO')}`;
 }
 
 function vCalendar(){
@@ -415,12 +443,12 @@ function vCalendar(){
   const mon=addD(c,-((x.getDay()+6)%7));
   if(v==='day'||v==='3day'||v==='week'){
     const days=v==='day'?[c]:v==='3day'?[c,addD(c,1),addD(c,2)]:[0,1,2,3,4,5,6].map(i=>addD(mon,i));
-    title=days.length===1?jd(c):jd(days[0])+' – '+jd(days[days.length-1]); body=grid(days);
+    title=days.length===1?jd(c):jd(days[0])+' – '+jd(days[days.length-1]); body=grid(days)+(v==='day'?`<div style="margin-top:28px">${todoBox(c,jd(c)+'の TODO')}</div>`:'');
   } else if(v==='month'){
     title=x.getFullYear()+'年'+(x.getMonth()+1)+'月';
     const first=ds(new Date(x.getFullYear(),x.getMonth(),1)), st=addD(first,-((pd(first).getDay()+6)%7));
     body=`<div class="mgrid">${['月','火','水','木','金','土','日'].map(w=>`<div class="wd">${w}</div>`).join('')}${Array.from({length:42},(_,i)=>{const d=addD(st,i),es=evOn(d).filter(e=>e.st!=='cancelled');
-      return `<button class="mcell ${pd(d).getMonth()!==x.getMonth()?'out':''} ${d===TODAY?'today':''}" data-act="day" data-d="${d}" aria-label="${jd(d)} ${es.length}件"><span class="d">${pd(d).getDate()}</span>${es.slice(0,3).map(e=>`<span><i class="dot ${e.cat}"></i>${e.allDay?'':e.s+' '}${esc(e.t)}</span>`).join('')}${es.length>3?`<span class="sub">ほか${es.length-3}件</span>`:''}</button>`}).join('')}</div>`;
+      return `<button class="mcell ${pd(d).getMonth()!==x.getMonth()?'out':''} ${d===TODAY?'today':''}" data-act="day" data-d="${d}" aria-label="${jd(d)} ${es.length}件"><span class="d">${pd(d).getDate()}${(n=>n?`<small class="tdc">☐${n}</small>`:'')(todosOn(d).filter(t=>!t.done).length)}</span>${es.slice(0,3).map(e=>`<span><i class="dot ${e.cat}"></i>${e.allDay?'':e.s+' '}${esc(e.t)}</span>`).join('')}${es.length>3?`<span class="sub">ほか${es.length-3}件</span>`:''}</button>`}).join('')}</div>`;
   } else if(v==='year'){
     title=x.getFullYear()+'年';
     body=`<div class="ygrid">${Array.from({length:12},(_,mo)=>{const n=new Date(x.getFullYear(),mo+1,0).getDate(), off=(new Date(x.getFullYear(),mo,1).getDay()+6)%7;
@@ -486,7 +514,7 @@ function vSide(){
   let tv='';
   if(r){
     tv=`<section>${head('ここまでの移動',esc(r.A.p)+' → '+esc(r.B.p))}
-    <dl class="kv" style="margin:12px 0"><dt>出発できる時刻</dt><dd>${f(r.ready)}<span class="sub">　${r.A.e} 終了 + 準備${S.depPrep}分</span></dd><dt>到着期限</dt><dd>${f(r.deadline)}<span class="sub">　${r.B.s} − 準備${S.arrPrep}分 − 余裕${S.buffer}分</span></dd></dl>
+    <dl class="kv" style="margin:12px 0"><dt>出発できる時刻</dt><dd>${f(r.ready)}<span class="sub">　${r.A.pseudo?esc(r.A.p)+' から出発（出発場所）':r.A.e+' 終了 + 準備'+S.depPrep+'分'}</span></dd><dt>到着期限</dt><dd>${f(r.deadline)}<span class="sub">　${r.B.s} − 準備${S.arrPrep}分 − 余裕${S.buffer}分</span></dd></dl>
     ${r.c.length?`<div class="btns" style="justify-content:space-between"><span class="lbl">候補 ${r.c.length}件（最大3件）</span><select id="sortSel" data-ch="sort" aria-label="並び順">${[['fast','最短'],['cheap','最安'],['tr','乗換が少ない'],['walk','徒歩が少ない']].map(o=>`<option value="${o[0]}" ${S.sort===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></div>
     <div role="radiogroup" aria-label="移動候補">${r.c.map(c=>`<button class="cand" role="radio" aria-checked="${!!r.pick&&c.i===r.pick.i}" data-act="cand" data-d="${sel.d}" data-to="${e.id}" data-i="${c.i}"><i class="rd"></i><span><span class="em">${c.mode}　${c.dep} → ${c.arr}</span>${c.n?`<span class="acc">　${c.n>0?c.n+'本後':(-c.n)+'本前'}</span>`:''}　${c.a-c.d}分<br><span class="sub">${c.tr?'乗換'+c.tr+'回':'乗換なし'}・徒歩${c.walk}m・運賃 ${c.fare==null?'未取得':c.fare===0?'なし':c.fare+'円'}</span><br>${c.as||c.ds?`<span class="bad">▲ 不可　${c.as?'到着が'+c.as+'分超過':''}${c.ds?' 出発準備が'+c.ds+'分不足':''}</span>`:`<span class="ok">✓ 間に合う　${c.slack?'期限の'+c.slack+'分前に到着':'期限ちょうどに到着'}</span>`}</span></button>`).join('')}</div>
     ${r.pick?routeDetail(r,sel.d,e.id):''}
@@ -496,7 +524,7 @@ function vSide(){
     <div class="btns"><a class="pill sm" href="https://transit.yahoo.co.jp/" target="_blank" rel="noopener">Yahoo!乗換案内で確認 ↗</a><button class="pill sm" data-act="copy" data-t="${esc(r.A.p)} → ${esc(r.B.p)} ${f(r.deadline)}着">駅名と時刻をコピー</button></div></section>`;
   }
   return `<div class="btns" style="justify-content:space-between;align-items:flex-start"><h2><i class="dot ${e.cat}"></i>${esc(e.t)}</h2>${x}</div>
-  <section><dl class="kv"><dt>日時</dt><dd>${jd(sel.d)} ${e.allDay?'終日':e.s+'–'+e.e}</dd><dt>場所</dt><dd>${esc(e.p||'—')}</dd><dt>カテゴリ</dt><dd>${CAT[e.cat]}</dd>
+  <section><dl class="kv"><dt>日時</dt><dd>${jd(sel.d)} ${e.allDay?'終日':e.s+'–'+e.e}</dd>${e.fp?`<dt>出発場所</dt><dd>${esc(e.fp)}</dd>`:''}<dt>${e.fp?'到着場所':'場所'}</dt><dd>${esc(e.p||'—')}</dd><dt>カテゴリ</dt><dd>${CAT[e.cat]}</dd>
   <dt>状態</dt><dd>${ed?`<select id="stSel" data-ch="st" aria-label="状態">${Object.keys(ST).map(k=>`<option value="${k}" ${e.st===k?'selected':''}>${ST[k]}</option>`).join('')}</select>`:ST[e.st]}</dd>
   <dt>動かせるか</dt><dd>${e.fixed?'固定':'可動'}</dd>${rule?`<dt>繰り返し</dt><dd>毎週 ${rule.days.map(x=>WD[x]).join('・')}${rule.until?'（'+jd(rule.until)+'まで）':''}</dd>`:''}${e.notes?`<dt>メモ</dt><dd>${esc(e.notes)}</dd>`:''}</dl><div class="btns" style="margin-top:14px"><button class="pill sm" data-act="edit">編集</button></div></section>${tv}`;
 }
@@ -592,6 +620,7 @@ document.addEventListener('click',ev=>{
   else if(a==='addok'){if(!addEvent(Object.assign({d:d.d},draft)))return;closeAll();S.cur=d.d;S.view='day';route='calendar';render(true);toast('未確定の予定として追加しました')}
   else if(a==='menu')sheet(`<div class="btns" style="justify-content:space-between"><h2>その他</h2><button class="pill sm" data-act="close">閉じる</button></div><div class="rows">${NAV.slice(2).map(n=>`<button class="row" style="grid-template-columns:1fr;min-height:44px" data-act="nav" data-r="${n[0]}"><span>${n[1]}</span></button>`).join('')}<button class="row" style="grid-template-columns:1fr;min-height:44px" data-act="logout"><span>ログアウト</span></button></div>`);
   else if(a==='help'){if(App.ext.helpSheet)App.ext.helpSheet(d.r)}
+  else if(a==='dtdel'){delTodo(d.id)}
   else if(a==='mapnext'){const nx=blocks(TODAY).find(b=>b.k==='move'&&b.s>NOW);if(!nx){toast('この後の移動はありません');return}sel={d:TODAY,id:nx.to};render();openSide()}
   else if(a==='logout')doLogout();
   else if(a==='logoutForce'){closeAll();doLogout(true)}
@@ -606,6 +635,7 @@ document.addEventListener('click',ev=>{
 document.addEventListener('change',ev=>{
   const c=ev.target.dataset.ch; if(!c) return;
   if(c==='st'){updateEvent(sel.d,sel.id,{st:ev.target.value})}
+  else if(c==='dtodo'){setTodo(ev.target.dataset.id,{done:ev.target.checked})}
   else if(c==='sort'){S.sort=ev.target.value;render();saveSettings()}
   else if(c==='set'){S[ev.target.dataset.k]=Math.max(0,Math.min(60,+ev.target.value||0));const id=ev.target.id;render();const el=$(id);if(el)el.focus();saveSettings()}
 });
@@ -614,6 +644,7 @@ function saveSettings(){clearTimeout(saveSettings.h);saveSettings.h=setTimeout((
 document.addEventListener('submit',ev=>{
   const fm=ev.target.closest('[data-form]'); if(!fm) return; ev.preventDefault(); if(refuseOffline()) return;
   const v=Object.fromEntries(new FormData(fm)), num=x=>x===''||x==null?null:+x;
+  if(fm.dataset.form==='dtodo'){const t=(v.title||'').trim(); if(!t) return; addTodo(v.d,t); setTimeout(()=>{const i=document.querySelector(`[data-form="dtodo"] input[name="title"]`);if(i)i.focus()},0); return}
   if(fm.dataset.form==='place'){const body={name:v.name.trim(),kind:v.kind,address:(v.address||'').trim(),isHome:!!v.isHome};
     send(()=>Api.post('/places',body,{idem:true}).then(()=>{toast('場所を追加しました');return reload()}))}
   else{const body={a:v.a.trim(),b:v.b.trim(),mode:v.mode,min:num(v.min),tr:num(v.tr)||0,walk:num(v.walk)||0,fare:num(v.fare),freq:num(v.freq),note:''};
@@ -645,6 +676,8 @@ function startApp(){
   return Api.get('/bootstrap').then(b=>{setData(b);saveSnap();render();
     clearInterval(POLL); POLL=setInterval(poll,10000);
     if(window.OfflineQ) OfflineQ.ready.then(()=>{netBanner();if(QN())OfflineQ.drain()});
+    /* ホーム画面アイコンのショートカット「予定を追加」 */
+    if(new URLSearchParams(location.search).get('a')==='add'){history.replaceState(null,'',location.pathname+location.hash);addSheet()}
   });
 }
 /* オフライン起動：直前に保存した bootstrap で表示 */
@@ -708,6 +741,12 @@ window.App={evOn,find,addEvent,updateEvent,deleteEvent,isSeries,seriesRule,askSc
   /* 機能スクリプト用（public/*.js）。ext.connect()/ext.stats() は画面HTMLを返す。ext.prefs は設定画面に足すセクションHTMLを返す関数の配列。
      ext.travel(r,d,toId) は詳細パネルの移動欄に足すHTML（r は calc() の結果。経路が無い区間では r.pick が null）。 */
   ext:{prefs:[]}, get S(){return S}, get STORE(){return STORE}, get SERIES(){return SERIES}, get PLC(){return PLC}, get RLIST(){return RLIST},
+  get DTODO(){return DTODO}, todoBox, addTodo, setTodo, delTodo,
+  routesOf:(a,b)=>(ROUTES[a+'|'+b]||ROUTES[b+'|'+a]||[]),
+  addRoute(body){if(refuseOffline())return; const b=Object.assign({tr:0,walk:0,fare:null,freq:null,note:''},body); const k=b.a+'|'+b.b;
+    (ROUTES[k]=ROUTES[k]||[]).push({mode:b.mode,min:b.min,tr:0,walk:0,fare:null,freq:0}); const x=Object.assign({id:'tmpr'+(++SEQ)},b); RLIST.push(x); render();
+    /* reload() はしない（直後に送る予定の楽観的追加を消さないため） */
+    send(()=>Api.post('/routes',b,{idem:true}).then(res=>{if(res&&res.id)Object.assign(x,res);toast('移動枠（'+b.a+' ↔ '+b.b+'）を登録しました')}))},
   get route(){return route}, get loaded(){return LOADED}, get sel(){return sel}, calc, travel, blocks, warnings, live, head, reload:()=>reload(), offline, jd, dur, KIND, PKIND, MODES};
 addEventListener('DOMContentLoaded',()=>{netBanner();boot()});
 if('serviceWorker' in navigator&&location.protocol!=='file:') addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
@@ -719,6 +758,7 @@ if('serviceWorker' in navigator&&location.protocol!=='file:') addEventListener('
 <script src="/integrations.js"></script>
 <script src="/stats.js"></script>
 <script src="/drag.js"></script>
+<script src="/widget.js"></script>
 <script src="/help.js"></script>
 </body>
 </html>

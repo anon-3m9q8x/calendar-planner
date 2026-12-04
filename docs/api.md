@@ -13,12 +13,13 @@
 
 ## 型
 ```
-Event  { id, d:"YYYY-MM-DD", allDay:bool, s:"HH:MM"|null, e:"HH:MM"|null, t, p, cat, st, fixed:bool, notes, version:int, updatedAt }
-Series { id, t, s, e, allDay, p, cat, st, fixed, notes, days:[0..6 (0=日)], from:"YYYY-MM-DD", until:"YYYY-MM-DD"|null,
+Event  { id, d:"YYYY-MM-DD", allDay:bool, s:"HH:MM"|null, e:"HH:MM"|null, t, p(到着場所), fp(出発場所。空なら直前の予定の場所から), cat, st, fixed:bool, notes, version:int, updatedAt }
+Series { id, t, s, e, allDay, p, fp, cat, st, fixed, notes, days:[0..6 (0=日)], from:"YYYY-MM-DD", until:"YYYY-MM-DD"|null,
          rrule:"FREQ=WEEKLY;BYDAY=MO,WE[;UNTIL=YYYYMMDD]"（サーバー生成・読取専用）,
-         ex: { "YYYY-MM-DD": {cancelled:true} | {t?,s?,e?,p?,cat?,st?,fixed?,notes?,allDay?} }, version, updatedAt }
+         ex: { "YYYY-MM-DD": {cancelled:true} | {t?,s?,e?,p?,fp?,cat?,st?,fixed?,notes?,allDay?} }, version, updatedAt }
 Place  { id, name, kind:"home"|"work"|"station"|"facility"|"other", address, isHome:bool }
 Route  { id, a:"場所名", b:"場所名", mode:"電車"|"バス"|"徒歩"|"自転車"|"車"|"タクシー", min:int, tr:int, walk:int(m), fare:int|null, freq:int|null(分間隔), note }   ※ a↔b 双方向に使う。本人が手入力した移動枠。
+DayTodo { id, d:"YYYY-MM-DD", title, done:bool, sort:int }   ※ 日付ごとの TODO
 Settings { depPrep:int, arrPrep:int, buffer:int, sort:"fast"|"cheap"|"tr"|"walk" }
 ```
 - cat: work|study|life|meal|fun。st: tentative|confirmed|active|done|postponed|cancelled。
@@ -37,7 +38,7 @@ Settings { depPrep:int, arrPrep:int, buffer:int, sort:"fast"|"cheap"|"tr"|"walk"
 ## データ
 | | |
 |---|---|
-| GET /bootstrap | `{events, series, places, routes, settings, cursor}`（削除済みを除く全件。個人用なので件数は小さい前提） |
+| GET /bootstrap | `{events, series, places, routes, daytodos(60日前以降), settings, cursor}`（削除済みを除く全件。個人用なので件数は小さい前提） |
 | GET /changes?cursor=n | `{changed:bool, cursor}` |
 | POST /events | Event を作成 → 201 Event |
 | PATCH /events/:id | 部分更新 → Event |
@@ -50,3 +51,16 @@ Settings { depPrep:int, arrPrep:int, buffer:int, sort:"fast"|"cheap"|"tr"|"walk"
 | POST /places, PATCH /places/:id, DELETE /places/:id | 場所 |
 | POST /routes, PATCH /routes/:id, DELETE /routes/:id | 手入力の移動枠 |
 | PUT /settings | Settings を置換 → Settings |
+| GET /daytodos?from&to | 日付ごとの TODO → `{items:[DayTodo]}` |
+| POST /daytodos `{d, title}` | 作成 → 201 DayTodo（1日100件まで） |
+| PATCH /daytodos/:id `{title?, done?, d?}` | 更新 → DayTodo |
+| DELETE /daytodos/:id | 削除 → 204 |
+| GET /widget | ウィジェット用キーの状態 `{enabled, createdAt, lastUsed}` |
+| POST /widget | キーを作成／作り直し → 201 `{token}`（平文はこの1回だけ。サーバーはハッシュのみ保存） |
+| DELETE /widget | キーを無効化 → 204 |
+
+### ウィジェット（/api/v1/pub、セッション不要・読み取り専用）
+| | |
+|---|---|
+| GET /pub/widget | `Authorization: Bearer cpw_…`（または `?k=`）→ `{date, now, events, tomorrow, todos}`（日本時間の今日） |
+| GET /pub/widget.html?k=cpw_… | 同じ内容の小さな HTML（10分ごとに自動更新）。Web ページ表示型のウィジェットアプリ用 |

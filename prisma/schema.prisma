@@ -50,6 +50,7 @@ model Event {
   tz        String    @default("Asia/Tokyo")
   title     String
   place     String    @default("")
+  fromPlace String    @default("")
   cat       String
   status    String
   fixed     Boolean   @default(false)
@@ -71,6 +72,7 @@ model Series {
   allDay     Boolean           @default(false)
   tz         String            @default("Asia/Tokyo")
   place      String            @default("")
+  fromPlace  String            @default("")
   cat        String
   status     String
   fixed      Boolean           @default(false)
@@ -280,4 +282,25 @@ model GoogleIdentity {
   email     String   @default("")
   createdAt DateTime @default(now()) @db.Timestamptz
   updatedAt DateTime @updatedAt @db.Timestamptz
+}
+
+model DayTodo {
+  id        String   @id @default(uuid()) @db.Uuid
+  ownerId   String   @db.Uuid
+  date      DateTime @db.Date
+  title     String
+  done      Boolean  @default(false)
+  sort      Int      @default(0)
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  @@index([ownerId, date])
+}
+
+model WidgetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  ownerId   String    @unique @db.Uuid
+  tokenHash String    @unique
+  createdAt DateTime  @default(now()) @db.Timestamptz
+  lastUsed  DateTime? @db.Timestamptz
 }

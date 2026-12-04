@@ -33,7 +33,7 @@ function quietEnd(p, dt) { // dt を含む静音時間の終わり
 }
 
 // ---- 予定の展開（Asia/Tokyo） ----
-async function occurrences(prisma, ownerId, days) {
+export async function occurrences(prisma, ownerId, days) {
   const [events, series] = await Promise.all([
     prisma.event.findMany({ where: { ownerId, deletedAt: null, date: { gte: dateOnly(days[0]), lte: dateOnly(days[days.length - 1]) } } }),
     prisma.series.findMany({ where: { ownerId, deletedAt: null }, include: { exceptions: true } }),
@@ -42,7 +42,7 @@ async function occurrences(prisma, ownerId, days) {
   for (const d of days) byDay[d] = [];
   for (const e of events) {
     const d = fmtDate(e.date); if (!byDay[d]) continue;
-    byDay[d].push({ id: e.id, d, t: e.title, p: e.place, s: e.allDay ? null : fmtHm(e.startAt), e: e.allDay ? null : fmtHm(e.endAt), allDay: e.allDay, st: e.status, ver: 'e' + e.version });
+    byDay[d].push({ id: e.id, d, t: e.title, p: e.place, fp: e.fromPlace || '', s: e.allDay ? null : fmtHm(e.startAt), e: e.allDay ? null : fmtHm(e.endAt), allDay: e.allDay, st: e.status, ver: 'e' + e.version });
   }
   for (const sr of series) {
     const from = fmtDate(sr.fromDate), until = fmtDate(sr.untilDate);
@@ -50,8 +50,8 @@ async function occurrences(prisma, ownerId, days) {
       if (d < from || (until && d > until) || !sr.days.includes(dateOnly(d).getUTCDay())) continue;
       const x = sr.exceptions.find((y) => fmtDate(y.date) === d);
       if (x && x.cancelled) continue;
-      const o = Object.assign({ t: sr.title, p: sr.place, s: sr.allDay ? null : sr.startTime, e: sr.allDay ? null : sr.endTime, allDay: sr.allDay, st: sr.status }, (x && x.override) || {});
-      byDay[d].push({ id: sr.id + '@' + d, d, t: o.t, p: o.p || '', s: o.allDay ? null : o.s, e: o.allDay ? null : o.e, allDay: !!o.allDay, st: o.st, ver: 's' + sr.version + (x ? '.' + x.updatedAt.getTime() : '') });
+      const o = Object.assign({ t: sr.title, p: sr.place, fp: sr.fromPlace || '', s: sr.allDay ? null : sr.startTime, e: sr.allDay ? null : sr.endTime, allDay: sr.allDay, st: sr.status }, (x && x.override) || {});
+      byDay[d].push({ id: sr.id + '@' + d, d, t: o.t, p: o.p || '', fp: o.fp || '', s: o.allDay ? null : o.s, e: o.allDay ? null : o.e, allDay: !!o.allDay, st: o.st, ver: 's' + sr.version + (x ? '.' + x.updatedAt.getTime() : '') });
     }
   }
   for (const d of days) byDay[d] = byDay[d].filter((o) => live(o) && o.t != null).sort((a, b) => (a.allDay ? -1 : hm2m(a.s)) - (b.allDay ? -1 : hm2m(b.s)));
@@ -60,12 +60,15 @@ async function occurrences(prisma, ownerId, days) {
 
 function segments(list, routes, s) {
   const es = list.filter((o) => !o.allDay && o.p && isHm(o.s) && isHm(o.e)), out = [];
-  for (let i = 1; i < es.length; i++) {
-    const A = es[i - 1], B = es[i]; if (A.p === B.p) continue;
-    const rs = routes.filter((r) => (r.a === A.p && r.b === B.p) || (r.a === B.p && r.b === A.p));
+  for (let i = 0; i < es.length; i++) {
+    // 出発場所（fp）があればそこから、なければ直前の予定の場所から移動する
+    const P = es[i - 1], B = es[i], from = B.fp || (P && P.p);
+    if (!from || from === B.p) continue;
+    const rs = routes.filter((r) => (r.a === from && r.b === B.p) || (r.a === B.p && r.b === from));
     if (!rs.length) continue;
     const r = rs.slice().sort((x, y) => x.min - y.min)[0];
-    const ready = hm2m(A.e) + s.depPrep, deadline = hm2m(B.s) - s.arrPrep - s.buffer, dep = deadline - r.min;
+    const deadline = hm2m(B.s) - s.arrPrep - s.buffer, dep = deadline - r.min;
+    const ready = P ? hm2m(P.e) + s.depPrep : dep, A = Object.assign({}, P || { ver: '0' }, { p: from });
     out.push({ A, B, r, ready, deadline, dep, short: dep < ready ? ready - dep : 0 });
   }
   return out;
