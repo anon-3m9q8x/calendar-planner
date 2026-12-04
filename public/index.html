@@ -495,13 +495,14 @@ function vStats(){
 function vHelp(){return App.ext.help?App.ext.help():'<p class="stmt">説明を読み込めませんでした。</p>'}
 function vPrefs(){
   const n=(k,l)=>`<div class="row" style="grid-template-columns:minmax(0,1fr) auto"><label for="p-${k}">${l}</label><span><input type="number" id="p-${k}" data-ch="set" data-k="${k}" min="0" max="60" value="${S[k]}"> 分</span></div>`;
-  const pl=PLC.map(x=>`<div class="row" style="grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto"><span>${esc(x.name)}${x.isHome?'<span class="sub">（自宅）</span>':''}</span><span class="sub">${PKIND[x.kind]||''}${x.address?'・'+esc(x.address):''}</span><button class="pill sm" data-act="delPlace" data-id="${esc(x.id)}" aria-label="${esc(x.name)}を削除">削除</button></div>`).join('')||'<div class="row dim" style="grid-template-columns:1fr"><span>場所はまだありません。下の欄から名前と種類を入れて追加してください。</span></div>';
+  const pl=PLC.map(x=>`<div class="row" style="grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto"><span>${esc(x.name)}${x.isHome&&x.name!==PKIND.home?'<span class="sub">（自宅）</span>':''}</span><span class="sub">${x.name===PKIND[x.kind]?'':(PKIND[x.kind]||'')}${x.address?(x.name===PKIND[x.kind]?'':'・')+esc(x.address):''}</span><button class="pill sm" data-act="delPlace" data-id="${esc(x.id)}" aria-label="${esc(x.name)}を削除">削除</button></div>`).join('')||'<div class="row dim" style="grid-template-columns:1fr"><span>場所はまだありません。下の欄で種類を選んで追加してください。</span></div>';
   const rl=RLIST.map(r=>`<div class="row" style="grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto"><span>${esc(r.a)} ↔ ${esc(r.b)}</span><span class="sub">${esc(r.mode)} ${r.min}分・乗換${r.tr||0}回・徒歩${r.walk||0}m・${r.fare==null?'運賃未入力':r.fare+'円'}${r.freq?'・'+r.freq+'分間隔':''}</span><button class="pill sm" data-act="delRoute" data-id="${esc(r.id)}" aria-label="${esc(r.a)}と${esc(r.b)}の移動枠を削除">削除</button></div>`).join('')||'<div class="row dim" style="grid-template-columns:1fr"><span>移動枠はまだありません。2つの場所と所要時間を入れると、予定の間の移動を判定できます。</span></div>';
   const opt=PLACES.map(x=>`<option value="${esc(x)}"></option>`).join('');
   return `<p class="stmt">設定。<span class="sub">準備と余裕の時間を変えると、今日の移動判定がすぐに再計算されます。</span></p>
   <section>${head('準備・余裕（全体の初期値）','予定個別 ＞ 場所 ＞ カテゴリ ＞ 全体')}<div class="rows">${n('depPrep','出発準備')}${n('arrPrep','現地準備')}${n('buffer','到着余裕')}</div></section>
   <section>${head('登録した場所',PLC.length+'件')}<div class="rows">${pl}</div>
-    <form class="fgrid" data-form="place"><input name="name" required maxlength="80" placeholder="名前（例：自宅）" aria-label="場所の名前"><select name="kind" aria-label="種類">${Object.keys(PKIND).map(k=>`<option value="${k}" ${k==='other'?'selected':''}>${PKIND[k]}</option>`).join('')}</select><input name="address" maxlength="200" placeholder="住所（任意）" aria-label="住所"><label class="sub"><input type="checkbox" name="isHome"> 自宅</label><button class="pill sm fill">場所を追加</button></form></section>
+    <form class="fgrid" data-form="place"><select name="kind" data-ch="pkind" aria-label="場所の種類">${Object.keys(PKIND).map(k=>`<option value="${k}">${PKIND[k]}</option>`).join('')}</select><input name="name" maxlength="80" placeholder="名前（例：駒込駅、実家）" aria-label="場所の名前" hidden disabled><input name="address" maxlength="200" placeholder="住所（任意）" aria-label="住所"><button class="pill sm fill">場所を追加</button></form>
+    <p class="note">種類を選ぶと、その名前（自宅・職場など）で登録します。名前を自分で付けたいときは「その他」を選んでください。</p></section>
   <section>${head('移動枠（手入力）',RLIST.length+'件')}<div class="rows">${rl}</div>
     <datalist id="pf-places">${opt}</datalist>
     <form class="fgrid" data-form="route"><input name="a" required list="pf-places" placeholder="地点A" aria-label="地点A"><input name="b" required list="pf-places" placeholder="地点B" aria-label="地点B"><select name="mode" aria-label="手段">${MODES.map(x=>`<option>${x}</option>`).join('')}</select><input name="min" type="number" min="1" max="600" required placeholder="所要分" aria-label="所要分"><input name="tr" type="number" min="0" max="10" placeholder="乗換回数" aria-label="乗換回数"><input name="walk" type="number" min="0" max="20000" placeholder="徒歩m" aria-label="徒歩m"><input name="fare" type="number" min="0" max="100000" placeholder="運賃（円）" aria-label="運賃"><input name="freq" type="number" min="1" max="240" placeholder="運転間隔（分）" aria-label="運転間隔"><button class="pill sm fill">移動枠を追加</button></form>
@@ -642,6 +643,7 @@ document.addEventListener('change',ev=>{
   const c=ev.target.dataset.ch; if(!c) return;
   if(c==='st'){updateEvent(sel.d,sel.id,{st:ev.target.value})}
   else if(c==='dtodo'){setTodo(ev.target.dataset.id,{done:ev.target.checked})}
+  else if(c==='pkind'){const i=ev.target.form&&ev.target.form.querySelector('[name="name"]');if(i){const o=ev.target.value==='other';i.hidden=!o;i.disabled=!o;i.required=o;if(o)i.focus()}}
   else if(c==='sort'){S.sort=ev.target.value;render();saveSettings()}
   else if(c==='set'){S[ev.target.dataset.k]=Math.max(0,Math.min(60,+ev.target.value||0));const id=ev.target.id;render();const el=$(id);if(el)el.focus();saveSettings()}
 });
@@ -651,7 +653,12 @@ document.addEventListener('submit',ev=>{
   const fm=ev.target.closest('[data-form]'); if(!fm) return; ev.preventDefault(); if(refuseOffline()) return;
   const v=Object.fromEntries(new FormData(fm)), num=x=>x===''||x==null?null:+x;
   if(fm.dataset.form==='dtodo'){const t=(v.title||'').trim(); if(!t) return; addTodo(v.d,t); setTimeout(()=>{const i=document.querySelector(`[data-form="dtodo"] input[name="title"]`);if(i)i.focus()},0); return}
-  if(fm.dataset.form==='place'){const body={name:v.name.trim(),kind:v.kind,address:(v.address||'').trim(),isHome:!!v.isHome};
+  if(fm.dataset.form==='place'){
+    /* 種類が「その他」のときだけ入力した名前、それ以外は種類名（自宅・職場…）をそのまま名前にする */
+    const name=v.kind==='other'?(v.name||'').trim():PKIND[v.kind];
+    if(!name){toast('「その他」のときは名前を入力してください');const i=fm.querySelector('[name="name"]');if(i)i.focus();return}
+    if(PLC.some(x=>x.name===name)) return toast(`「${name}」はすでに登録されています。別の名前で登録するときは「その他」を選んでください`);
+    const body={name,kind:v.kind,address:(v.address||'').trim(),isHome:v.kind==='home'};
     send(()=>Api.post('/places',body,{idem:true}).then(()=>{toast('場所を追加しました');return reload()}))}
   else{const body={a:v.a.trim(),b:v.b.trim(),mode:v.mode,min:num(v.min),tr:num(v.tr)||0,walk:num(v.walk)||0,fare:num(v.fare),freq:num(v.freq),note:''};
     if(body.a===body.b) return toast('2つの地点は別の場所にしてください');
