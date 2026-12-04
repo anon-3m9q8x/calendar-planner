@@ -463,7 +463,7 @@ function vCalendar(){
   }
   const VS=[['month','月'],['day','日'],['3day','3日'],['week','週'],['year','年'],['agenda','一覧']];
   return `<div class="cal-bar"><div class="btns"><button class="pill sm" data-act="step" data-n="-1" aria-label="前へ">←</button><button class="pill sm" data-act="step" data-n="0">今日</button><button class="pill sm" data-act="step" data-n="1" aria-label="次へ">→</button><span class="em" id="calTitle">${title}</span></div>
-  <div class="seg" role="group" aria-label="表示切替">${VS.map(a=>`<button data-act="view" data-v="${a[0]}" aria-pressed="${v===a[0]}">${a[1]}</button>`).join('')}</div></div>${body}`;
+  <div class="seg" role="group" aria-label="表示切替">${VS.map(a=>`<button data-act="view" data-v="${a[0]}" aria-pressed="${v===a[0]}" ${['day','3day','week'].includes(a[0])?'class="tv"':''}>${a[1]}</button>`).join('')}</div></div>${body}`;
 }
 function monthBlock(y,mo){
   const f0=new Date(y,mo,1), Y=f0.getFullYear(), M=f0.getMonth(), n=new Date(Y,M+1,0).getDate(), off=f0.getDay();

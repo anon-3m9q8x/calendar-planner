@@ -172,3 +172,6 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 
 /* 曜日の見出し：日曜は朱、土曜は紺 */
 .mwd .wd.sun{color:var(--accent)}.mwd .wd.sat{color:var(--c-work)}
+
+/* スマホでは日・3日・週は下部メニューにあるので、上の切替は 月・年・一覧 だけにする */
+@media (max-width:720px){.seg .tv{display:none}}
