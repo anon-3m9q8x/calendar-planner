@@ -285,11 +285,14 @@
   }
 
   /* ---------- public ---------- */
-  App.openEditor = function (d, id) {
+  App.openEditor = function (d, id, opt) {
     d = d || App.TODAY;
     if (id == null) {
       ED = { d: d, id: null, isNew: true, series: false, orig: null, base: null, okKey: null };
-      render(defaults(d));
+      var v0 = defaults(d);
+      // 時間帯をタップして作るときは、その時刻から1時間を初期値にする
+      if (opt && validTime(opt.s)) { var sm = U().m(opt.s); v0.s = opt.s; v0.e = U().f(Math.min(sm + 60, 23 * 60 + 59)); }
+      render(v0);
       var t = $('ed-title'); if (t) t.focus();
       return;
     }

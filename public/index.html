@@ -484,9 +484,9 @@ function vCalendar(){
     title=jd(c)+' から14日間';
     body=`<div class="rows" style="border-top:1px solid var(--fg)">${Array.from({length:14},(_,i)=>{const d=addD(c,i),es=evOn(d);return es.length?`<div class="row" style="grid-template-columns:1fr"><span class="lbl ${d===TODAY?'acc':''}">${jd(d)}${d===TODAY?'　今日':''}</span></div>`+es.map(e=>evRow(e,d)).join(''):''}).join('')||'<div class="row dim" style="grid-template-columns:1fr"><span>この14日間に予定はありません。「＋ 追加」から登録できます。</span></div>'}</div>`;
   }
-  const VS=[['month','月'],['day','日'],['3day','3日'],['week','週'],['year','年'],['agenda','一覧']];
+  const VS=[['month','月'],['day','日'],['week','週'],['year','年'],['agenda','一覧']];
   return `<div class="cal-bar"><div class="btns"><button class="pill sm" data-act="step" data-n="-1" aria-label="前へ">←</button><button class="pill sm" data-act="step" data-n="0">今日</button><button class="pill sm" data-act="step" data-n="1" aria-label="次へ">→</button><span class="em" id="calTitle">${title}</span></div>
-  <div class="seg" role="group" aria-label="表示切替">${VS.map(a=>`<button data-act="view" data-v="${a[0]}" aria-pressed="${v===a[0]}" ${['day','3day','week'].includes(a[0])?'class="tv"':''}>${a[1]}</button>`).join('')}</div></div>${body}`;
+  <div class="seg" role="group" aria-label="表示切替">${VS.map(a=>`<button data-act="view" data-v="${a[0]}" aria-pressed="${v===a[0]}" ${['day','week','year'].includes(a[0])?'class="tv"':''}>${a[1]}</button>`).join('')}</div></div>${body}`;
 }
 function monthBlock(y,mo){
   const f0=new Date(y,mo,1), Y=f0.getFullYear(), M=f0.getMonth(), n=new Date(Y,M+1,0).getDate(), off=f0.getDay();
@@ -623,10 +623,10 @@ function render(anim){
 }
 function renderNow(anim){
   $('navlist').innerHTML=NAV.map(n=>`<li><button data-act="nav" data-r="${n[0]}" ${route===n[0]?'aria-current="page"':''}><span>${n[1]}</span></button></li>`).join('');
-  /* 下部メニュー：今日 / 月 / 日 / 3日 / 週 / その他。月はメニューから開くので常に今月 */
+  /* 下部メニュー：今日 / 月 / 日 / 週 / 年 / その他。月はメニューから開くので常に今月 */
   const cv=v=>route==='calendar'&&S.view===v?'aria-current="page"':'';
-  $('bnav').innerHTML=`<button data-act="nav" data-r="today" ${route==='today'?'aria-current="page"':''}>今日</button><button data-act="nav" data-r="calendar" ${route==='calendar'&&['month','year','agenda'].includes(S.view)?'aria-current="page"':''}>月</button>`+
-    [['day','日'],['3day','3日'],['week','週']].map(x=>`<button data-act="cview" data-v="${x[0]}" ${cv(x[0])}>${x[1]}</button>`).join('')+
+  $('bnav').innerHTML=`<button data-act="nav" data-r="today" ${route==='today'?'aria-current="page"':''}>今日</button><button data-act="nav" data-r="calendar" ${route==='calendar'&&['month','agenda'].includes(S.view)?'aria-current="page"':''}>月</button>`+
+    [['day','日'],['week','週'],['year','年']].map(x=>`<button data-act="cview" data-v="${x[0]}" ${cv(x[0])}>${x[1]}</button>`).join('')+
     `<button data-act="menu" ${['plan','connect','stats','prefs','help'].includes(route)?'aria-current="page"':''}>その他</button>`;
   const top=`<div class="top"><span class="em">${NAV.find(n=>n[0]===route)[1]}</span>${route==='help'?'':`<button class="pill sm" data-act="help" data-r="${route}" aria-label="この画面の使い方">？ 使い方</button>`}</div>`;
   const keep=$('tgs')?$('tgs').scrollTop:null;
@@ -701,6 +701,13 @@ document.addEventListener('change',ev=>{
   else if(c==='set'){S[ev.target.dataset.k]=Math.max(0,Math.min(60,+ev.target.value||0));const id=ev.target.id;render();const el=$(id);if(el)el.focus();saveSettings()}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
+/* 日・週表示の空いている時間帯を押すと、その日のその時刻（30分単位）から予定を作成 */
+document.addEventListener('click',ev=>{
+  if(ev.defaultPrevented) return;
+  const col=ev.target.closest&&ev.target.closest('.tg .col[data-d]'); if(!col||ev.target.closest('.b,button')) return;
+  const y=ev.clientY-col.getBoundingClientRect().top, min=Math.max(0,Math.min(23*60+30,Math.floor(y/(40/60)/30)*30));
+  S.cur=col.dataset.d; closeAll(); if(App.openEditor) App.openEditor(col.dataset.d,null,{s:f(min)});
+});
 function saveSettings(){clearTimeout(saveSettings.h);saveSettings.h=setTimeout(()=>send(()=>Api.put('/settings',{depPrep:S.depPrep,arrPrep:S.arrPrep,buffer:S.buffer,sort:S.sort})),400)}
 document.addEventListener('submit',ev=>{
   const fm=ev.target.closest('[data-form]'); if(!fm) return; ev.preventDefault(); if(refuseOffline()) return;

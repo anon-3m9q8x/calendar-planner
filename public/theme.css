@@ -191,3 +191,12 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
   .mh{box-shadow:none;border-bottom:1px solid var(--line)}
   .mcell:hover{background:none}
 }
+
+/* カレンダー上部の切替（月・一覧など）は、どの表示でも右上に固定する */
+.cal-bar{flex-wrap:nowrap;align-items:flex-start;position:sticky;top:0;z-index:6;background:var(--bg);padding:8px 0;margin-top:-8px}
+.cal-bar>.btns{flex:1 1 auto;min-width:0}
+.cal-bar>.btns .em{min-width:0;overflow-wrap:anywhere}
+.cal-bar>.seg{flex:none;margin-left:auto}
+@media (max-width:720px){.cal-bar>.btns .em{flex-basis:100%;font-size:15px}}
+/* 日・週の時間帯は押すと予定を作成できる */
+.tg .col{cursor:copy}
