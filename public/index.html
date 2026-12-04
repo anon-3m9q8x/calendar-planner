@@ -50,7 +50,8 @@ a{color:inherit;text-underline-offset:3px}
 .nav .foot{margin-top:auto;display:flex;flex-direction:column;gap:6px;padding-right:20px}
 .main{overflow:auto;min-width:0;padding-block:24px 64px;padding-left:max(var(--gut),env(safe-area-inset-left,0px));padding-right:max(var(--gut),env(safe-area-inset-right,0px))}
 .side{border-left:1px solid var(--line);background:var(--surface);overflow:auto;padding:24px 24px 48px;min-width:0}
-.top{display:none}
+.top{display:flex;justify-content:flex-end;align-items:center;margin:-8px 0 8px}
+.top>.em{display:none}
 
 .stmt{max-width:600px;margin:0 0 40px;font-weight:500}
 .stmt .sub{font-weight:400}
@@ -164,7 +165,8 @@ input[type=number]{width:76px}
   .app{display:block}
   .nav{display:none}
   .main{height:100%;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
-  .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+  .top{display:flex;justify-content:space-between;align-items:center;margin:0 0 20px}
+  .top>.em{display:inline}
   .side{top:auto;left:0;width:100%;max-height:86%;border-left:0;border-top:1px solid var(--fg);transform:translateY(100%);
     padding:20px max(16px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
   .bnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--surface);border-top:1px solid var(--line);
@@ -384,7 +386,7 @@ function warnings(d){
 }
 
 /* ---------- screens ---------- */
-const NAV=[['today','今日'],['calendar','カレンダー'],['plan','1日プラン'],['connect','連携・候補'],['stats','分析'],['prefs','設定']];
+const NAV=[['today','今日'],['calendar','カレンダー'],['plan','1日プラン'],['connect','連携・候補'],['stats','分析'],['prefs','設定'],['help','使い方']];
 const head=(a,b)=>`<div class="sec-h"><span class="em">${a}</span><span class="sub">${b||''}</span></div>`;
 const evRow=(e,d,extra)=>`<button class="row ${sel.id===e.id&&sel.d===d?'sel':''}" data-act="sel" data-d="${d}" data-id="${e.id}"><span>${e.allDay?'終日':e.s+'–'+e.e}</span><span><i class="dot ${e.cat}"></i>${esc(e.t)}${extra||''}</span><span class="sub pl">${esc(e.p||'')}</span><span class="r sub">${ST[e.st]}</span></button>`;
 
@@ -457,6 +459,7 @@ function vStats(){
   if(App.ext.stats) return App.ext.stats();
   return `<p class="stmt">カテゴリ別の時間や達成率などの分析。<span class="sub">この機能は Phase 3/4 で実装します。</span></p>`;
 }
+function vHelp(){return App.ext.help?App.ext.help():'<p class="stmt">説明を読み込めませんでした。</p>'}
 function vPrefs(){
   const n=(k,l)=>`<div class="row" style="grid-template-columns:minmax(0,1fr) auto"><label for="p-${k}">${l}</label><span><input type="number" id="p-${k}" data-ch="set" data-k="${k}" min="0" max="60" value="${S[k]}"> 分</span></div>`;
   const pl=PLC.map(x=>`<div class="row" style="grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto"><span>${esc(x.name)}${x.isHome?'<span class="sub">（自宅）</span>':''}</span><span class="sub">${PKIND[x.kind]||''}${x.address?'・'+esc(x.address):''}</span><button class="pill sm" data-act="delPlace" data-id="${esc(x.id)}" aria-label="${esc(x.name)}を削除">削除</button></div>`).join('')||'<div class="row dim" style="grid-template-columns:1fr"><span>場所はまだありません。下の欄から名前と種類を入れて追加してください。</span></div>';
@@ -540,10 +543,10 @@ function render(anim){
 }
 function renderNow(anim){
   $('navlist').innerHTML=NAV.map(n=>`<li><button data-act="nav" data-r="${n[0]}" ${route===n[0]?'aria-current="page"':''}><span>${n[1]}</span></button></li>`).join('');
-  $('bnav').innerHTML=[['today','今日'],['calendar','予定']].map(n=>`<button data-act="nav" data-r="${n[0]}" ${route===n[0]?'aria-current="page"':''}>${n[1]}</button>`).join('')+`<button class="add" data-act="add">＋ 追加</button><button data-act="mapnext">地図</button><button data-act="menu" ${['plan','connect','stats','prefs'].includes(route)?'aria-current="page"':''}>その他</button>`;
-  const top=`<div class="top"><span class="em">${NAV.find(n=>n[0]===route)[1]}</span></div>`;
+  $('bnav').innerHTML=[['today','今日'],['calendar','予定']].map(n=>`<button data-act="nav" data-r="${n[0]}" ${route===n[0]?'aria-current="page"':''}>${n[1]}</button>`).join('')+`<button class="add" data-act="add">＋ 追加</button><button data-act="mapnext">地図</button><button data-act="menu" ${['plan','connect','stats','prefs','help'].includes(route)?'aria-current="page"':''}>その他</button>`;
+  const top=`<div class="top"><span class="em">${NAV.find(n=>n[0]===route)[1]}</span>${route==='help'?'':`<button class="pill sm" data-act="help" data-r="${route}" aria-label="この画面の使い方">？ 使い方</button>`}</div>`;
   const keep=$('tgs')?$('tgs').scrollTop:null;
-  $('main').innerHTML=`<div class="${anim?'fade':''}">${top}${{today:vToday,calendar:vCalendar,plan:vPlan,connect:vConnect,stats:vStats,prefs:vPrefs}[route]()}</div>`;
+  $('main').innerHTML=`<div class="${anim?'fade':''}">${top}${{today:vToday,calendar:vCalendar,plan:vPlan,connect:vConnect,stats:vStats,prefs:vPrefs,help:vHelp}[route]()}</div>`;
   if($('tgs')) $('tgs').scrollTop=keep!=null&&!anim?keep:6.5*40;
   $('side').innerHTML=vSide();
   $('themeBtn').textContent=themeLabel(); if($('themeBtn2')) $('themeBtn2').textContent=themeLabel();
@@ -588,6 +591,7 @@ document.addEventListener('click',ev=>{
   else if(a==='parse')parse();
   else if(a==='addok'){if(!addEvent(Object.assign({d:d.d},draft)))return;closeAll();S.cur=d.d;S.view='day';route='calendar';render(true);toast('未確定の予定として追加しました')}
   else if(a==='menu')sheet(`<div class="btns" style="justify-content:space-between"><h2>その他</h2><button class="pill sm" data-act="close">閉じる</button></div><div class="rows">${NAV.slice(2).map(n=>`<button class="row" style="grid-template-columns:1fr;min-height:44px" data-act="nav" data-r="${n[0]}"><span>${n[1]}</span></button>`).join('')}<button class="row" style="grid-template-columns:1fr;min-height:44px" data-act="logout"><span>ログアウト</span></button></div>`);
+  else if(a==='help'){if(App.ext.helpSheet)App.ext.helpSheet(d.r)}
   else if(a==='mapnext'){const nx=blocks(TODAY).find(b=>b.k==='move'&&b.s>NOW);if(!nx){toast('この後の移動はありません');return}sel={d:TODAY,id:nx.to};render();openSide()}
   else if(a==='logout')doLogout();
   else if(a==='logoutForce'){closeAll();doLogout(true)}
@@ -715,5 +719,6 @@ if('serviceWorker' in navigator&&location.protocol!=='file:') addEventListener('
 <script src="/integrations.js"></script>
 <script src="/stats.js"></script>
 <script src="/drag.js"></script>
+<script src="/help.js"></script>
 </body>
 </html>
