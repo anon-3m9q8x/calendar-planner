@@ -123,10 +123,6 @@
       h = '<div class="btns"><button type="button" class="pill fill" id="ed-save" data-ed="save">保存</button>' +
           '<button type="button" class="pill" data-ed="close">やめる</button><span class="ed-sp"></span>' +
           (ED.isNew ? '' : '<button type="button" class="pill bad" id="ed-del" data-ed="del">削除</button>') + '</div>';
-    } else if (mode === 'impact') {
-      h = '<div class="ed-box" id="ed-impact" role="status">' + extra + '</div>' +
-          '<div class="btns"><button type="button" class="pill fill" id="ed-confirm" data-ed="save">この内容で保存</button>' +
-          '<button type="button" class="pill" data-ed="back">修正する</button></div>';
     } else if (mode === 'del') {
       h = '<div class="ed-box" id="ed-delbox" role="alertdialog" aria-labelledby="ed-delmsg">' +
           '<div id="ed-delmsg">「' + esc(ED.orig.t) + '」を削除しますか？ 削除すると元に戻せません。</div>' +
@@ -235,15 +231,6 @@
   }
 
   /* ---------- actions ---------- */
-  function impactHtml(v, pv) {
-    var after = (pv && pv.after) || [];
-    return '<div class="lbl">変更の影響</div>' +
-      '<dl class="kv"><dt>変更前</dt><dd>' + esc(when(ED.base)) + '</dd><dt>変更後</dt><dd>' + esc(when(v)) + '</dd></dl>' +
-      (after.length
-        ? '<div><div class="warn">変更後に出る移動の警告（' + after.length + '件）</div><ul class="warn">' + after.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul></div>'
-        : '<div class="ok">移動の警告なし</div>');
-  }
-
   function save() {
     var v = read();
     if (!validate(v)) { foot('main'); ED.okKey = null; return; }
@@ -258,24 +245,22 @@
     }
     var patch = patchOf(v);
     if (!Object.keys(patch).length) { done('変更はありません'); return; }
-    var key = moveKey(v);
-    if (key !== moveKey(ED.base) && ED.okKey !== key) {
-      var pv = null;
-      try { pv = App.preview(ED.d, ED.id, patch); } catch (err) { pv = null; }
-      ED.okKey = key;
-      foot('impact', impactHtml(v, pv));
-      return;
+    // 確認画面は挟まずに保存する。移動の警告が新しく出る場合だけ、保存後に件数を知らせる
+    var newWarn = 0;
+    if (moveKey(v) !== moveKey(ED.base)) {
+      try { var pv = App.preview(ED.d, ED.id, patch); newWarn = pv.after.filter(function (w) { return pv.before.indexOf(w) < 0; }).length; } catch (err) { newWarn = 0; }
     }
+    var msg = newWarn ? '保存しました（移動の警告 ' + newWarn + '件。今日・1日プランで確認できます）' : '保存しました';
     var ed = ED;
     if (ed.series) {
       App.askScope('どの回まで変更しますか？').then(function (scope) {
         if (!scope) { ED = ed; render(v); return; }
         App.updateEvent(ed.d, ed.id, patch, scope);
-        done('保存しました');
+        done(msg);
       });
     } else {
       App.updateEvent(ed.d, ed.id, patch, 'one');
-      done('保存しました');
+      done(msg);
     }
   }
 
@@ -325,6 +310,10 @@
     else if (a === 'del') foot('del');
     else if (a === 'del-yes') del();
     else if (a === 'back') { ED.okKey = null; foot('main'); }
+  });
+  // 保存ボタンを押した瞬間に入力欄のフォーカスが外れ、その変更で画面が描き直されてクリックが失われるのを防ぐ
+  document.addEventListener('mousedown', function (ev) {
+    if (ev.target.closest && ev.target.closest('#ed-foot [data-ed="save"]')) ev.preventDefault();
   });
   document.addEventListener('change', function (ev) {
     var t = ev.target; if (!ED || !t || !t.id || t.id.indexOf('ed-') !== 0) return;
