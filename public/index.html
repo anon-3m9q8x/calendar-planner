@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>カレンダー</title>
-<meta name="theme-color" content="#F8F8F8" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#101010" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F4ECDD" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1D1A16" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -199,13 +201,14 @@ input[type=number]{width:76px}
 @media (pointer:coarse),(max-width:720px){input,select,textarea{font-size:16px !important}}
 html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 </style>
+<link rel="stylesheet" href="/theme.css">
 </head>
 <body>
 <div id="offline" role="status" hidden>オフラインです。変更はこの端末に保存し、接続が戻ったら送信します（0件待ち）。経路は未確認です。</div>
 <div id="login" hidden></div>
 <div class="app" hidden>
   <nav class="nav" aria-label="メイン">
-    <h1>カレンダー</h1>
+    <h1><span class="nb" id="navDay" aria-hidden="true"></span>カレンダー</h1>
     <ul id="navlist"></ul>
     <div class="foot">
       <button class="pill fill" data-act="add" style="justify-content:center">＋ 予定を追加</button>
@@ -424,12 +427,14 @@ const NAV=[['today','今日'],['calendar','カレンダー'],['plan','1日プラ
 const head=(a,b)=>`<div class="sec-h"><span class="em">${a}</span><span class="sub">${b||''}</span></div>`;
 const evRow=(e,d,extra)=>`<button class="row ${sel.id===e.id&&sel.d===d?'sel':''}" data-act="sel" data-d="${d}" data-id="${e.id}"><span>${e.allDay?'終日':e.s+'–'+e.e}</span><span><i class="dot ${e.cat}"></i>${esc(e.t)}${extra||''}</span><span class="sub pl">${esc(e.p||'')}</span><span class="r sub">${ST[e.st]}</span></button>`;
 
+/* 日めくり（今日の画面とログイン画面の日付ブロック） */
+function padHtml(d){const x=pd(d),w=x.getDay();return `<div class="hm-pad ${w===0?'sun':w===6?'sat':''}" role="img" aria-label="${jd(d)}"><div class="hm-top"><span class="hm-y">${x.getFullYear()}年 </span>${x.getMonth()+1}月</div><span class="hm-d">${x.getDate()}</span><span class="hm-w">${WD[w]}曜日</span></div>`}
 function vToday(){
   const bl=blocks(TODAY), w=warnings(TODAY), nextMv=bl.find(b=>b.k==='move'&&b.s>NOW), nextEv=evOn(TODAY).filter(e=>live(e)&&!e.allDay).find(e=>m(e.s)>NOW);
   let stmt=evOn(TODAY).length?'今日の予定はすべて終わりました。':'今日の予定はまだありません。';
   if(nextMv){const r=nextMv.r; stmt=`次は ${f(nextMv.s)} に${esc(r.A.p)}を出発。<span class="sub">あと${nextMv.s-NOW}分。${esc(nextMv.p.mode)}${nextMv.e-nextMv.s}分で${esc(r.B.p)}に ${f(nextMv.e)} 着、${esc(r.B.t)}（${r.B.s}）の到着期限 ${f(r.deadline)} まで${r.pick.slack>=0?r.pick.slack+'分の余り':'<span class="bad">'+(-r.pick.slack)+'分の不足</span>'}。</span>`}
   else if(nextEv) stmt=`次は ${nextEv.s} の${esc(nextEv.t)}。`;
-  return `<p class="stmt">${jd(TODAY)} ${f(NOW)}。${stmt}</p>
+  return `<div class="himekuri">${padHtml(TODAY)}<p class="stmt"><span class="hm-now">${f(NOW)}<small>現在</small></span>${stmt}</p></div>
   <section>${head('今日の予定',evOn(TODAY).filter(live).length+'件')}<div class="rows">${evOn(TODAY).length?'':'<div class="row dim" style="grid-template-columns:1fr"><span>今日の予定はありません。「＋ 追加」から登録できます。</span></div>'}${
     /* 重なった予定も落とさないよう、予定は evOn から、移動は blocks から取って時刻順に並べる */
     evOn(TODAY).filter(live).map(e=>({k:'event',s:e.allDay?-1:m(e.s),ev:e})).concat(bl.filter(b=>b.k==='move'||b.k==='na')).sort((x,y)=>x.s-y.s).map(b=>b.k==='event'?evRow(b.ev,TODAY):
@@ -468,9 +473,9 @@ function grid(days){
   <div class="tg-scroll" id="tgs"><div class="tg-body"><div class="hours">${Array.from({length:23},(_,i)=>`<span style="top:${(i+1)*40}px">${i+1}:00</span>`).join('')}</div>
   ${days.map(d=>{
     const der=blocks(d).filter(b=>b.k!=='free'&&b.k!=='event').map(b=>`<button class="b k-${b.k}" ${b.to?`data-act="sel" data-d="${d}" data-id="${b.to}"`:'tabindex="-1"'} style="top:${b.s*H}px;height:${(b.e-b.s)*H}px" title="${f(b.s)}–${f(b.e)} ${esc(b.t)}">${b.e-b.s>=20?(b.k==='move'?f(b.s)+' → '+esc(b.p.mode):esc(b.t)):''}</button>`).join('');
-    const evs=evOn(d).filter(e=>!e.allDay&&e.st!=='cancelled').map(e=>`<button class="b ${e.st==='tentative'?'tent':''} ${sel.id===e.id&&sel.d===d?'sel':''}" data-ev="1" data-act="sel" data-d="${d}" data-id="${e.id}" style="top:${m(e.s)*H}px;height:${(m(e.e)-m(e.s))*H}px" title="${e.s}–${e.e} ${esc(e.t)}">${e.s} ${esc(e.t)}</button>`).join('');
+    const evs=evOn(d).filter(e=>!e.allDay&&e.st!=='cancelled').map(e=>`<button class="b c-${e.cat} ${e.st==='tentative'?'tent':''} ${sel.id===e.id&&sel.d===d?'sel':''}" data-ev="1" data-act="sel" data-d="${d}" data-id="${e.id}" style="top:${m(e.s)*H}px;height:${(m(e.e)-m(e.s))*H}px" title="${e.s}–${e.e} ${esc(e.t)}">${e.s} ${esc(e.t)}</button>`).join('');
     return `<div class="col" data-d="${d}">${der}${evs}${d===TODAY?`<div class="nowline" style="top:${NOW*H}px"></div>`:''}</div>`}).join('')}</div></div></div>
-  <p class="note">青は移動、灰色は準備と余裕、点線は未確定または未計算。予定はドラッグで移動、下端をつまむと長さを変えられます（保存前に確認が出ます）。</p>`;
+  <p class="note">緑は移動、灰色は準備と余裕、点線は未確定または未計算。左端の色はカテゴリ。予定はドラッグで移動、下端をつまむと長さを変えられます（保存前に確認が出ます）。</p>`;
 }
 
 function vPlan(){
@@ -577,6 +582,7 @@ function renderNow(anim){
   $('main').innerHTML=`<div class="${anim?'fade':''}">${top}${{today:vToday,calendar:vCalendar,plan:vPlan,connect:vConnect,stats:vStats,prefs:vPrefs,help:vHelp}[route]()}</div>`;
   if($('tgs')) $('tgs').scrollTop=keep!=null&&!anim?keep:6.5*40;
   $('side').innerHTML=vSide();
+  $('navDay').textContent=pd(TODAY).getDate(); $('main').dataset.month=pd(route==='calendar'?S.cur:TODAY).getMonth()+1;
   $('themeBtn').textContent=themeLabel(); if($('themeBtn2')) $('themeBtn2').textContent=themeLabel();
 }
 function toast(t){$('toastHost').innerHTML=`<div class="toast">${esc(t)}</div>`;clearTimeout(toast.h);toast.h=setTimeout(()=>$('toastHost').innerHTML='',2400)}
@@ -689,11 +695,12 @@ function startOffline(){
     OFFSTART=true; setData(b); render(); clearInterval(POLL); POLL=setInterval(poll,10000); netBanner();
   },fb);
 }
+const LART=()=>`<div class="login-art" aria-hidden="true">${padHtml(ds(new Date()))}</div>`;
 function showLogin(st){
   wipeData(); clearInterval(POLL); closeAll();
   document.querySelector('.app').hidden=true; $('bnav').hidden=true; $('login').hidden=false;
   const draw=s=>{AUTH=s;
-    $('login').innerHTML='<div class="login-in"><h1>カレンダー</h1><p class="sub">確認しています…</p></div>';
+    $('login').innerHTML=LART()+'<div class="login-in"><h1>カレンダー</h1><p class="sub">確認しています…</p></div>';
     Api.get('/auth/google/config',{noAuthRedirect:true}).then(c=>c,()=>({enabled:false,linked:false})).then(g=>{
       let body;
       if(g.enabled&&g.linked) body=`<p class="sub">連携済みの Google アカウントでログインします。</p>
@@ -705,11 +712,11 @@ function showLogin(st){
         `<p class="sub">それまでは登録済みのパスキーでログインできます。</p><button class="pill" data-act="login">パスキーでログイン</button>`:
         `<p class="sub">それまではパスキーで初回登録できます。</p><label class="lbl" for="setupTok">セットアップ用トークン</label><input type="password" id="setupTok" autocomplete="off" style="width:100%;margin:6px 0 14px">
          <button class="pill" data-act="register">パスキーを登録</button>`);
-      $('login').innerHTML=`<div class="login-in"><h1>カレンダー</h1>${body}<p class="bad" id="loginErr" role="alert">${esc(GERR)}</p></div>`;
+      $('login').innerHTML=LART()+`<div class="login-in"><h1>カレンダー</h1>${body}<p class="bad" id="loginErr" role="alert">${esc(GERR)}</p></div>`;
     })};
   if(st) draw(st);
-  else { $('login').innerHTML='<div class="login-in"><h1>カレンダー</h1><p class="sub">確認しています…</p></div>';
-    Api.authState().then(draw,err=>{$('login').innerHTML=`<div class="login-in"><h1>カレンダー</h1><p class="bad">${esc(err.message)}</p><button class="pill" data-act="retry">再試行</button></div>`}) }
+  else { $('login').innerHTML=LART()+'<div class="login-in"><h1>カレンダー</h1><p class="sub">確認しています…</p></div>';
+    Api.authState().then(draw,err=>{$('login').innerHTML=LART()+`<div class="login-in"><h1>カレンダー</h1><p class="bad">${esc(err.message)}</p><button class="pill" data-act="retry">再試行</button></div>`}) }
 }
 function loginErr(err){const el=$('loginErr'); if(el) el.textContent=err&&err.message||'ログインできませんでした'}
 function doLogout(force){
