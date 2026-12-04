@@ -245,7 +245,7 @@ const ST={tentative:'◌ 未確定',confirmed:'● 確定',active:'▶ 進行中
 const KIND={sleep:'睡眠',event:'予定',move:'移動',prep:'準備',wait:'待機・余裕',free:'自由時間',na:'移動 未計算'};
 const PKIND={home:'自宅',work:'職場',station:'駅',facility:'施設',other:'その他'};
 const MODES=['電車','バス','徒歩','自転車','車','タクシー'];
-const S={depPrep:5,arrPrep:5,buffer:10,sort:'fast',view:'week',cur:TODAY};
+const S={depPrep:5,arrPrep:5,buffer:10,sort:'fast',view:'month',cur:TODAY};
 let route='today', sel={d:TODAY,id:null};
 
 /* サーバーから読み込んだデータ（ログアウトで破棄） */
@@ -462,7 +462,7 @@ function vCalendar(){
     title=jd(c)+' から14日間';
     body=`<div class="rows" style="border-top:1px solid var(--fg)">${Array.from({length:14},(_,i)=>{const d=addD(c,i),es=evOn(d);return es.length?`<div class="row" style="grid-template-columns:1fr"><span class="lbl ${d===TODAY?'acc':''}">${jd(d)}${d===TODAY?'　今日':''}</span></div>`+es.map(e=>evRow(e,d)).join(''):''}).join('')||'<div class="row dim" style="grid-template-columns:1fr"><span>この14日間に予定はありません。「＋ 追加」から登録できます。</span></div>'}</div>`;
   }
-  const VS=[['day','日'],['3day','3日'],['week','週'],['month','月'],['year','年'],['agenda','一覧']];
+  const VS=[['month','月'],['day','日'],['3day','3日'],['week','週'],['year','年'],['agenda','一覧']];
   return `<div class="cal-bar"><div class="btns"><button class="pill sm" data-act="step" data-n="-1" aria-label="前へ">←</button><button class="pill sm" data-act="step" data-n="0">今日</button><button class="pill sm" data-act="step" data-n="1" aria-label="次へ">→</button><span class="em">${title}</span></div>
   <div class="seg" role="group" aria-label="表示切替">${VS.map(a=>`<button data-act="view" data-v="${a[0]}" aria-pressed="${v===a[0]}">${a[1]}</button>`).join('')}</div></div>${body}`;
 }
@@ -608,7 +608,7 @@ function parse(){
 }
 document.addEventListener('click',ev=>{
   const b=ev.target.closest('[data-act]'); if(!b) return; const a=b.dataset.act, d=b.dataset;
-  if(a==='nav'){route=d.r;closeAll();try{location.hash=route}catch(e){} render(true);$('main').scrollTop=0}
+  if(a==='nav'){route=d.r; if(route==='calendar'){S.view='month';S.cur=TODAY} /* メニューから開くカレンダーは常に今月の月表示 */closeAll();try{location.hash=route}catch(e){} render(true);$('main').scrollTop=0}
   else if(a==='sel'){sel={d:d.d,id:d.id};render();openSide()}
   else if(a==='cand'){SELC[d.d+'|'+d.to]=+d.i;render()}
   else if(a==='shift'){SHIFT[d.k]=+d.n;render()}
@@ -657,10 +657,9 @@ document.addEventListener('submit',ev=>{
     if(body.a===body.b) return toast('2つの地点は別の場所にしてください');
     send(()=>Api.post('/routes',body,{idem:true}).then(()=>{toast('移動枠を追加しました');return reload()}))}
 });
-function fromHash(){const h=location.hash.slice(1);if(NAV.some(n=>n[0]===h)&&h!==route){route=h;render(true)}}
+function fromHash(){const h=location.hash.slice(1);if(NAV.some(n=>n[0]===h)&&h!==route){route=h;if(h==='calendar'){S.view='month';S.cur=TODAY}render(true)}}
 addEventListener('hashchange',fromHash);
 try{const t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}
-if(matchMedia('(max-width:720px)').matches)S.view='day';
 {const h=location.hash.slice(1);if(NAV.some(n=>n[0]===h))route=h}
 /* ---------- 読み込み・同期・ログイン ---------- */
 let pointerDown=false, POLL=null, AUTH=null;
