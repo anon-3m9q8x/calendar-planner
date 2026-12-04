@@ -159,3 +159,13 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 .mblk .mgrid{border-top:1px solid var(--fg)}
 .mcell.blank{background:transparent;pointer-events:none}
 @media (max-width:720px){.mscroll{height:calc(100vh - 290px - env(safe-area-inset-bottom,0px))}}
+
+/* 月のマス：日付ボタン（押すと予定を作成）と予定ボタン */
+.mcell{cursor:pointer}
+.mcell .d{display:block;width:100%;text-align:left;font:inherit;font-weight:500;padding:0;min-height:22px}
+.mcell .me{display:block;width:100%;text-align:left;font-size:var(--fs-s);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0;border-radius:2px}
+.mcell .me:hover{background:var(--mute)}
+.mcell:hover{background:color-mix(in srgb,var(--accent-soft) 40%,transparent)}
+.mcell.today:hover{background:var(--accent-soft)}
+.tg-head button{cursor:copy}
+.bnav button{font-size:14px}
