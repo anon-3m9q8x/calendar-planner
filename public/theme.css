@@ -158,7 +158,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 .mh::before{content:"";display:inline-block;width:10px;height:12px;margin-right:8px;background:var(--accent);border-radius:1px;vertical-align:-1px}
 .mblk .mgrid{border-top:1px solid var(--fg)}
 .mcell.blank{background:transparent;pointer-events:none}
-@media (max-width:720px){.mscroll{height:calc(100vh - 290px - env(safe-area-inset-bottom,0px))}}
+@media (max-width:720px){.mscroll{height:calc(100vh - 240px - env(safe-area-inset-bottom,0px));height:calc(100dvh - 240px - env(safe-area-inset-bottom,0px))}}
 
 /* 月のマス：日付ボタン（押すと予定を作成）と予定ボタン */
 .mcell{cursor:pointer}
@@ -175,3 +175,19 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 
 /* スマホでは日・3日・週は下部メニューにあるので、上の切替は 月・年・一覧 だけにする */
 @media (max-width:720px){.seg .tv{display:none}}
+
+/* 土曜は紺、日曜・祝日は朱 */
+.mcell.hol .d,.tg-head .hol,.ym .hol{color:var(--accent)}
+.mcell.sat .d,.tg-head .sat,.ym .sat{color:var(--c-work)}
+.mcell.hol{background:linear-gradient(180deg,color-mix(in srgb,var(--accent-soft) 45%,transparent),transparent 60%)}
+.mcell .hn{display:block;font:500 10px/1.3 var(--font);color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:0}
+.hm-pad.hol .hm-d{color:var(--accent)}
+
+/* スクロールを滑らかに：スマホでは描画の重い効果（全画面の合成・固定背景）を避ける */
+.mscroll{-webkit-overflow-scrolling:touch;will-change:scroll-position;contain:strict}
+@media (pointer:coarse){
+  body{background-attachment:scroll}
+  body::after{mix-blend-mode:normal;opacity:.05}
+  .mh{box-shadow:none;border-bottom:1px solid var(--line)}
+  .mcell:hover{background:none}
+}
