@@ -592,6 +592,7 @@ document.addEventListener('click',ev=>{
   else if(a==='logout')doLogout();
   else if(a==='logoutForce'){closeAll();doLogout(true)}
   else if(a==='login'){b.disabled=true;Api.login().then(startApp).catch(loginErr).then(()=>{b.disabled=false})}
+  else if(a==='gsetup'){const t=$('setupTok');b.disabled=true;Api.post('/auth/google/setup',{setupToken:t?t.value.trim():''},{noAuthRedirect:true}).then(r=>{location.href=r.url}).catch(e=>{loginErr(e);b.disabled=false})}
   else if(a==='register'){const t=$('setupTok');b.disabled=true;Api.register(t?t.value.trim():'').then(startApp).catch(loginErr).then(()=>{b.disabled=false})}
   else if(a==='retry')showLogin();
   else if(a==='delPlace'){if(refuseOffline())return;const x=PLC.find(p=>p.id===d.id);if(!x||!confirm(x.name+' を削除しますか？'))return;PLC=PLC.filter(p=>p!==x);PLACES=PLC.map(p=>p.name);render();send(()=>Api.del('/places/'+encodeURIComponent(x.id)).then(()=>toast('場所を削除しました')))}
@@ -655,13 +656,20 @@ function showLogin(st){
   wipeData(); clearInterval(POLL); closeAll();
   document.querySelector('.app').hidden=true; $('bnav').hidden=true; $('login').hidden=false;
   const draw=s=>{AUTH=s;
-    $('login').innerHTML=`<div class="login-in"><h1>カレンダー</h1>${s.registered?
-      `<p class="sub">登録済みのパスキーでログインします。</p><button class="pill fill" data-act="login">パスキーでログイン</button>`:
-      `<p class="sub">初回登録です。サーバーに設定したセットアップ用トークンを入力し、この端末のパスキーを登録してください。</p>
-       <label class="lbl" for="setupTok">セットアップ用トークン</label><input type="password" id="setupTok" autocomplete="off" style="width:100%;margin:6px 0 14px">
-       <button class="pill fill" data-act="register">パスキーを登録</button>`}
-      <div id="gLogin"></div><p class="bad" id="loginErr" role="alert">${esc(GERR)}</p></div>`;
-    Api.get('/auth/google/config',{noAuthRedirect:true}).then(c=>{const el=$('gLogin');if(el&&c&&c.enabled&&s.registered)el.innerHTML='<p class="sub" style="text-align:center;margin:10px 0">または</p><a class="pill" href="/api/v1/pub/google/start?mode=login" style="width:100%;justify-content:center;min-height:44px">Google でログイン</a>'},()=>{})};
+    $('login').innerHTML='<div class="login-in"><h1>カレンダー</h1><p class="sub">確認しています…</p></div>';
+    Api.get('/auth/google/config',{noAuthRedirect:true}).then(c=>c,()=>({enabled:false,linked:false})).then(g=>{
+      let body;
+      if(g.enabled&&g.linked) body=`<p class="sub">連携済みの Google アカウントでログインします。</p>
+        <a class="pill fill" href="/api/v1/pub/google/start?mode=login" style="width:100%;justify-content:center;min-height:44px">Google でログイン</a>`;
+      else if(g.enabled) body=`<p class="sub">初回設定です。サーバーに設定したセットアップ用トークンを入力し、使う Google アカウントを選んでください。選んだアカウントだけがログインできるようになります。</p>
+        <label class="lbl" for="setupTok">セットアップ用トークン</label><input type="password" id="setupTok" autocomplete="off" style="width:100%;margin:6px 0 14px">
+        <button class="pill fill" data-act="gsetup" style="width:100%;justify-content:center;min-height:44px">Google で初回設定</button>`;
+      else body=`<p class="warn">Google ログインがサーバーで未設定です。Render の環境変数に GOOGLE_CLIENT_ID と GOOGLE_CLIENT_SECRET を設定すると使えるようになります。</p>`+(s.registered?
+        `<p class="sub">それまでは登録済みのパスキーでログインできます。</p><button class="pill" data-act="login">パスキーでログイン</button>`:
+        `<p class="sub">それまではパスキーで初回登録できます。</p><label class="lbl" for="setupTok">セットアップ用トークン</label><input type="password" id="setupTok" autocomplete="off" style="width:100%;margin:6px 0 14px">
+         <button class="pill" data-act="register">パスキーを登録</button>`);
+      $('login').innerHTML=`<div class="login-in"><h1>カレンダー</h1>${body}<p class="bad" id="loginErr" role="alert">${esc(GERR)}</p></div>`;
+    })};
   if(st) draw(st);
   else { $('login').innerHTML='<div class="login-in"><h1>カレンダー</h1><p class="sub">確認しています…</p></div>';
     Api.authState().then(draw,err=>{$('login').innerHTML=`<div class="login-in"><h1>カレンダー</h1><p class="bad">${esc(err.message)}</p><button class="pill" data-act="retry">再試行</button></div>`}) }
@@ -676,7 +684,7 @@ function doLogout(force){
   Api.logout().then(wipe,wipe).then(done,done);
 }
 /* Google ログインのエラー（/?gerr=コード） */
-const GERRS={state:'ログインの有効期限が切れたか、不正な要求です。もう一度お試しください。',not_linked:'この Google アカウントは連携されていません。パスキーでログインし、設定から連携してください。',
+const GERRS={state:'ログインの有効期限が切れたか、不正な要求です。もう一度お試しください。',not_linked:'この Google アカウントは登録されていません。初回設定で選んだ Google アカウントでログインしてください。',already_setup:'すでに別の Google アカウントが登録されています。そのアカウントでログインしてください。',
   verify:'Google の応答を検証できませんでした。',denied:'Google でのログインが取り消されました。',not_configured:'Google ログインはサーバーで未設定です。',login_required:'連携するにはログインが必要です。',in_use:'この Google アカウントは別のユーザーに連携済みです。',error:'Google ログインでエラーが発生しました。'};
 let GERR='';{const g=new URLSearchParams(location.search).get('gerr');if(g){GERR=GERRS[g]||GERRS.error;history.replaceState(null,'',location.pathname+location.hash)}}
 {const g=new URLSearchParams(location.search).get('glinked');if(g){history.replaceState(null,'',location.pathname+location.hash);setTimeout(()=>toast('Google アカウントを連携しました'),500)}}

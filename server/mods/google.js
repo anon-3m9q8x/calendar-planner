@@ -41,7 +41,34 @@ export async function register({ pub, auth, prisma, APP_ORIGIN, isProd }) {
     return s && s.expiresAt > new Date() ? s.ownerId : null;
   }
 
-  auth.get('/google/config', (_req, res) => res.json({ enabled: enabled() }));
+  auth.get('/google/config', wrap(async (_req, res) => {
+    const linked = (await prisma.googleIdentity.count()) > 0;
+    res.json({ enabled: enabled(), linked });
+  }));
+
+  // 初回設定: まだ誰も Google を連携していない時だけ、SETUP_TOKEN を確認して Google の認可画面の URL を返す。
+  // トークンは URL に載せないよう POST で受け取る。認可後の callback でオーナーとして連携しログインする。
+  auth.post('/google/setup', wrap(async (req, res) => {
+    if (!enabled()) return res.status(503).json({ code: 'not_configured', message: 'Google ログインがサーバーで未設定です' });
+    if ((await prisma.googleIdentity.count()) > 0)
+      return res.status(403).json({ code: 'already_setup', message: 'すでに Google アカウントが登録されています。「Google でログイン」を使ってください' });
+    const tok = req.body && req.body.setupToken, expected = process.env.SETUP_TOKEN || '';
+    const ok = expected && typeof tok === 'string' && tok.length === expected.length && crypto.timingSafeEqual(Buffer.from(tok), Buffer.from(expected));
+    if (!ok) return res.status(403).json({ code: 'forbidden', message: 'セットアップ用トークンが正しくありません' });
+    res.json({ url: begin(res, 'setup', null) });
+  }));
+  function begin(res, mode, userId) {
+    const state = b64u(32), nonce = b64u(32), verifier = b64u(48), bind = b64u(16);
+    pending.set(state, { verifier, nonce, mode, userId, bind, exp: Date.now() + TTL });
+    // state をこのブラウザに結び付ける短命 Cookie（Google からのトップレベル GET で送られるよう Lax）
+    res.cookie(COOKIE, bind, { httpOnly: true, sameSite: 'lax', secure: isProd, maxAge: TTL, path: CPATH });
+    const q = new URLSearchParams({
+      client_id: cfg().id, redirect_uri: redirectUri(), response_type: 'code', scope: 'openid email',
+      state, nonce, code_challenge: crypto.createHash('sha256').update(verifier).digest('base64url'),
+      code_challenge_method: 'S256', prompt: 'select_account',
+    });
+    return `${AUTH_URL}?${q}`;
+  }
   auth.get('/google/status', wrap(async (req, res) => {
     if (!req.userId) return res.status(401).json({ code: 'unauthorized', message: 'ログインが必要です' });
     const g = await prisma.googleIdentity.findFirst({ where: { ownerId: req.userId } });
@@ -58,16 +85,7 @@ export async function register({ pub, auth, prisma, APP_ORIGIN, isProd }) {
     const mode = req.query.mode === 'link' ? 'link' : 'login';
     let userId = null;
     if (mode === 'link') { userId = await sessionUser(req); if (!userId) return back(res, 'gerr=login_required'); }
-    const state = b64u(32), nonce = b64u(32), verifier = b64u(48), bind = b64u(16);
-    pending.set(state, { verifier, nonce, mode, userId, bind, exp: Date.now() + TTL });
-    // state をこのブラウザに結び付ける短命 Cookie（Google からのトップレベル GET で送られるよう Lax）
-    res.cookie(COOKIE, bind, { httpOnly: true, sameSite: 'lax', secure: isProd, maxAge: TTL, path: CPATH });
-    const q = new URLSearchParams({
-      client_id: cfg().id, redirect_uri: redirectUri(), response_type: 'code', scope: 'openid email',
-      state, nonce, code_challenge: crypto.createHash('sha256').update(verifier).digest('base64url'),
-      code_challenge_method: 'S256', prompt: 'select_account',
-    });
-    res.redirect(302, `${AUTH_URL}?${q}`);
+    res.redirect(302, begin(res, mode, userId));
   }));
 
   pub.get('/google/callback', wrap(async (req, res) => {
@@ -102,6 +120,18 @@ export async function register({ pub, auth, prisma, APP_ORIGIN, isProd }) {
       if (g) await prisma.googleIdentity.update({ where: { sub }, data: { email } });
       else await prisma.googleIdentity.create({ data: { sub, ownerId: uid, email } });
       return back(res, 'glinked=1#prefs');
+    }
+    if (p.mode === 'setup') {
+      // 初回設定: 連携がまだ1件も無い時だけ。既存オーナー（パスキー登録済みのユーザー）がいればそれに、いなければ作成して連携
+      const uid = await prisma.$transaction(async (tx) => {
+        if ((await tx.googleIdentity.count()) > 0) return null;
+        const u = (await tx.user.findFirst({ orderBy: { createdAt: 'asc' } })) || (await tx.user.create({ data: {} }));
+        await tx.googleIdentity.create({ data: { sub, ownerId: u.id, email } });
+        return u.id;
+      });
+      if (!uid) return back(res, 'gerr=already_setup');
+      await createSession(res, uid);
+      return back(res, '');
     }
     // mode=login: 登録済みの sub だけ。メールアドレスでは判定しない。新規ユーザーは作らない
     if (!g) return back(res, 'gerr=not_linked');
