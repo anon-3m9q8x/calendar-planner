@@ -147,3 +147,15 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 .b.c-meal{border-left-color:var(--c-meal)}.b.c-fun{border-left-color:var(--c-fun)}
 .b[data-ev]{border-top-color:var(--line);border-right-color:var(--line);border-bottom-color:var(--line);box-shadow:0 1px 0 var(--line)}
 .b[data-ev].sel{background:var(--accent);color:#FFF8EE}
+
+/* 月表示：縦に続くスクロール */
+.mwd{border-bottom:1px solid var(--line)}
+.mwd .wd{border-bottom:0}
+.mscroll{height:calc(100vh - 230px);min-height:360px;overflow-y:auto;overscroll-behavior:contain;scroll-behavior:auto;position:relative}
+.mblk{margin:0}
+.mh{position:sticky;top:0;z-index:2;margin:0;padding:10px 4px 6px;font:700 18px/1.2 var(--head);letter-spacing:.08em;
+  background:var(--bg);box-shadow:0 6px 8px -6px rgba(60,40,20,.25);color:var(--fg)}
+.mh::before{content:"";display:inline-block;width:10px;height:12px;margin-right:8px;background:var(--accent);border-radius:1px;vertical-align:-1px}
+.mblk .mgrid{border-top:1px solid var(--fg)}
+.mcell.blank{background:transparent;pointer-events:none}
+@media (max-width:720px){.mscroll{height:calc(100vh - 290px - env(safe-area-inset-bottom,0px))}}
