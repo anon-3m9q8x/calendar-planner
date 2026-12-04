@@ -12,7 +12,7 @@ const pct=(a,b)=>b?Math.round(a*1000/b)/10+'%':'—';
 function range(){
   const a=st.anchor||A.TODAY, dt=pd(a);
   if(st.mode==='day') return [a,a];
-  if(st.mode==='week'){const w=(dt.getDay()+6)%7, s=addD(a,-w); return [s,addD(s,6)]}
+  if(st.mode==='week'){const w=dt.getDay(), s=addD(a,-w); return [s,addD(s,6)]}
   const s=ds(new Date(dt.getFullYear(),dt.getMonth(),1)), e=ds(new Date(dt.getFullYear(),dt.getMonth()+1,0)); return [s,e];
 }
 function days(r){const o=[];for(let d=r[0];d<=r[1];d=addD(d,1))o.push(d);return o}

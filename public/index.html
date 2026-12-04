@@ -445,17 +445,17 @@ function vToday(){
 
 function vCalendar(){
   const v=S.view, c=S.cur, x=pd(c); let title='', body='';
-  const mon=addD(c,-((x.getDay()+6)%7));
+  const mon=addD(c,-x.getDay()); /* 週の始まりは日曜 */
   if(v==='day'||v==='3day'||v==='week'){
     const days=v==='day'?[c]:v==='3day'?[c,addD(c,1),addD(c,2)]:[0,1,2,3,4,5,6].map(i=>addD(mon,i));
     title=days.length===1?jd(c):jd(days[0])+' – '+jd(days[days.length-1]); body=grid(days)+(v==='day'?`<div style="margin-top:28px">${todoBox(c,jd(c)+'の TODO')}</div>`:'');
   } else if(v==='month'){
     /* 月表示は縦に続けてスクロールする。表示中の月の前後3か月ずつを描き、端に近づいたら描き直して先へ延ばす */
     title=x.getFullYear()+'年'+(x.getMonth()+1)+'月';
-    body=`<div class="mgrid mwd">${['月','火','水','木','金','土','日'].map(w=>`<div class="wd">${w}</div>`).join('')}</div><div class="mscroll" id="ms">${[-3,-2,-1,0,1,2,3].map(k=>monthBlock(x.getFullYear(),x.getMonth()+k)).join('')}</div>`;
+    body=`<div class="mgrid mwd">${WD.map((w,i)=>`<div class="wd ${i===0?'sun':i===6?'sat':''}">${w}</div>`).join('')}</div><div class="mscroll" id="ms">${[-3,-2,-1,0,1,2,3].map(k=>monthBlock(x.getFullYear(),x.getMonth()+k)).join('')}</div>`;
   } else if(v==='year'){
     title=x.getFullYear()+'年';
-    body=`<div class="ygrid">${Array.from({length:12},(_,mo)=>{const n=new Date(x.getFullYear(),mo+1,0).getDate(), off=(new Date(x.getFullYear(),mo,1).getDay()+6)%7;
+    body=`<div class="ygrid">${Array.from({length:12},(_,mo)=>{const n=new Date(x.getFullYear(),mo+1,0).getDate(), off=new Date(x.getFullYear(),mo,1).getDay();
       return `<button class="ym" data-act="month" data-d="${ds(new Date(x.getFullYear(),mo,1))}"><b>${mo+1}月</b>${'<span></span>'.repeat(off)}${Array.from({length:n},(_,i)=>{const d=ds(new Date(x.getFullYear(),mo,i+1)), has=evOn(d).some(e=>e.cat!=='work');return `<span class="${d===TODAY?'today':has?'has':''}">${i+1}</span>`}).join('')}</button>`}).join('')}</div><p class="note">太字は勤務以外の予定がある日。</p>`;
   } else {
     title=jd(c)+' から14日間';
@@ -466,7 +466,7 @@ function vCalendar(){
   <div class="seg" role="group" aria-label="表示切替">${VS.map(a=>`<button data-act="view" data-v="${a[0]}" aria-pressed="${v===a[0]}">${a[1]}</button>`).join('')}</div></div>${body}`;
 }
 function monthBlock(y,mo){
-  const f0=new Date(y,mo,1), Y=f0.getFullYear(), M=f0.getMonth(), n=new Date(Y,M+1,0).getDate(), off=(f0.getDay()+6)%7;
+  const f0=new Date(y,mo,1), Y=f0.getFullYear(), M=f0.getMonth(), n=new Date(Y,M+1,0).getDate(), off=f0.getDay();
   return `<section class="mblk" data-m="${ds(f0)}"><h3 class="mh">${Y}年${M+1}月</h3><div class="mgrid">${'<div class="mcell blank" aria-hidden="true"></div>'.repeat(off)}${Array.from({length:n},(_,i)=>{const d=ds(new Date(Y,M,i+1)),es=evOn(d).filter(e=>e.st!=='cancelled');
     /* 日付のマスを押すとその日の予定を作成。マス内の予定を押すとその予定の詳細 */
     return `<div class="mcell ${d===TODAY?'today':''}" data-act="newday" data-d="${d}"><button class="d" data-act="newday" data-d="${d}" aria-label="${jd(d)}に予定を作成（${es.length}件）">${i+1}${(k=>k?`<small class="tdc">☐${k}</small>`:'')(todosOn(d).filter(t=>!t.done).length)}</button>${es.slice(0,3).map(e=>`<button class="me" data-act="sel" data-d="${d}" data-id="${e.id}"><i class="dot ${e.cat}"></i>${e.allDay?'':e.s+' '}${esc(e.t)}</button>`).join('')}${es.length>3?`<button class="me sub" data-act="day" data-d="${d}">ほか${es.length-3}件</button>`:''}</div>`}).join('')}</div></section>`;

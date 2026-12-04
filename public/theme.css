@@ -169,3 +169,6 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 .mcell.today:hover{background:var(--accent-soft)}
 .tg-head button{cursor:copy}
 .bnav button{font-size:14px}
+
+/* 曜日の見出し：日曜は朱、土曜は紺 */
+.mwd .wd.sun{color:var(--accent)}.mwd .wd.sat{color:var(--c-work)}
