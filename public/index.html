@@ -555,13 +555,13 @@ function vPrefs(){
 /* ---------- detail pane ---------- */
 function vSide(){
   const e=find(sel.d,sel.id), x='<button class="pill sm x" data-act="close">閉じる</button>';
-  if(!e) return `<div class="btns" style="justify-content:space-between"><h2>詳細</h2>${x}</div><p class="sub">予定を選ぶと、詳細がここに出ます。</p>`;
+  if(!e) return `<div class="phead"><h2>詳細</h2>${x}</div><p class="sub">予定を選ぶと、詳細がここに出ます。</p>`;
   const r=e.allDay?null:calc(sel.d,e.id), ed=true, rule=e.seriesId?seriesRule(sel.d,e.id):null;
   /* 経路の確認：出発場所（なければ直前の予定の場所）→ 到着場所を Yahoo!乗換案内で、到着期限に間に合う条件で開く */
   const ya=r?{a:r.A.p,b:r.B.p,min:r.deadline}:(e.fp&&e.p&&e.fp!==e.p?{a:e.fp,b:e.p,min:e.allDay?null:m(e.s)-S.arrPrep-S.buffer}:null);
   const tv=ya?`<div class="btns" style="margin-top:10px"><a class="pill sm" href="${esc(yahooUrl(ya.a,ya.b,sel.d,ya.min,4))}" target="_blank" rel="noopener noreferrer">経路を確認（Yahoo!乗換案内）↗</a><span class="sub">${esc(ya.a)} → ${esc(ya.b)}${ya.min!=null?'・'+f(ya.min)+' 着':''}</span></div>`:'';
 
-  return `<div class="btns" style="justify-content:space-between;align-items:flex-start"><h2><i class="dot ${e.cat}"></i>${esc(e.t)}</h2>${x}</div>
+  return `<div class="phead"><h2><i class="dot ${e.cat}"></i>${esc(e.t)}</h2>${x}</div>
   ${okUrl(e.url)?`<a class="pill fill urlgo" href="${esc(e.url)}" target="_blank" rel="noopener noreferrer">サイトを開く ↗<span class="sub">${esc(urlHost(e.url))}</span></a>`:''}
   <section><dl class="kv"><dt>日時</dt><dd>${jd(sel.d)} ${tlab(e)}</dd>${e.fp?`<dt>出発場所</dt><dd>${esc(e.fp)}</dd>`:''}<dt>${e.fp?'到着場所':'場所'}</dt><dd>${esc(e.p||'—')}</dd><dt>カテゴリ</dt><dd>${CAT[e.cat]}</dd>
   <dt>印</dt><dd><span class="mkpick" role="group" aria-label="印">${Object.keys(MK).map(k=>`<button class="mkb mk-${k}" data-act="mark" data-k="${k}" aria-pressed="${e.mark===k}" title="${MK[k][1]}"><i class="mk mk-${k}">${MK[k][0]}</i><span>${MK[k][1]}</span></button>`).join('')}</span></dd>
@@ -635,7 +635,7 @@ function openSide(){if(matchMedia('(max-width:1100px)').matches){$('side').class
 function sheet(html){closeAll();$('sheetHost').innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><div class="in">${html}</div></div>`;$('scrim').classList.add('on')}
 let draft=null;
 function addSheet(){
-  sheet(`<div class="btns" style="justify-content:space-between"><h2>予定を追加</h2><button class="pill sm" data-act="close">閉じる</button></div>
+  sheet(`<div class="phead"><h2>予定を追加</h2><button class="pill sm" data-act="close">閉じる</button></div>
   <label class="sub" for="addTxt">文章で入力（例：明日 15:00 美容院）</label>
   <div class="btns" style="margin:8px 0 16px"><input type="text" id="addTxt" style="flex:1;min-width:0" placeholder="明日 15:00 美容院"><button class="pill" data-act="parse">候補にする</button></div><div id="addOut"></div><p style="margin:16px 0 0"><button class="link" data-act="new" style="min-height:36px">項目を指定して追加（繰り返しも設定できます）</button></p>`);
 }
@@ -670,7 +670,7 @@ document.addEventListener('click',ev=>{
   else if(a==='add')addSheet();
   else if(a==='parse')parse();
   else if(a==='addok'){if(!addEvent(Object.assign({d:d.d},draft)))return;closeAll();S.cur=d.d;S.view='day';route='calendar';render(true);toast('未確定の予定として追加しました')}
-  else if(a==='menu')sheet(`<div class="btns" style="justify-content:space-between"><h2>その他</h2><button class="pill sm" data-act="close">閉じる</button></div><div class="rows">${NAV.slice(2).map(n=>`<button class="row" style="grid-template-columns:1fr;min-height:44px" data-act="nav" data-r="${n[0]}"><span>${n[1]}</span></button>`).join('')}<button class="row" style="grid-template-columns:1fr;min-height:44px" data-act="logout"><span>ログアウト</span></button></div>`);
+  else if(a==='menu')sheet(`<div class="phead"><h2>その他</h2><button class="pill sm" data-act="close">閉じる</button></div><div class="rows">${NAV.slice(2).map(n=>`<button class="row" style="grid-template-columns:1fr;min-height:44px" data-act="nav" data-r="${n[0]}"><span>${n[1]}</span></button>`).join('')}<button class="row" style="grid-template-columns:1fr;min-height:44px" data-act="logout"><span>ログアウト</span></button></div>`);
   else if(a==='help'){if(App.ext.helpSheet)App.ext.helpSheet(d.r)}
   else if(a==='dtdel'){delTodo(d.id)}
   else if(a==='mapnext'){const nx=blocks(TODAY).find(b=>b.k==='move'&&b.s>NOW);if(!nx){toast('この後の移動はありません');return}sel={d:TODAY,id:nx.to};render();openSide()}

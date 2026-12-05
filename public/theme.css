@@ -271,4 +271,18 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 :root[data-theme="dark"] .bd-scene .f-ht{fill:#000;opacity:.25}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bd-scene .f-ht{fill:#000;opacity:.25}}
 @media (min-width:721px){.bd-scene{height:auto;aspect-ratio:3/1;max-height:50vh}}
-.side{background:color-mix(in srgb,var(--surface) 86%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+
+/* 詳細・シートの見出し行：閉じるボタンは常に右上の同じ位置（タイトルが長くても折り返すのはタイトルだけ） */
+.phead{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:12px;margin:0 0 12px;
+  position:sticky;z-index:3;--pt:24px;top:calc(-1 * var(--pt));margin-top:calc(-1 * var(--pt));padding:var(--pt) 0 10px}
+.sheet .phead{--pt:20px}
+@media (max-width:1100px){.side .phead{--pt:calc(20px + env(safe-area-inset-top,0px))}}
+.phead>h2{margin:0;min-width:0;overflow-wrap:anywhere;line-height:1.45;padding-top:6px}
+.phead>button{justify-self:end;align-self:start;margin:0}
+.sheet .phead,.side .phead{background:var(--surface);margin-inline:-16px;padding-inline:16px}
+@media (min-width:721px){.side .phead{margin-inline:-24px;padding-inline:24px}}
+/* スマホの詳細シートは高さを固定し、どの予定でも閉じるボタンが同じ高さに来るようにする */
+@media (max-width:720px){.side{height:86%;max-height:86%}}
+/* スマホの詳細シートも、他のシートと同じ縁取り（朱の線とミシン目）にして、見出しの位置をそろえる */
+@media (max-width:720px){.side{border-top:3px solid var(--accent)}
+  .side::before{content:"";display:block;height:6px;margin:-14px auto 12px;width:100%;background:repeating-linear-gradient(90deg,var(--line) 0 6px,transparent 6px 12px)}}

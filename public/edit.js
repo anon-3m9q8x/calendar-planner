@@ -77,7 +77,7 @@
   function render(v) {
     var isNew = ED.isNew;
     var html =
-      '<div class="btns" style="justify-content:space-between"><h2 id="ed-h">' + (isNew ? '予定を作成' : '予定を編集') + '</h2>' +
+      '<div class="phead"><h2 id="ed-h">' + (isNew ? '予定を作成' : '予定を編集') + '</h2>' +
       '<button type="button" class="pill sm" data-ed="close">閉じる</button></div>' +
       '<div class="ed" id="ed-form">' +
         '<div class="ed-f"><label for="ed-title">タイトル</label>' +

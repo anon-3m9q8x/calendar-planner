@@ -89,7 +89,7 @@
 
   A.ext.helpSheet = function (route) {
     var h = route === 'help' ? COMMON : (H[route] || COMMON);
-    A.sheet('<div class="btns" style="justify-content:space-between"><h2>' + esc(h.name) + 'の使い方</h2><button class="pill sm" data-act="close">閉じる</button></div>' +
+    A.sheet('<div class="phead"><h2>' + esc(h.name) + 'の使い方</h2><button class="pill sm" data-act="close">閉じる</button></div>' +
       '<p class="sub" style="margin:4px 0 0">' + esc(h.lead) + '</p>' + dl(h.items) +
       (h === COMMON ? '' : '<p class="sub" style="margin:16px 0 0">予定の追加・編集・繰り返しの説明は「使い方」画面にあります。</p>') +
       '<div class="btns" style="margin-top:16px"><button class="pill" data-act="nav" data-r="help">すべての説明を見る</button></div>');
