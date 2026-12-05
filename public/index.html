@@ -562,11 +562,11 @@ function vSide(){
   const tv=ya?`<div class="btns" style="margin-top:10px"><a class="pill sm" href="${esc(yahooUrl(ya.a,ya.b,sel.d,ya.min,4))}" target="_blank" rel="noopener noreferrer">経路を確認（Yahoo!乗換案内）↗</a><span class="sub">${esc(ya.a)} → ${esc(ya.b)}${ya.min!=null?'・'+f(ya.min)+' 着':''}</span></div>`:'';
 
   return `<div class="phead"><h2><i class="dot ${e.cat}"></i>${esc(e.t)}</h2>${x}</div>
-  ${okUrl(e.url)?`<a class="pill fill urlgo" href="${esc(e.url)}" target="_blank" rel="noopener noreferrer">サイトを開く ↗<span class="sub">${esc(urlHost(e.url))}</span></a>`:''}
+  ${okUrl(e.url)?`<a class="pill fill urlgo" href="${esc(e.url)}" target="_blank" rel="noopener noreferrer">サイトを開く ↗</a>`:''}
   <section><dl class="kv"><dt>日時</dt><dd>${jd(sel.d)} ${tlab(e)}</dd>${e.fp?`<dt>出発場所</dt><dd>${esc(e.fp)}</dd>`:''}<dt>${e.fp?'到着場所':'場所'}</dt><dd>${esc(e.p||'—')}</dd><dt>カテゴリ</dt><dd>${CAT[e.cat]}</dd>
   <dt>印</dt><dd><span class="mkpick" role="group" aria-label="印">${Object.keys(MK).map(k=>`<button class="mkb mk-${k}" data-act="mark" data-k="${k}" aria-pressed="${e.mark===k}" title="${MK[k][1]}"><i class="mk mk-${k}">${MK[k][0]}</i><span>${MK[k][1]}</span></button>`).join('')}</span></dd>
   <dt>状態</dt><dd>${stOf(e,sel.d)!==e.st?`<span class="acc">${ST[stOf(e,sel.d)]}</span><span class="sub">（時刻により自動）</span><br>`:''}${ed?`<select id="stSel" data-ch="st" aria-label="状態">${['tentative','confirmed','postponed','cancelled'].concat(['tentative','confirmed','postponed','cancelled'].includes(e.st)?[]:[e.st]).map(k=>`<option value="${k}" ${e.st===k?'selected':''}>${ST[k]}</option>`).join('')}</select>`:ST[stOf(e,sel.d)]}</dd>
-  <dt>動かせるか</dt><dd>${e.fixed?'固定':'可動'}</dd>${rule?`<dt>繰り返し</dt><dd>毎週 ${rule.days.map(x=>WD[x]).join('・')}${rule.until?'（'+jd(rule.until)+'まで）':''}</dd>`:''}${okUrl(e.url)?`<dt>URL</dt><dd><a href="${esc(e.url)}" target="_blank" rel="noopener noreferrer" style="overflow-wrap:anywhere">${esc(e.url)}</a></dd>`:''}${e.notes?`<dt>メモ</dt><dd>${esc(e.notes)}</dd>`:''}</dl><div class="btns" style="margin-top:14px"><button class="pill sm" data-act="edit">編集</button></div>${tv}</section>`;
+  <dt>動かせるか</dt><dd>${e.fixed?'固定':'可動'}</dd>${rule?`<dt>繰り返し</dt><dd>毎週 ${rule.days.map(x=>WD[x]).join('・')}${rule.until?'（'+jd(rule.until)+'まで）':''}</dd>`:''}${e.notes?`<dt>メモ</dt><dd>${esc(e.notes)}</dd>`:''}</dl><div class="btns" style="margin-top:14px"><button class="pill sm" data-act="edit">編集</button></div>${tv}</section>`;
 }
 function legsHtml(p){
   const L=p.legs, out=[], na='<span class="sub">未取得</span>';
@@ -631,6 +631,32 @@ function toast(t){$('toastHost').innerHTML=`<div class="toast">${esc(t)}</div>`;
 let scopeRes=null;
 function askScope(title){return new Promise(res=>{sheet(`<h2>${esc(title||'繰り返しの予定です')}</h2><p class="sub" style="margin:0 0 14px">どの範囲に反映しますか。</p><div class="btns"><button class="pill fill" data-act="scope" data-v="one">この回だけ</button><button class="pill" data-act="scope" data-v="following">この回以降</button><button class="pill" data-act="scope" data-v="all">系列全体</button><button class="pill" data-act="close">やめる</button></div>`);scopeRes=res})}
 function closeAll(){if(scopeRes){const r=scopeRes;scopeRes=null;r(null)}$('side').classList.remove('open');$('sheetHost').innerHTML='';$('scrim').classList.remove('on')}
+/* スマホ：詳細シートの上部（見出し行まで）を下に引くと閉じる。本文部分の操作は通常のスクロールのまま */
+(function(){
+  const sd=$('side');let y0=null,dy=0,t0=0,drag=false;
+  const mob=()=>matchMedia('(max-width:720px)').matches;
+  sd.addEventListener('touchstart',ev=>{
+    y0=null;if(!mob()||!sd.classList.contains('open')||ev.touches.length!==1)return;
+    const h=sd.querySelector('.phead'),y=ev.touches[0].clientY;
+    if(!h||y>h.getBoundingClientRect().bottom)return;
+    y0=y;dy=0;t0=Date.now();drag=false;
+  },{passive:true});
+  sd.addEventListener('touchmove',ev=>{
+    if(y0==null)return;dy=ev.touches[0].clientY-y0;
+    if(!drag){if(dy>8){drag=true;sd.style.transition='none'}else if(dy<-8){y0=null;return}else return}
+    ev.preventDefault();sd.style.transform=`translateY(${Math.max(0,dy)}px)`;
+  },{passive:false});
+  const end=()=>{
+    if(y0==null||!drag){y0=null;return}y0=null;drag=false;
+    const v=dy/Math.max(1,Date.now()-t0);
+    sd.style.transition='transform .22s cubic-bezier(.2,.7,.2,1)';
+    if(dy>Math.min(120,sd.offsetHeight*.25)||(dy>30&&v>.5)){
+      sd.style.transform='translateY(100%)';
+      setTimeout(()=>{closeAll();sd.style.transition='';sd.style.transform=''},220);
+    }else{sd.style.transform='';setTimeout(()=>{sd.style.transition=''},220)}
+  };
+  sd.addEventListener('touchend',end);sd.addEventListener('touchcancel',end);
+})();
 function openSide(){if(matchMedia('(max-width:1100px)').matches){$('side').classList.add('open');$('scrim').classList.add('on')}}
 function sheet(html){closeAll();$('sheetHost').innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><div class="in">${html}</div></div>`;$('scrim').classList.add('on')}
 let draft=null;
