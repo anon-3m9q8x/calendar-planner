@@ -282,7 +282,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 .sheet .phead,.side .phead{background:var(--surface);margin-inline:-16px;padding-inline:16px}
 @media (min-width:721px){.side .phead{margin-inline:-24px;padding-inline:24px}}
 /* スマホの詳細シートは高さを固定し、どの予定でも閉じるボタンが同じ高さに来るようにする */
-@media (max-width:720px){.side{height:86%;max-height:86%}}
+@media (max-width:720px){.side{height:58%;max-height:58%}}
 /* スマホの詳細シートも、他のシートと同じ縁取り（朱の線とミシン目）にして、見出しの位置をそろえる */
 @media (max-width:720px){.side{border-top:3px solid var(--accent)}
   .side::before{content:"";display:block;height:6px;margin:-14px auto 12px;width:100%;background:repeating-linear-gradient(90deg,var(--line) 0 6px,transparent 6px 12px)}}
