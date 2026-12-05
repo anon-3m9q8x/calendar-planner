@@ -41,6 +41,12 @@
   function U() { return App.util; }
   function $(id) { return document.getElementById(id); }
   function esc(s) { return U().esc(s == null ? '' : String(s)); }
+  // 登録時に選べる状態は「未確定」「確定」だけ（進行中・完了は時刻で自動。延期・取消は詳細画面から）
+  function stChoices(cur) {
+    var S = App.ST || {}, o = { tentative: S.tentative, confirmed: S.confirmed };
+    if (cur && !o[cur] && S[cur]) o[cur] = S[cur];
+    return o;
+  }
   function opts(map, cur) {
     return Object.keys(map).map(function (k) {
       return '<option value="' + esc(k) + '"' + (k === cur ? ' selected' : '') + '>' + esc(map[k]) + '</option>';
@@ -94,7 +100,7 @@
         '<div class="ed-box" id="ed-route" aria-live="polite"></div>' +
         '<div class="ed-2">' +
           '<div class="ed-f"><label for="ed-cat">カテゴリ</label><select id="ed-cat">' + opts(App.CAT || {}, v.cat) + '</select></div>' +
-          '<div class="ed-f"><label for="ed-st">状態</label><select id="ed-st">' + opts(App.ST || {}, v.st) + '</select></div>' +
+          '<div class="ed-f"><label for="ed-st">状態</label><select id="ed-st">' + opts(stChoices(v.st), v.st) + '</select></div>' +
         '</div>' +
         '<div class="ed-f"><label for="ed-fixed">時間の扱い</label><select id="ed-fixed">' +
           '<option value="0"' + (v.fixed ? '' : ' selected') + '>可動（都合で動かしてよい）</option>' +
