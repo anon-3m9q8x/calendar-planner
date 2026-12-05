@@ -29,6 +29,7 @@ export const addDays = (d, n) => {
 
 // ---- 検証 ----
 export const CATS = ['work', 'study', 'life', 'meal', 'fun'];
+export const MARKS = ['', 'star', 'heart', 'flag', 'check', 'alert', 'question'];
 export const STS = ['tentative', 'confirmed', 'active', 'done', 'postponed', 'cancelled'];
 export const KINDS = ['home', 'work', 'station', 'facility', 'other'];
 export const MODES = ['電車', 'バス', '徒歩', '自転車', '車', 'タクシー'];

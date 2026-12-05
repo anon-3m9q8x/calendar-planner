@@ -52,6 +52,7 @@ model Event {
   place     String    @default("")
   fromPlace String    @default("")
   url       String    @default("")
+  mark      String    @default("")
   cat       String
   status    String
   fixed     Boolean   @default(false)
@@ -75,6 +76,7 @@ model Series {
   place      String            @default("")
   fromPlace  String            @default("")
   url        String            @default("")
+  mark       String            @default("")
   cat        String
   status     String
   fixed      Boolean           @default(false)

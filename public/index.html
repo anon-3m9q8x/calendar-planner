@@ -241,6 +241,9 @@ function tokyoNow(){const p={};TZF.formatToParts(new Date()).forEach(x=>p[x.type
 let TODAY, NOW; {const t=tokyoNow();TODAY=t.d;NOW=t.n}
 
 const CAT={work:'仕事',study:'学習',life:'生活',meal:'食事',fun:'娯楽'};
+/* 予定ごとの印（1つだけ付けられる）。記号・色・意味 */
+const MK={star:['★','重要'],heart:['♥','楽しみ'],flag:['⚑','締切'],check:['✔','準備OK'],alert:['!','注意'],question:['?','要確認']};
+const mkHtml=e=>e&&MK[e.mark]?`<i class="mk mk-${e.mark}" title="${MK[e.mark][1]}" aria-label="印：${MK[e.mark][1]}">${MK[e.mark][0]}</i>`:'';
 const ST={tentative:'◌ 未確定',confirmed:'● 確定',active:'▶ 進行中',done:'✓ 完了',postponed:'⏸ 延期',cancelled:'✕ 取消'};
 /* 表示上の状態：未確定・確定の予定は、開始時刻になると「進行中」、終了時刻を過ぎると「完了」になる（保存値は変えない）。
    終日の予定はその日のあいだ進行中、翌日以降は完了。延期・取消や手で選んだ状態はそのまま。 */
@@ -270,7 +273,7 @@ function setData(b){
 }
 function wipeData(){STORE=[];SERIES=[];PLC=[];RLIST=[];ROUTES={};PLACES=[];DTODO=[];CURSOR=null;LOADED=false;sel={d:TODAY,id:null};Q=Promise.resolve();PENDING=0;IDMAP={}}
 
-const FIELDS=['t','s','e','p','fp','url','cat','st','fixed','allDay','notes'];
+const FIELDS=['t','s','e','p','fp','url','mark','cat','st','fixed','allDay','notes'];
 /* 予定の URL：http(s) だけを開く。一覧の行では ↗ を押すとすぐサイトへ飛ぶ */
 /* Yahoo!乗換案内の検索 URL（出発地・到着地・日付・到着時刻を入れた状態で開く）。登録した場所に住所があれば住所で検索 */
 const placeQ=n=>{const x=PLC.find(p=>p.name===n);return (x&&x.address)||n};
@@ -358,7 +361,7 @@ function deleteEvent(d,id,scope){
 }
 function addEvent(ev,rule){
   if(refuseOffline()) return null;
-  const e=Object.assign({p:'',cat:'life',st:'tentative',fixed:false,allDay:false,notes:''},ev); let id;
+  const e=Object.assign({p:'',mark:'',cat:'life',st:'tentative',fixed:false,allDay:false,notes:''},ev); let id;
   if(e.allDay){e.s=null;e.e=null}
   if(rule&&rule.days&&rule.days.length){const body=Object.assign(pick(e),{s:e.s||null,e:e.e||null,days:rule.days.slice(),from:e.d,until:rule.until||null});
     const sr=Object.assign({},body,{id:'tmps'+(++SEQ),ex:{},version:0}); SERIES.push(sr); id=sr.id+'@'+e.d;
@@ -439,7 +442,7 @@ function delTodo(id){
 /* ---------- screens ---------- */
 const NAV=[['today','今日'],['calendar','カレンダー'],['plan','1日プラン'],['connect','連携・候補'],['stats','分析'],['prefs','設定'],['help','使い方']];
 const head=(a,b)=>`<div class="sec-h"><span class="em">${a}</span><span class="sub">${b||''}</span></div>`;
-const evRow=(e,d,extra)=>`<button class="row ${sel.id===e.id&&sel.d===d?'sel':''} st-${stOf(e,d)}" data-act="sel" data-d="${d}" data-id="${e.id}"><span>${e.allDay?'終日':e.s+'–'+e.e}</span><span><i class="dot ${e.cat}"></i>${esc(e.t)}${urlBtn(e)}${extra||''}</span><span class="sub pl">${esc(e.p||'')}</span><span class="r sub">${ST[stOf(e,d)]}</span></button>`;
+const evRow=(e,d,extra)=>`<button class="row ${sel.id===e.id&&sel.d===d?'sel':''} st-${stOf(e,d)}" data-act="sel" data-d="${d}" data-id="${e.id}"><span>${e.allDay?'終日':e.s+'–'+e.e}</span><span><i class="dot ${e.cat}"></i>${mkHtml(e)}${esc(e.t)}${urlBtn(e)}${extra||''}</span><span class="sub pl">${esc(e.p||'')}</span><span class="r sub">${ST[stOf(e,d)]}</span></button>`;
 
 /* ---------- 日本の祝日（内閣府の規則を計算で求める。2000〜2099年） ---------- */
 const HOLC={};
@@ -467,7 +470,7 @@ const dayCls=d=>holiday(d)||pd(d).getDay()===0?'hol':pd(d).getDay()===6?'sat':''
 /* 日めくり（今日の画面とログイン画面の日付ブロック） */
 function padHtml(d){const x=pd(d),w=x.getDay();return `<div class="hm-pad ${holiday(d)?'hol':w===0?'sun':w===6?'sat':''}" role="img" aria-label="${jd(d)}"><div class="hm-top"><span class="hm-y">${x.getFullYear()}年 </span>${x.getMonth()+1}月</div><span class="hm-d">${x.getDate()}</span><span class="hm-w">${WD[w]}曜日${holiday(d)?'・'+holiday(d):''}</span></div>`}
 function vToday(){
-  const bl=blocks(TODAY), w=warnings(TODAY), nextMv=bl.find(b=>b.k==='move'&&b.s>NOW), nextEv=evOn(TODAY).filter(e=>live(e)&&!e.allDay).find(e=>m(e.s)>NOW);
+  const bl=blocks(TODAY), nextMv=bl.find(b=>b.k==='move'&&b.s>NOW), nextEv=evOn(TODAY).filter(e=>live(e)&&!e.allDay).find(e=>m(e.s)>NOW);
   let stmt=evOn(TODAY).length?'今日の予定はすべて終わりました。':'今日の予定はまだありません。';
   if(nextMv){const r=nextMv.r; stmt=`次は ${f(nextMv.s)} に${esc(r.A.p)}を出発。<span class="sub">あと${nextMv.s-NOW}分。${esc(nextMv.p.mode)}${nextMv.e-nextMv.s}分で${esc(r.B.p)}に ${f(nextMv.e)} 着、${esc(r.B.t)}（${r.B.s}）の到着期限 ${f(r.deadline)} まで${r.pick.slack>=0?r.pick.slack+'分の余り':'<span class="bad">'+(-r.pick.slack)+'分の不足</span>'}。</span>`}
   else if(nextEv) stmt=`次は ${nextEv.s} の${esc(nextEv.t)}。`;
@@ -476,7 +479,6 @@ function vToday(){
     /* 重なった予定も落とさないよう、予定は evOn から、移動は blocks から取って時刻順に並べる */
     evOn(TODAY).filter(live).map(e=>({k:'event',s:e.allDay?-1:m(e.s),ev:e})).concat(bl.filter(b=>b.k==='move'||b.k==='na')).sort((x,y)=>x.s-y.s).map(b=>b.k==='event'?evRow(b.ev,TODAY):
       `<button class="row ${b.k==='move'?'mv':'warn'}" data-act="sel" data-d="${TODAY}" data-id="${b.to}"><span>${f(b.s)}–${f(b.e)}</span><span>→ ${esc(b.t)}</span><span class="pl">${b.p?(b.p.tr?'乗換'+b.p.tr+'回':'乗換なし'):''}</span><span class="r">${b.k==='move'?dur(b.e-b.s):'未判定'}</span></button>`).join('')}</div></section>
-  <section>${head('警告',w.length?w.length+'件':'なし')}<div class="rows">${w.map(x=>`<button class="row ${x.lv==='bad'?'bad':'warn'}" data-act="sel" data-d="${TODAY}" data-id="${x.to}" style="grid-template-columns:104px minmax(0,1fr)"><span>${x.lb}</span><span>${esc(x.msg)}</span></button>`).join('')||'<div class="row dim" style="grid-template-columns:1fr"><span>✓ 移動不足・重複はありません</span></div>'}</div></section>
   ${todoBox(TODAY,'今日の TODO')}`;
 }
 
@@ -506,7 +508,7 @@ function monthBlock(y,mo){
   const f0=new Date(y,mo,1), Y=f0.getFullYear(), M=f0.getMonth(), n=new Date(Y,M+1,0).getDate(), off=f0.getDay();
   return `<section class="mblk" data-m="${ds(f0)}"><h3 class="mh">${Y}年${M+1}月</h3><div class="mgrid">${'<div class="mcell blank" aria-hidden="true"></div>'.repeat(off)}${Array.from({length:n},(_,i)=>{const d=ds(new Date(Y,M,i+1)),es=evOn(d).filter(e=>e.st!=='cancelled');
     /* 日付のマスを押すとその日の予定を作成。マス内の予定を押すとその予定の詳細 */
-    return `<div class="mcell ${d===TODAY?'today':''} ${dayCls(d)}" data-act="newday" data-d="${d}"><button class="d" data-act="newday" data-d="${d}" aria-label="${jd(d)}${holiday(d)?' '+holiday(d):''}に予定を作成（${es.length}件）">${i+1}${holiday(d)?`<small class="hn">${holiday(d)}</small>`:''}${(k=>k?`<small class="tdc">☐${k}</small>`:'')(todosOn(d).filter(t=>!t.done).length)}</button>${es.slice(0,3).map(e=>`<button class="me" data-act="sel" data-d="${d}" data-id="${e.id}"><i class="dot ${e.cat}"></i>${e.allDay?'':e.s+' '}${esc(e.t)}</button>`).join('')}${es.length>3?`<button class="me sub" data-act="day" data-d="${d}">ほか${es.length-3}件</button>`:''}</div>`}).join('')}</div></section>`;
+    return `<div class="mcell ${d===TODAY?'today':''} ${dayCls(d)}" data-act="newday" data-d="${d}"><button class="d" data-act="newday" data-d="${d}" aria-label="${jd(d)}${holiday(d)?' '+holiday(d):''}に予定を作成（${es.length}件）">${i+1}${holiday(d)?`<small class="hn">${holiday(d)}</small>`:''}${(k=>k?`<small class="tdc">☐${k}</small>`:'')(todosOn(d).filter(t=>!t.done).length)}</button>${es.slice(0,3).map(e=>`<button class="me" data-act="sel" data-d="${d}" data-id="${e.id}"><i class="dot ${e.cat}"></i>${mkHtml(e)}${e.allDay?'':e.s+' '}${esc(e.t)}</button>`).join('')}${es.length>3?`<button class="me sub" data-act="day" data-d="${d}">ほか${es.length-3}件</button>`:''}</div>`}).join('')}</div></section>`;
 }
 /* 月スクロールの位置（どの月の先頭から何px か）。描き直しても同じ位置に戻す */
 let MS=null, MSBUSY=0;
@@ -531,7 +533,7 @@ function grid(days){
   <div class="tg-scroll" id="tgs"><div class="tg-body"><div class="hours">${Array.from({length:23},(_,i)=>`<span style="top:${(i+1)*40}px">${i+1}:00</span>`).join('')}</div>
   ${days.map(d=>{
     const der=blocks(d).filter(b=>b.k!=='free'&&b.k!=='event').map(b=>`<button class="b k-${b.k}" ${b.to?`data-act="sel" data-d="${d}" data-id="${b.to}"`:'tabindex="-1"'} style="top:${b.s*H}px;height:${(b.e-b.s)*H}px" title="${f(b.s)}–${f(b.e)} ${esc(b.t)}">${b.e-b.s>=20?(b.k==='move'?f(b.s)+' → '+esc(b.p.mode):esc(b.t)):''}</button>`).join('');
-    const evs=evOn(d).filter(e=>!e.allDay&&e.st!=='cancelled').map(e=>`<button class="b c-${e.cat} ${e.st==='tentative'&&stOf(e,d)==='tentative'?'tent':''} st-${stOf(e,d)} ${sel.id===e.id&&sel.d===d?'sel':''}" data-ev="1" data-act="sel" data-d="${d}" data-id="${e.id}" style="top:${m(e.s)*H}px;height:${(m(e.e)-m(e.s))*H}px" title="${e.s}–${e.e} ${esc(e.t)}">${e.s} ${esc(e.t)}</button>`).join('');
+    const evs=evOn(d).filter(e=>!e.allDay&&e.st!=='cancelled').map(e=>`<button class="b c-${e.cat} ${e.st==='tentative'&&stOf(e,d)==='tentative'?'tent':''} st-${stOf(e,d)} ${sel.id===e.id&&sel.d===d?'sel':''}" data-ev="1" data-act="sel" data-d="${d}" data-id="${e.id}" style="top:${m(e.s)*H}px;height:${(m(e.e)-m(e.s))*H}px" title="${e.s}–${e.e} ${MK[e.mark]?MK[e.mark][0]+' ':''}${esc(e.t)}">${e.s} ${mkHtml(e)}${esc(e.t)}</button>`).join('');
     return `<div class="col" data-d="${d}">${der}${evs}${d===TODAY?`<div class="nowline" style="top:${NOW*H}px"></div>`:''}</div>`}).join('')}</div></div></div>
   <p class="note">緑は移動、灰色は準備と余裕、点線は未確定または未計算。左端の色はカテゴリ。予定はドラッグで移動、下端をつまむと長さを変えられます（保存前に確認が出ます）。</p>`;
 }
@@ -539,7 +541,7 @@ function grid(days){
 function vPlan(){
   const bl=blocks(TODAY), w=warnings(TODAY);
   return `<p class="stmt">${jd(TODAY)}の1日プラン。<span class="sub">予定の間を移動・準備・余裕でつないだ並びです。提案は承認するまで予定を動かしません。</span></p>
-  <section>${head('時系列','24時間')}<div class="rows">${bl.map(b=>`<${b.ev||b.to?'button data-act="sel" data-d="'+TODAY+'" data-id="'+(b.ev?b.ev.id:b.to)+'"':'div'} class="row ${b.k==='move'?'mv':b.k==='na'?'warn':b.k==='event'?'':'dim'} ${b.s<=NOW&&NOW<b.e?'sel':''}" style="grid-template-columns:104px 92px minmax(0,1fr) 80px"><span>${f(b.s)}–${f(b.e)}</span><span>${KIND[b.k]}</span><span>${b.ev?`<i class="dot ${b.ev.cat}"></i>`:''}${esc(b.t)}${b.ev?urlBtn(b.ev):''}${b.s<=NOW&&NOW<b.e?'　<span class="acc">いまここ</span>':''}</span><span class="r">${b.k==='na'?'未判定':dur(b.e-b.s)}</span></${b.ev||b.to?'button':'div'}>`).join('')}</div></section>
+  <section>${head('時系列','24時間')}<div class="rows">${bl.map(b=>`<${b.ev||b.to?'button data-act="sel" data-d="'+TODAY+'" data-id="'+(b.ev?b.ev.id:b.to)+'"':'div'} class="row ${b.k==='move'?'mv':b.k==='na'?'warn':b.k==='event'?'':'dim'} ${b.s<=NOW&&NOW<b.e?'sel':''}" style="grid-template-columns:104px 92px minmax(0,1fr) 80px"><span>${f(b.s)}–${f(b.e)}</span><span>${KIND[b.k]}</span><span>${b.ev?`<i class="dot ${b.ev.cat}"></i>${mkHtml(b.ev)}`:''}${esc(b.t)}${b.ev?urlBtn(b.ev):''}${b.s<=NOW&&NOW<b.e?'　<span class="acc">いまここ</span>':''}</span><span class="r">${b.k==='na'?'未判定':dur(b.e-b.s)}</span></${b.ev||b.to?'button':'div'}>`).join('')}</div></section>
   <section>${head('警告',w.length+'件')}<div class="rows">${w.map(x=>`<div class="row ${x.lv==='bad'?'bad':'warn'}" style="grid-template-columns:104px minmax(0,1fr)"><span>${x.lb}</span><span>${esc(x.msg)}</span></div>`).join('')||'<div class="row dim" style="grid-template-columns:1fr"><span>✓ なし</span></div>'}</div></section>`;
 }
 function vConnect(){
@@ -582,6 +584,7 @@ function vSide(){
   return `<div class="btns" style="justify-content:space-between;align-items:flex-start"><h2><i class="dot ${e.cat}"></i>${esc(e.t)}</h2>${x}</div>
   ${okUrl(e.url)?`<a class="pill fill urlgo" href="${esc(e.url)}" target="_blank" rel="noopener noreferrer">サイトを開く ↗<span class="sub">${esc(urlHost(e.url))}</span></a>`:''}
   <section><dl class="kv"><dt>日時</dt><dd>${jd(sel.d)} ${e.allDay?'終日':e.s+'–'+e.e}</dd>${e.fp?`<dt>出発場所</dt><dd>${esc(e.fp)}</dd>`:''}<dt>${e.fp?'到着場所':'場所'}</dt><dd>${esc(e.p||'—')}</dd><dt>カテゴリ</dt><dd>${CAT[e.cat]}</dd>
+  <dt>印</dt><dd><span class="mkpick" role="group" aria-label="印">${Object.keys(MK).map(k=>`<button class="mkb mk-${k}" data-act="mark" data-k="${k}" aria-pressed="${e.mark===k}" title="${MK[k][1]}"><i class="mk mk-${k}">${MK[k][0]}</i><span>${MK[k][1]}</span></button>`).join('')}</span></dd>
   <dt>状態</dt><dd>${stOf(e,sel.d)!==e.st?`<span class="acc">${ST[stOf(e,sel.d)]}</span><span class="sub">（時刻により自動）</span><br>`:''}${ed?`<select id="stSel" data-ch="st" aria-label="状態">${['tentative','confirmed','postponed','cancelled'].concat(['tentative','confirmed','postponed','cancelled'].includes(e.st)?[]:[e.st]).map(k=>`<option value="${k}" ${e.st===k?'selected':''}>${ST[k]}</option>`).join('')}</select>`:ST[stOf(e,sel.d)]}</dd>
   <dt>動かせるか</dt><dd>${e.fixed?'固定':'可動'}</dd>${rule?`<dt>繰り返し</dt><dd>毎週 ${rule.days.map(x=>WD[x]).join('・')}${rule.until?'（'+jd(rule.until)+'まで）':''}</dd>`:''}${okUrl(e.url)?`<dt>URL</dt><dd><a href="${esc(e.url)}" target="_blank" rel="noopener noreferrer" style="overflow-wrap:anywhere">${esc(e.url)}</a></dd>`:''}${e.notes?`<dt>メモ</dt><dd>${esc(e.notes)}</dd>`:''}</dl><div class="btns" style="margin-top:14px"><button class="pill sm" data-act="edit">編集</button></div>${tv}</section>`;
 }
@@ -669,6 +672,7 @@ document.addEventListener('click',ev=>{
   const b=ev.target.closest('[data-act]'); if(!b) return; const a=b.dataset.act, d=b.dataset;
   if(a==='nav'){route=d.r; if(route==='calendar'){S.view='month';S.cur=TODAY;MS=null} /* メニューから開くカレンダーは常に今月の月表示 */closeAll();try{location.hash=route}catch(e){} render(true);$('main').scrollTop=0}
   else if(a==='openurl'){ev.preventDefault();ev.stopPropagation();const u=okUrl(d.url);if(u)window.open(u,'_blank','noopener')}
+  else if(a==='mark'){const e=find(sel.d,sel.id); if(e) updateEvent(sel.d,sel.id,{mark:e.mark===d.k?'':d.k})}
   else if(a==='sel'){sel={d:d.d,id:d.id};render();openSide()}
   else if(a==='cand'){SELC[d.d+'|'+d.to]=+d.i;render()}
   else if(a==='shift'){SHIFT[d.k]=+d.n;render()}
@@ -817,7 +821,7 @@ function netBanner(){const n=QN(), el=$('offline');
 addEventListener('online',()=>{netBanner();if(OFFSTART){OFFSTART=false;return startApp().catch(err=>{if(err.status!==401&&err.status!==0)showLogin()})}poll()}); addEventListener('offline',netBanner); addEventListener('offlineq',netBanner);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){tick();poll()}});
 setInterval(tick,60000);
-window.App={yahooUrl,PLC:()=>PLC,stOf,evOn,find,addEvent,updateEvent,deleteEvent,isSeries,seriesRule,askScope,preview,sheet,closeAll,toast,render:()=>render(),util:{m,f,esc,jd,addD},CAT,ST,openEditor:null,
+window.App={MK,mkHtml,yahooUrl,PLC:()=>PLC,stOf,evOn,find,addEvent,updateEvent,deleteEvent,isSeries,seriesRule,askScope,preview,sheet,closeAll,toast,render:()=>render(),util:{m,f,esc,jd,addD},CAT,ST,openEditor:null,
   get PLACES(){return PLACES}, get TODAY(){return TODAY}, get NOW(){return NOW},
   /* 機能スクリプト用（public/*.js）。ext.connect()/ext.stats() は画面HTMLを返す。ext.prefs は設定画面に足すセクションHTMLを返す関数の配列。
      ext.travel(r,d,toId) は詳細パネルの移動欄に足すHTML（r は calc() の結果。経路が無い区間では r.pick が null）。 */
@@ -835,7 +839,6 @@ if('serviceWorker' in navigator&&location.protocol!=='file:') addEventListener('
 <script src="/edit.js"></script>
 <script src="/offline.js"></script>
 <script src="/push.js"></script>
-<script src="/travel.js"></script>
 <script src="/integrations.js"></script>
 <script src="/stats.js"></script>
 <script src="/drag.js"></script>
