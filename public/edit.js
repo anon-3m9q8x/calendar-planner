@@ -211,7 +211,7 @@
     var el = $('ed-route'); if (!el || !ED) return;
     var v = read(), o = originOf(v);
     // 内容が同じなら描き直さない（入力中の所要時間欄が作り直されてフォーカスが外れるのを防ぐ）
-    var key = [o && o.p, o && o.auto, v.p, v.allDay, v.s, App.routesOf(o ? o.p : '', v.p).length].join('|');
+    var key = [o && o.p, o && o.auto, v.p, v.d, v.allDay, v.s, App.routesOf(o ? o.p : '', v.p).length].join('|');
     if (el.dataset.key === key && el.innerHTML) return;
     el.dataset.key = key;
     if (!v.p || !o || o.p === v.p) {
@@ -219,6 +219,10 @@
       return;
     }
     var rs = App.routesOf(o.p, v.p), src = o.auto ? '（直前の予定「' + esc(o.t) + '」の場所から）' : '';
+    // Yahoo!乗換案内：入力中の出発・到着・日付・到着期限（開始 − 現地準備 − 余裕）をそのまま反映
+    var arrBy = !v.allDay && /^\d\d:\d\d$/.test(v.s) ? U().m(v.s) - App.S.arrPrep - App.S.buffer : null;
+    var ya = App.yahooUrl ? '<div class="btns" style="margin-top:8px"><a class="pill sm" id="ed-yahoo" href="' + esc(App.yahooUrl(o.p, v.p, validDate(v.d) ? v.d : '', arrBy, 4)) + '" target="_blank" rel="noopener noreferrer">経路を確認（Yahoo!乗換案内）↗</a>' +
+      '<span class="sub">' + esc(o.p) + ' → ' + esc(v.p) + (arrBy != null && arrBy >= 0 ? '・' + U().f(arrBy) + ' 着' : '') + '</span></div>' : '';
     if (rs.length) {
       var r = rs.slice().sort(function (a, b) { return a.min - b.min; })[0], h = '';
       if (!v.allDay && /^\d\d:\d\d$/.test(v.s)) {
@@ -228,7 +232,7 @@
       }
       el.innerHTML = '<div class="lbl">移動 ' + esc(o.p) + ' → ' + esc(v.p) + src + '</div>' +
         '<span class="ok">✓ ' + esc(r.mode) + ' ' + r.min + '分</span>' + (r.tr ? '・乗換' + r.tr + '回' : '') + (r.fare != null ? '・' + r.fare + '円' : '') + h +
-        (rs.length > 1 ? '<br><span class="sub">ほか ' + (rs.length - 1) + ' 件の手段が登録済み。詳細画面で選べます。</span>' : '');
+        (rs.length > 1 ? '<br><span class="sub">ほか ' + (rs.length - 1) + ' 件の手段が登録済みです。</span>' : '') + ya;
       return;
     }
     var cur = el.querySelector('#ed-rmin'), keep = cur ? { min: cur.value, mode: $('ed-rmode').value } : { min: '', mode: '電車' };
@@ -236,13 +240,21 @@
       '<p class="warn" style="margin:4px 0">？ この区間の所要時間がまだ登録されていません。入れておくと、保存と同時に移動枠として登録し、移動時間と出発時刻を計算します。</p>' +
       '<div class="ed-2"><div class="ed-f"><label for="ed-rmode">手段</label><select id="ed-rmode">' + (App.MODES || []).map(function (m) { return '<option' + (m === keep.mode ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') + '</select></div>' +
       '<div class="ed-f"><label for="ed-rmin">所要時間（分）</label><input type="number" id="ed-rmin" min="1" max="600" inputmode="numeric" value="' + esc(keep.min) + '" placeholder="例：25"></div></div>' +
-      '<div class="bad ed-err" id="ed-err-route" role="alert"></div>';
+      '<div class="bad ed-err" id="ed-err-route" role="alert"></div>' +
+      '<div class="prbox" data-photo-box><label class="pill sm">写真から読み取る<input type="file" accept="image/*" data-photo-route="editor" hidden></label>' +
+      '<span class="pr-status sub">乗換案内の結果画面のスクリーンショットから、所要時間・乗換・運賃を読み取ります。</span></div>' + ya;
   }
   function saveRoute(v) {
     var mi = $('ed-rmin'); if (!mi || mi.value === '') return true;
     var o = originOf(v), n = Number(mi.value);
     if (!Number.isInteger(n) || n < 1 || n > 600) { setErr('route', '所要時間は1〜600分の整数で入れてください。', ['ed-rmin']); mi.focus(); return false; }
-    if (o && v.p && o.p !== v.p && !App.routesOf(o.p, v.p).length) App.addRoute({ a: o.p, b: v.p, mode: $('ed-rmode').value, min: n });
+    if (o && v.p && o.p !== v.p && !App.routesOf(o.p, v.p).length) {
+      var rb = { a: o.p, b: v.p, mode: $('ed-rmode').value, min: n }, ds = ($('ed-route') || {}).dataset || {}; // 写真から読み取った乗換・運賃・徒歩も一緒に登録
+      if (ds.ptr !== undefined && ds.ptr !== '') rb.tr = Number(ds.ptr);
+      if (ds.pfare !== undefined && ds.pfare !== '') rb.fare = Number(ds.pfare);
+      if (ds.pwalk) rb.walk = Number(ds.pwalk);
+      App.addRoute(rb);
+    }
     return true;
   }
 

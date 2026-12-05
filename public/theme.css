@@ -214,3 +214,8 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 .row.st-done>span:not(.r){opacity:.55}
 .tg .b.st-done{opacity:.5}
 .tg .b.st-active{outline:2px solid var(--acc, #C8401F);outline-offset:-2px}
+
+/* 写真から移動枠を読み取る */
+.prbox{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0;grid-column:1/-1}
+.prbox label.pill{cursor:pointer}
+.pr-status{flex:1 1 200px;min-width:0;font-size:13px}

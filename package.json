@@ -14,10 +14,12 @@
   "dependencies": {
     "@prisma/client": "^5.22.0",
     "@simplewebauthn/server": "^10.0.1",
+    "@tesseract.js-data/jpn": "^1.0.0",
     "cookie-parser": "^1.4.7",
     "express": "^4.22.3",
     "jose": "^6.2.19",
     "prisma": "^5.22.0",
+    "tesseract.js": "^7.0.0",
     "web-push": "^4.0.0"
   }
 }

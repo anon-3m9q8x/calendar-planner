@@ -272,6 +272,11 @@ function wipeData(){STORE=[];SERIES=[];PLC=[];RLIST=[];ROUTES={};PLACES=[];DTODO
 
 const FIELDS=['t','s','e','p','fp','url','cat','st','fixed','allDay','notes'];
 /* 予定の URL：http(s) だけを開く。一覧の行では ↗ を押すとすぐサイトへ飛ぶ */
+/* Yahoo!乗換案内の検索 URL（出発地・到着地・日付・到着時刻を入れた状態で開く）。登録した場所に住所があれば住所で検索 */
+const placeQ=n=>{const x=PLC.find(p=>p.name===n);return (x&&x.address)||n};
+const yahooUrl=(a,b,d,min,type)=>{const q=new URLSearchParams({from:placeQ(a),to:placeQ(b)});
+  if(d&&min!=null&&min>=0){const [Y,M,D]=d.split('-'),mm=String(min%60).padStart(2,'0');q.set('y',Y);q.set('m',M);q.set('d',D);q.set('hh',String(Math.floor(min/60)));q.set('m1',mm[0]);q.set('m2',mm[1]);q.set('type',String(type||4))}
+  return 'https://transit.yahoo.co.jp/search/result?'+q};
 const okUrl=u=>typeof u==='string'&&/^https?:\/\/\S+$/i.test(u)?u:'';
 const urlHost=u=>{try{return new URL(u).host.replace(/^www\./,'')}catch(e){return u}};
 const urlBtn=e=>okUrl(e.url)?`<span class="ulink" role="link" tabindex="0" data-act="openurl" data-url="${esc(e.url)}" title="${esc(urlHost(e.url))} を開く" aria-label="${esc(e.t)} のサイトを開く（${esc(urlHost(e.url))}）">↗</span>`:'';
@@ -558,7 +563,7 @@ function vPrefs(){
     <p class="note">種類を選ぶと、その名前（自宅・職場など）で登録します。名前を自分で付けたいときは「その他」を選んでください。</p></section>
   <section>${head('移動枠（手入力）',RLIST.length+'件')}<div class="rows">${rl}</div>
     <datalist id="pf-places">${opt}</datalist>
-    <form class="fgrid" data-form="route"><input name="a" required list="pf-places" placeholder="地点A" aria-label="地点A"><input name="b" required list="pf-places" placeholder="地点B" aria-label="地点B"><select name="mode" aria-label="手段">${MODES.map(x=>`<option>${x}</option>`).join('')}</select><input name="min" type="number" min="1" max="600" required placeholder="所要分" aria-label="所要分"><input name="tr" type="number" min="0" max="10" placeholder="乗換回数" aria-label="乗換回数"><input name="walk" type="number" min="0" max="20000" placeholder="徒歩m" aria-label="徒歩m"><input name="fare" type="number" min="0" max="100000" placeholder="運賃（円）" aria-label="運賃"><input name="freq" type="number" min="1" max="240" placeholder="運転間隔（分）" aria-label="運転間隔"><button class="pill sm fill">移動枠を追加</button></form>
+    <form class="fgrid" data-form="route"><input name="a" required list="pf-places" placeholder="地点A" aria-label="地点A"><input name="b" required list="pf-places" placeholder="地点B" aria-label="地点B"><select name="mode" aria-label="手段">${MODES.map(x=>`<option>${x}</option>`).join('')}</select><input name="min" type="number" min="1" max="600" required placeholder="所要分" aria-label="所要分"><input name="tr" type="number" min="0" max="10" placeholder="乗換回数" aria-label="乗換回数"><input name="walk" type="number" min="0" max="20000" placeholder="徒歩m" aria-label="徒歩m"><input name="fare" type="number" min="0" max="100000" placeholder="運賃（円）" aria-label="運賃"><input name="freq" type="number" min="1" max="240" placeholder="運転間隔（分）" aria-label="運転間隔"><div class="prbox" data-photo-box><label class="pill sm">写真から読み取る<input type="file" accept="image/*" data-photo-route="settings" hidden></label><span class="pr-status sub">乗換案内の結果画面のスクリーンショットから入力できます。</span></div><button class="pill sm fill">移動枠を追加</button></form>
     <p class="note">a ↔ b の双方向に使います。運転間隔を入れると「1本前／1本後」を選べます。</p></section>
   ${App.ext.prefs.map(fn=>{try{return fn()}catch(e){console.error(e);return ''}}).join('')}
   <section>${head('表示','')}<div class="rows"><div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span>テーマ</span><button class="pill sm" data-act="theme" id="themeBtn2"></button></div></div></section>
@@ -568,25 +573,17 @@ function vPrefs(){
 /* ---------- detail pane ---------- */
 function vSide(){
   const e=find(sel.d,sel.id), x='<button class="pill sm x" data-act="close">閉じる</button>';
-  if(!e) return `<div class="btns" style="justify-content:space-between"><h2>詳細</h2>${x}</div><p class="sub">予定を選ぶと、詳細と移動がここに出ます。</p>`;
+  if(!e) return `<div class="btns" style="justify-content:space-between"><h2>詳細</h2>${x}</div><p class="sub">予定を選ぶと、詳細がここに出ます。</p>`;
   const r=e.allDay?null:calc(sel.d,e.id), ed=true, rule=e.seriesId?seriesRule(sel.d,e.id):null;
-  let tv='';
-  if(r){
-    tv=`<section>${head('ここまでの移動',esc(r.A.p)+' → '+esc(r.B.p))}
-    <dl class="kv" style="margin:12px 0"><dt>出発できる時刻</dt><dd>${f(r.ready)}<span class="sub">　${r.A.pseudo?esc(r.A.p)+' から出発（出発場所）':r.A.e+' 終了 + 準備'+S.depPrep+'分'}</span></dd><dt>到着期限</dt><dd>${f(r.deadline)}<span class="sub">　${r.B.s} − 準備${S.arrPrep}分 − 余裕${S.buffer}分</span></dd></dl>
-    ${r.c.length?`<div class="btns" style="justify-content:space-between"><span class="lbl">候補 ${r.c.length}件（最大3件）</span><select id="sortSel" data-ch="sort" aria-label="並び順">${[['fast','最短'],['cheap','最安'],['tr','乗換が少ない'],['walk','徒歩が少ない']].map(o=>`<option value="${o[0]}" ${S.sort===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></div>
-    <div role="radiogroup" aria-label="移動候補">${r.c.map(c=>`<button class="cand" role="radio" aria-checked="${!!r.pick&&c.i===r.pick.i}" data-act="cand" data-d="${sel.d}" data-to="${e.id}" data-i="${c.i}"><i class="rd"></i><span><span class="em">${c.mode}　${c.dep} → ${c.arr}</span>${c.n?`<span class="acc">　${c.n>0?c.n+'本後':(-c.n)+'本前'}</span>`:''}　${c.a-c.d}分<br><span class="sub">${c.tr?'乗換'+c.tr+'回':'乗換なし'}・徒歩${c.walk}m・運賃 ${c.fare==null?'未取得':c.fare===0?'なし':c.fare+'円'}</span><br>${c.as||c.ds?`<span class="bad">▲ 不可　${c.as?'到着が'+c.as+'分超過':''}${c.ds?' 出発準備が'+c.ds+'分不足':''}</span>`:`<span class="ok">✓ 間に合う　${c.slack?'期限の'+c.slack+'分前に到着':'期限ちょうどに到着'}</span>`}</span></button>`).join('')}</div>
-    ${r.pick?routeDetail(r,sel.d,e.id):''}
-    ${mapSvg(r.A.p,r.B.p)}
-    <p class="sub" style="margin:10px 0">混雑・運行状況：未取得。<br>所要時間は本人が登録した移動枠（手入力）から計算しています。</p>`
-    :`<p class="warn" style="margin:12px 0">？ この区間の移動枠が未登録のため、間に合うかは未判定です。設定の「移動枠（手入力）」で追加できます。</p>`+(App.ext.travel?App.ext.travel(r,sel.d,e.id):'')}
-    <div class="btns"><a class="pill sm" href="https://transit.yahoo.co.jp/" target="_blank" rel="noopener">Yahoo!乗換案内で確認 ↗</a><button class="pill sm" data-act="copy" data-t="${esc(r.A.p)} → ${esc(r.B.p)} ${f(r.deadline)}着">駅名と時刻をコピー</button></div></section>`;
-  }
+  /* 経路の確認：出発場所（なければ直前の予定の場所）→ 到着場所を Yahoo!乗換案内で、到着期限に間に合う条件で開く */
+  const ya=r?{a:r.A.p,b:r.B.p,min:r.deadline}:(e.fp&&e.p&&e.fp!==e.p?{a:e.fp,b:e.p,min:e.allDay?null:m(e.s)-S.arrPrep-S.buffer}:null);
+  const tv=ya?`<div class="btns" style="margin-top:10px"><a class="pill sm" href="${esc(yahooUrl(ya.a,ya.b,sel.d,ya.min,4))}" target="_blank" rel="noopener noreferrer">経路を確認（Yahoo!乗換案内）↗</a><span class="sub">${esc(ya.a)} → ${esc(ya.b)}${ya.min!=null?'・'+f(ya.min)+' 着':''}</span></div>`:'';
+
   return `<div class="btns" style="justify-content:space-between;align-items:flex-start"><h2><i class="dot ${e.cat}"></i>${esc(e.t)}</h2>${x}</div>
   ${okUrl(e.url)?`<a class="pill fill urlgo" href="${esc(e.url)}" target="_blank" rel="noopener noreferrer">サイトを開く ↗<span class="sub">${esc(urlHost(e.url))}</span></a>`:''}
   <section><dl class="kv"><dt>日時</dt><dd>${jd(sel.d)} ${e.allDay?'終日':e.s+'–'+e.e}</dd>${e.fp?`<dt>出発場所</dt><dd>${esc(e.fp)}</dd>`:''}<dt>${e.fp?'到着場所':'場所'}</dt><dd>${esc(e.p||'—')}</dd><dt>カテゴリ</dt><dd>${CAT[e.cat]}</dd>
   <dt>状態</dt><dd>${stOf(e,sel.d)!==e.st?`<span class="acc">${ST[stOf(e,sel.d)]}</span><span class="sub">（時刻により自動）</span><br>`:''}${ed?`<select id="stSel" data-ch="st" aria-label="状態">${['tentative','confirmed','postponed','cancelled'].concat(['tentative','confirmed','postponed','cancelled'].includes(e.st)?[]:[e.st]).map(k=>`<option value="${k}" ${e.st===k?'selected':''}>${ST[k]}</option>`).join('')}</select>`:ST[stOf(e,sel.d)]}</dd>
-  <dt>動かせるか</dt><dd>${e.fixed?'固定':'可動'}</dd>${rule?`<dt>繰り返し</dt><dd>毎週 ${rule.days.map(x=>WD[x]).join('・')}${rule.until?'（'+jd(rule.until)+'まで）':''}</dd>`:''}${okUrl(e.url)?`<dt>URL</dt><dd><a href="${esc(e.url)}" target="_blank" rel="noopener noreferrer" style="overflow-wrap:anywhere">${esc(e.url)}</a></dd>`:''}${e.notes?`<dt>メモ</dt><dd>${esc(e.notes)}</dd>`:''}</dl><div class="btns" style="margin-top:14px"><button class="pill sm" data-act="edit">編集</button></div></section>${tv}`;
+  <dt>動かせるか</dt><dd>${e.fixed?'固定':'可動'}</dd>${rule?`<dt>繰り返し</dt><dd>毎週 ${rule.days.map(x=>WD[x]).join('・')}${rule.until?'（'+jd(rule.until)+'まで）':''}</dd>`:''}${okUrl(e.url)?`<dt>URL</dt><dd><a href="${esc(e.url)}" target="_blank" rel="noopener noreferrer" style="overflow-wrap:anywhere">${esc(e.url)}</a></dd>`:''}${e.notes?`<dt>メモ</dt><dd>${esc(e.notes)}</dd>`:''}</dl><div class="btns" style="margin-top:14px"><button class="pill sm" data-act="edit">編集</button></div>${tv}</section>`;
 }
 function legsHtml(p){
   const L=p.legs, out=[], na='<span class="sub">未取得</span>';
@@ -820,7 +817,7 @@ function netBanner(){const n=QN(), el=$('offline');
 addEventListener('online',()=>{netBanner();if(OFFSTART){OFFSTART=false;return startApp().catch(err=>{if(err.status!==401&&err.status!==0)showLogin()})}poll()}); addEventListener('offline',netBanner); addEventListener('offlineq',netBanner);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){tick();poll()}});
 setInterval(tick,60000);
-window.App={stOf,evOn,find,addEvent,updateEvent,deleteEvent,isSeries,seriesRule,askScope,preview,sheet,closeAll,toast,render:()=>render(),util:{m,f,esc,jd,addD},CAT,ST,openEditor:null,
+window.App={yahooUrl,PLC:()=>PLC,stOf,evOn,find,addEvent,updateEvent,deleteEvent,isSeries,seriesRule,askScope,preview,sheet,closeAll,toast,render:()=>render(),util:{m,f,esc,jd,addD},CAT,ST,openEditor:null,
   get PLACES(){return PLACES}, get TODAY(){return TODAY}, get NOW(){return NOW},
   /* 機能スクリプト用（public/*.js）。ext.connect()/ext.stats() は画面HTMLを返す。ext.prefs は設定画面に足すセクションHTMLを返す関数の配列。
      ext.travel(r,d,toId) は詳細パネルの移動欄に足すHTML（r は calc() の結果。経路が無い区間では r.pick が null）。 */
@@ -843,6 +840,7 @@ if('serviceWorker' in navigator&&location.protocol!=='file:') addEventListener('
 <script src="/stats.js"></script>
 <script src="/drag.js"></script>
 <script src="/widget.js"></script>
+<script src="/photo-route.js"></script>
 <script src="/help.js"></script>
 </body>
 </html>

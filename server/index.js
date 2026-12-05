@@ -37,7 +37,7 @@ app.use((req, res, next) => {
 // セキュリティヘッダ
 app.use((_req, res, next) => {
   res.set({
-    'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'",
+    'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'",
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
     'X-Frame-Options': 'DENY',
@@ -94,6 +94,12 @@ app.use('/api/v1', api);
 app.use('/api', (_req, _res, next) => next(new HttpError(404, 'not_found', '見つかりません')));
 
 // ---- 静的配信 + SPA フォールバック（/api 以外の GET のみ）----
+// 写真からの移動枠読み取り（端末内 OCR）用のエンジンと日本語データ。npm パッケージをそのまま配信する
+const NM = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'node_modules');
+const vendorOpt = { maxAge: '30d', index: false };
+app.use('/vendor/tesseract', express.static(path.join(NM, 'tesseract.js', 'dist'), vendorOpt));
+app.use('/vendor/tesseract-core', express.static(path.join(NM, 'tesseract.js-core'), vendorOpt));
+app.use('/vendor/tess-lang', express.static(path.join(NM, '@tesseract.js-data', 'jpn', '4.0.0_best_int'), vendorOpt));
 app.use(express.static(PUBLIC_DIR, {
   setHeaders: (res, p) => {
     if (p.endsWith('sw.js')) { res.set('Cache-Control', 'no-cache'); res.set('Service-Worker-Allowed', '/'); }
