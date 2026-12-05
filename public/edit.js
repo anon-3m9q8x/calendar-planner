@@ -99,7 +99,6 @@
             '<input type="text" id="ed-place" list="ed-places" value="' + esc(v.p) + '" autocomplete="off" placeholder="例：本社"></div>' +
         '</div>' +
         '<datalist id="ed-places">' + (App.PLACES || []).map(function (p) { return '<option value="' + esc(p) + '"></option>'; }).join('') + '</datalist>' +
-        '<div class="ed-box" id="ed-route" aria-live="polite"></div>' +
         '<div class="ed-2">' +
           '<div class="ed-f"><label for="ed-cat">カテゴリ</label><select id="ed-cat">' + opts(App.CAT || {}, v.cat) + '</select></div>' +
           '<div class="ed-f"><label for="ed-st">状態</label><select id="ed-st">' + opts(stChoices(v.st), v.st) + '</select></div>' +
@@ -128,7 +127,6 @@
         '<div class="ed-foot" id="ed-foot"></div>' +
       '</div>';
     App.sheet(html);
-    routeBox();
     foot('main');
   }
 
@@ -156,7 +154,7 @@
   function read() {
     var v = {
       t: $('ed-title').value.trim(), d: $('ed-date').value, allDay: $('ed-allday').checked,
-      s: $('ed-start').value, e: $('ed-end').value, p: $('ed-place').value.trim(), fp: $('ed-from').value.trim(), url: normUrl($('ed-url').value), mark: (document.querySelector('input[name="ed-mark"]:checked') || {}).value || '', trip: ED ? ED.trip || null : null,
+      s: $('ed-start').value, e: $('ed-end').value, p: $('ed-place').value.trim(), fp: $('ed-from').value.trim(), url: normUrl($('ed-url').value), mark: (document.querySelector('input[name="ed-mark"]:checked') || {}).value || '',
       cat: $('ed-cat').value, st: $('ed-st').value, fixed: $('ed-fixed').value === '1',
       open: !!($('ed-open') && $('ed-open').checked), notes: $('ed-notes').value, days: [], until: ''
     };
@@ -204,79 +202,16 @@
   function patchOf(v) {
     var o = ED.base, p = {};
     ['t', 'd', 'p', 'fp', 'url', 'mark', 'cat', 'st', 'fixed', 'allDay', 'notes'].forEach(function (k) { if (v[k] !== o[k]) p[k] = v[k]; });
-    if (JSON.stringify(v.trip || null) !== JSON.stringify(ED.orig && ED.orig.trip || null)) p.trip = v.trip || null;
     if (!v.allDay && (o.allDay || v.s !== o.s || v.e !== o.e || v.open !== o.open)) { p.s = v.s; p.e = v.open ? null : v.e; }
     return p;
   }
-
-  /* ---------- 出発→到着の移動時間 ---------- */
-  // 実際の出発地：入力があればそれ、なければその日の直前の予定の場所
-  function originOf(v) {
-    if (v.fp) return { p: v.fp, auto: false };
-    if (v.allDay) return null;
-    var prev = App.evOn(v.d).filter(function (e) { return !e.allDay && e.p && e.id !== ED.id && e.st !== 'cancelled' && e.st !== 'postponed' && App.endM(e) <= U().m(v.s); }).pop();
-    return prev ? { p: prev.p, auto: true, t: prev.t } : null;
-  }
-  /* ---------- 移動経路（写真から読み取ったもの）---------- */
-  // 送る前に形を整える（サーバーの検査に合わせて、空の項目は落とす）
-  function tripClean(o) {
-    if (!o) return null;
-    var hmOk = function (x) { return typeof x === 'string' && /^\d\d:\d\d$/.test(x) ? x : undefined; };
-    var str = function (x, n) { return typeof x === 'string' && x ? x.slice(0, n) : undefined; };
-    var int = function (x, hi) { return Number.isInteger(x) && x >= 0 && x <= hi ? x : undefined; };
-    var t = { from: str(o.from, 100), to: str(o.to, 100), dep: hmOk(o.dep), arr: hmOk(o.arr), min: int(o.min, 1440), tr: int(o.tr, 20),
-      fare: int(o.fare, 1000000), walk: int(o.walk, 100000), mode: str(o.mode, 20), text: str(o.text, 4000) };
-    if (Array.isArray(o.legs) && o.legs.length) t.legs = o.legs.slice(0, 20).map(function (l) {
-      var x = { k: l.k === 'walk' ? 'walk' : 'ride', dep: hmOk(l.dep), arr: hmOk(l.arr), from: str(l.from, 100), to: str(l.to, 100), line: str(l.line, 100) };
-      Object.keys(x).forEach(function (k) { if (x[k] === undefined) delete x[k]; }); return x;
-    });
-    Object.keys(t).forEach(function (k) { if (t[k] === undefined) delete t[k]; });
-    return Object.keys(t).length ? t : null;
-  }
-  function routeBox() {
-    var el = $('ed-route'); if (!el || !ED) return;
-    var v = read(), o = originOf(v), to = v.p || (ED.trip && ED.trip.to) || '', from = o ? o.p : (ED.trip && ED.trip.from) || '';
-    // 内容が同じなら描き直さない（入力中の文字欄が作り直されてフォーカスが外れるのを防ぐ）
-    var key = [from, to, v.d, v.allDay, v.s, ED.tripVer || 0].join('|');
-    if (el.dataset.key === key && el.innerHTML) return;
-    el.dataset.key = key;
-    var arrBy = !v.allDay && /^\d\d:\d\d$/.test(v.s) ? U().m(v.s) - App.S.arrPrep - App.S.buffer : null;
-    var ya = App.yahooUrl && from && to && from !== to ? '<a class="pill sm" id="ed-yahoo" href="' + esc(App.yahooUrl(from, to, validDate(v.d) ? v.d : '', arrBy, 4)) + '" target="_blank" rel="noopener noreferrer">Yahoo!乗換案内で探す ↗</a>' : '';
-    var h = '<div class="lbl">移動経路</div>' +
-      '<div class="prbox" data-photo-box><label class="pill sm fill">写真から読み取る<input type="file" accept="image/*" data-photo-route="editor" hidden></label>' + ya +
-      '<span class="pr-status sub">' + (ED.trip ? '読み取った経路をこの予定に付けています。写真を選び直すと置き換わります。'
-        : '乗換案内の結果画面のスクリーンショットを選ぶと、駅・路線・発着時刻・乗換・運賃をこの予定の移動経路として登録します。') + '</span></div>';
-    if (ED.trip) {
-      h += '<div id="ed-trip-view">' + (App.tripHtml ? App.tripHtml(ED.trip) : '') + '</div>' +
-        '<details class="trip-raw"><summary>読み取った文字を直す</summary><textarea id="ed-trip-text" rows="6" spellcheck="false">' + esc(ED.trip.text || '') + '</textarea>' +
-        '<p class="note">誤って読み取った駅名・時刻を直すと、上の経路もすぐ直ります。</p></details>' +
-        '<div class="btns"><button type="button" class="pill sm" data-ed="trip-clear">移動経路を外す</button></div>';
-    }
-    el.innerHTML = h;
-  }
-  App.onTripRead = function (o) {
-    if (!ED || !$('ed-form')) return;
-    ED.trip = tripClean(o); ED.tripVer = (ED.tripVer || 0) + 1;
-    // 予定の場所が空なら、読み取った到着駅を入れる
-    var pl = $('ed-place'); if (pl && !pl.value.trim() && ED.trip && ED.trip.to) pl.value = ED.trip.to;
-    routeBox();
-    var st = document.querySelector('#ed-route .pr-status');
-    if (st) { st.className = 'pr-status ok'; st.textContent = '✓ 読み取った経路をこの予定の移動経路にしました。内容を確かめて「保存」してください。'; }
-  };
-  function tripFromText() {
-    var ta = $('ed-trip-text'); if (!ta || !ED || !App.parseRouteText) return;
-    ED.trip = tripClean(App.parseRouteText(ta.value)) || { text: ta.value.slice(0, 4000) };
-    var vw = $('ed-trip-view'); if (vw && App.tripHtml) vw.innerHTML = App.tripHtml(ED.trip);
-  }
-  function saveRoute() { return true; }
 
   /* ---------- actions ---------- */
   function save() {
     var v = read();
     if (!validate(v)) { foot('main'); ED.okKey = null; return; }
-    if (!saveRoute(v)) return;
     if (ED.isNew) {
-      var ev = { d: v.d, t: v.t, p: v.p, fp: v.fp, url: v.url, mark: v.mark, trip: v.trip || null, cat: v.cat, st: v.st, fixed: v.fixed, allDay: v.allDay, notes: v.notes };
+      var ev = { d: v.d, t: v.t, p: v.p, fp: v.fp, url: v.url, mark: v.mark, cat: v.cat, st: v.st, fixed: v.fixed, allDay: v.allDay, notes: v.notes };
       if (!v.allDay) { ev.s = v.s; ev.e = v.open ? null : v.e; }
       if (v.days.length) App.addEvent(ev, { days: v.days.slice(), until: v.until || null });
       else App.addEvent(ev);
@@ -328,7 +263,7 @@
   App.openEditor = function (d, id, opt) {
     d = d || App.TODAY;
     if (id == null) {
-      ED = { d: d, id: null, isNew: true, series: false, orig: null, base: null, okKey: null, trip: null, tripVer: 0 };
+      ED = { d: d, id: null, isNew: true, series: false, orig: null, base: null, okKey: null };
       var v0 = defaults(d);
       // 時間帯をタップして作るときは、その時刻から1時間を初期値にする
       if (opt && validTime(opt.s)) { var sm = U().m(opt.s); v0.s = opt.s; v0.e = U().f(Math.min(sm + 60, 23 * 60 + 59)); }
@@ -339,7 +274,7 @@
     var ev = App.find(d, id);
     if (!ev) { App.toast('この予定が見つかりません。画面を開き直してください。'); return; }
     var base = fromEvent(ev, d);
-    ED = { d: d, id: id, isNew: false, series: !!App.isSeries(d, id), orig: ev, base: base, okKey: null, trip: ev.trip || null, tripVer: 0 };
+    ED = { d: d, id: id, isNew: false, series: !!App.isSeries(d, id), orig: ev, base: base, okKey: null };
     render(base);
   };
 
@@ -353,7 +288,6 @@
     else if (a === 'del') foot('del');
     else if (a === 'del-yes') del();
     else if (a === 'back') { ED.okKey = null; foot('main'); }
-    else if (a === 'trip-clear') { ED.trip = null; ED.tripVer++; routeBox(); }
   });
   // 保存ボタンを押した瞬間に入力欄のフォーカスが外れ、その変更で画面が描き直されてクリックが失われるのを防ぐ
   document.addEventListener('mousedown', function (ev) {
@@ -372,12 +306,9 @@
     }
     // 日時・場所を変えたら、確認し直す
     if (ED.okKey && ['ed-date', 'ed-allday', 'ed-start', 'ed-end', 'ed-place', 'ed-from'].indexOf(t.id) >= 0) { ED.okKey = null; foot('main'); }
-    if (['ed-place', 'ed-from', 'ed-date', 'ed-start', 'ed-allday'].indexOf(t.id) >= 0) routeBox();
   });
   document.addEventListener('input', function (ev) {
     var t = ev.target; if (!ED || !t || !t.id) return;
     if (t.id === 'ed-title' && t.value.trim()) setErr('title', '', ['ed-title']);
-    if (t.id === 'ed-place' || t.id === 'ed-from') { clearTimeout(routeBox.h); routeBox.h = setTimeout(routeBox, 250); }
-    if (t.id === 'ed-trip-text') { clearTimeout(tripFromText.h); tripFromText.h = setTimeout(tripFromText, 300); }
   });
 })();
