@@ -59,6 +59,27 @@ export class V {
     let u; try { u = new URL(v); } catch { return this.err(f, 'URL の形式が正しくありません（https:// から入力してください）'); }
     if (u.protocol !== 'https:' && u.protocol !== 'http:') this.err(f, 'http:// か https:// で始まる URL にしてください');
   }
+  // 写真から読み取った移動経路 { from,to,dep,arr,min,tr,fare,walk,mode,legs:[{dep,arr,from,to,line,k}],text }。null で消す
+  trip(obj, f) {
+    if (!(f in obj) || obj[f] === null) return;
+    const t = obj[f];
+    if (typeof t !== 'object' || Array.isArray(t)) return this.err(f, 'オブジェクトか null で指定してください');
+    const S = (x, n) => x == null || (typeof x === 'string' && x.length <= n);
+    const N = (x, lo, hi) => x == null || (Number.isInteger(x) && x >= lo && x <= hi);
+    const HM = (x) => x == null || isHm(x);
+    const okKeys = ['from', 'to', 'dep', 'arr', 'min', 'tr', 'fare', 'walk', 'mode', 'legs', 'text'];
+    if (Object.keys(t).some((k) => !okKeys.includes(k))) return this.err(f, '移動経路に不明な項目があります');
+    if (!S(t.from, 100) || !S(t.to, 100) || !S(t.mode, 20) || !S(t.text, 4000) || !HM(t.dep) || !HM(t.arr)
+      || !N(t.min, 0, 1440) || !N(t.tr, 0, 20) || !N(t.fare, 0, 1000000) || !N(t.walk, 0, 100000)) return this.err(f, '移動経路の内容が正しくありません');
+    if (t.legs != null) {
+      if (!Array.isArray(t.legs) || t.legs.length > 20) return this.err(f, '経路の区間は20件までです');
+      for (const l of t.legs) {
+        if (!l || typeof l !== 'object' || Object.keys(l).some((k) => !['dep', 'arr', 'from', 'to', 'line', 'k'].includes(k))
+          || !HM(l.dep) || !HM(l.arr) || !S(l.from, 100) || !S(l.to, 100) || !S(l.line, 100) || !(l.k == null || l.k === 'ride' || l.k === 'walk'))
+          return this.err(f, '経路の区間の内容が正しくありません');
+      }
+    }
+  }
   bool(obj, f, { required } = {}) {
     if (!(f in obj)) { if (required) this.err(f, '必須項目です'); return; }
     if (typeof obj[f] !== 'boolean') this.err(f, 'true か false で指定してください');

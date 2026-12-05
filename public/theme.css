@@ -230,3 +230,17 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 .mkb[aria-pressed="true"],.mkb:has(input:checked){border-color:var(--mk, currentColor);box-shadow:inset 0 0 0 1px var(--mk, currentColor);font-weight:700}
 .mkb:has(input:focus-visible){outline:2px solid var(--acc, #C8401F);outline-offset:2px}
 .mkb .mk{margin:0}
+
+/* 移動経路（写真から読み取り） */
+.trip{margin:8px 0}
+.trip-ft{font-weight:700}
+.trip-sum{color:var(--acc, #C8401F);font-variant-numeric:tabular-nums;margin:2px 0 6px}
+.trip-legs{list-style:none;margin:0;padding:0;border-left:3px solid var(--line, #ccc);padding-left:10px}
+.trip-legs li{display:grid;grid-template-columns:3.4em minmax(0,1fr);gap:0 8px;padding:6px 0;border-bottom:1px dashed var(--line, #ddd);font-variant-numeric:tabular-nums}
+.trip-legs li:last-child{border-bottom:0}
+.trip-legs .tl-l{grid-column:2;font-size:12px;color:var(--sub, #666);padding:2px 0}
+.trip-legs li.walk .tl-l{font-style:italic}
+.trip-legs .tl-t{font-weight:700}
+.trip-raw{margin:6px 0}.trip-raw summary{cursor:pointer;font-size:13px}
+.trip-raw textarea{width:100%;font:13px/1.5 ui-monospace,monospace}
+.trip-raw pre{white-space:pre-wrap;font-size:12px;margin:6px 0}

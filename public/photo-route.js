@@ -59,7 +59,7 @@
   function parse(raw) {
     var t = norm(raw), out = { text: t }, m;
     // 発着時刻（例 13:05→13:42、13:05発 13:42着）
-    m = t.match(/(\d{1,2}):(\d{2})\s*(?:発)?\s*[→~〜\-]\s*(\d{1,2}):(\d{2})/) || t.match(/(\d{1,2}):(\d{2})\s*発[\s\S]{0,40}?(\d{1,2}):(\d{2})\s*着/);
+    m = t.match(/(\d{1,2}):(\d{2})\s*(?:発)?\s*[→~〜\-.・>ー]{1,3}\s*(\d{1,2}):(\d{2})(?!\s*[発着])/) || t.match(/(\d{1,2}):(\d{2})\s*発[\s\S]{0,40}?(\d{1,2}):(\d{2})\s*着/);
     if (m) { var a = toMin(m[1], m[2]), b = toMin(m[3], m[4]); if (b < a) b += 1440; if (b - a > 0 && b - a <= 600) { out.min = b - a; out.dep = m[1].padStart(2, '0') + ':' + m[2]; out.arr = m[3].padStart(2, '0') + ':' + m[4]; } }
     // 所要時間（例 所要37分、1時間5分）。発着時刻から求められなかったときに使う
     if (out.min == null) {
@@ -86,7 +86,52 @@
       m = lines[i].match(/^([^\s\d:→]{1,15}?)\s*(?:→|⇒|->|=>|>|っ|ッ|ー|−|-)\s*([^\s\d:→]{1,15})$/);
       if (m) { out.from = m[1].replace(/駅$/, ''); out.to = m[2].replace(/駅$/, ''); break; }
     }
+    legs(t, out);
     return out;
+  }
+
+  // 経路の区間（駅・発着時刻・路線）を拾う。乗換案内の「13:52発 新宿 / JR山手線 / 13:57着 代々木」のような並びを想定
+  var LINE_RE = /線|ライン|ライナー|メトロ|地下鉄|新幹線|モノレール|バス|快速|急行|特急|各駅|各停|普通|直通|方面|行き?$/;
+  function hm(h, mm) { return String(h).padStart(2, '0') + ':' + mm; }
+  function clean(x) { return String(x || '').replace(/^[\s■□●○◆◇・|｜\[\]【】()（）]+|[\s■□●○◆◇・|｜\[\]【】]+$/g, '').replace(/駅$/, '').trim(); }
+  function legs(t, out) {
+    var L = t.split('\n').map(function (x) { return x.trim(); }).filter(Boolean), pts = [], line = null, walkNext = false, i, m;
+    for (i = 0; i < L.length; i++) {
+      var s = L[i];
+      if (/\d{1,2}:\d{2}\s*(?:発)?\s*[→~〜\-.・>ー]{1,3}\s*\d{1,2}:\d{2}(?!\s*[発着])/.test(s)) continue; // 合計の行
+      if (/円|乗換|所要|ルート|優先|着順|料金|運賃|\d+年\d+月/.test(s) && !/\d{1,2}:\d{2}\s*[発着]/.test(s)) continue;
+      // 「13:57着 代々木 14:02発」（乗換駅）
+      if ((m = s.match(/^(\d{1,2}):(\d{2})\s*着?\s*(\D{1,20}?)\s*(\d{1,2}):(\d{2})\s*発?$/))) {
+        pts.push({ t: hm(m[1], m[2]), k: '着', st: clean(m[3]), line: line, walk: walkNext }); line = null; walkNext = false;
+        pts.push({ t: hm(m[4], m[5]), k: '発', st: clean(m[3]) }); continue;
+      }
+      // 「13:52発 新宿」「13:52 新宿」「新宿 13:52発」
+      m = s.match(/^(\d{1,2}):(\d{2})\s*(発|着)?\s*(.*)$/) || (function () { var x = s.match(/^(\D{1,20}?)\s*(\d{1,2}):(\d{2})\s*(発|着)?$/); return x ? [x[0], x[2], x[3], x[4], x[1]] : null; })();
+      if (m) {
+        var st = clean(m[4]);
+        if (!st || LINE_RE.test(st) && st.length > 6) { var nx = L[i + 1] || ''; if (nx && !/\d{1,2}:\d{2}/.test(nx) && !LINE_RE.test(nx)) { st = clean(nx); i++; } }
+        pts.push({ t: hm(m[1], m[2]), k: m[3] || '', st: st, line: line, walk: walkNext }); line = null; walkNext = false; continue;
+      }
+      if (/徒歩/.test(s)) { walkNext = true; continue; }
+      if (LINE_RE.test(s) && s.length <= 40) { line = line ? line : s.replace(/\s*\d+番線(発|着)?/, '').trim(); continue; }
+    }
+    // 発→着 の順に組にする
+    var lg = [];
+    for (i = 0; i + 1 < pts.length; i++) {
+      var a = pts[i], b = pts[i + 1];
+      if (a.k === '着' || b.k === '発') continue;
+      if (a.t === b.t && a.st === b.st) continue;
+      lg.push({ k: b.walk && !b.line ? 'walk' : 'ride', dep: a.t, arr: b.t, from: a.st || null, to: b.st || null, line: b.line || (b.walk ? '徒歩' : null) });
+      if (a.k === '' && b.k === '') i++; // 発着の区別がない並びは2つずつ
+    }
+    if (!lg.length) return;
+    out.legs = lg.slice(0, 20);
+    // 区間が読めたら、最初の発と最後の着を全体の発着にする（合計行の読み違いより確か）
+    out.dep = lg[0].dep; out.arr = lg[lg.length - 1].arr;
+    { var d = toMin.apply(null, out.arr.split(':')) - toMin.apply(null, out.dep.split(':')); if (d < 0) d += 1440; if (d > 0 && d <= 600) out.min = d; }
+    if (!out.from && lg[0].from) out.from = lg[0].from;
+    if (!out.to && lg[lg.length - 1].to) out.to = lg[lg.length - 1].to;
+    if (out.tr == null) out.tr = Math.max(0, lg.filter(function (x) { return x.k === 'ride'; }).length - 1);
   }
 
   /** 写真（File）を読み取って { min, tr, fare, walk, mode, from, to, dep, arr, text } を返す */
@@ -96,7 +141,8 @@
       return r[0].recognize(r[1]);
     }).then(function (res) { return parse(res && res.data ? res.data.text : ''); });
   };
-  A.parseRouteText = parse; // テスト・手入力の貼り付け用
+  A.parseRouteText = parse; // テスト・読み取り結果の手直し用
+  A.tripSummary = function (o) { return summary(o); };
 
   function summary(o) {
     var s = [];
@@ -126,12 +172,8 @@
         setVal(f.elements.a, o.from, true); setVal(f.elements.b, o.to, true);
         setVal(f.elements.mode, o.mode); setVal(f.elements.min, o.min); setVal(f.elements.tr, o.tr);
         setVal(f.elements.walk, o.walk); setVal(f.elements.fare, o.fare);
-      } else {
-        setVal(document.getElementById('ed-rmode'), o.mode); setVal(document.getElementById('ed-rmin'), o.min);
-        var r = document.getElementById('ed-route');
-        if (r) { r.dataset.ptr = o.tr == null ? '' : o.tr; r.dataset.pfare = o.fare == null ? '' : o.fare; r.dataset.pwalk = o.walk || ''; }
-      }
-      say('✓ 読み取りました：' + A.util.esc(summary(o)) + '<br>内容を確かめて、違うところは直してから保存してください。', 'ok');
+        say('✓ 読み取りました：' + A.util.esc(summary(o)) + '<br>内容を確かめて、違うところは直してから保存してください。', 'ok');
+      } else if (A.onTripRead) A.onTripRead(o); // 予定の編集画面：その予定の移動経路として反映（表示は edit.js）
     }, function (e) { inp.value = ''; say('▲ ' + A.util.esc(e.message || '読み取れませんでした'), 'bad'); });
   });
 })();

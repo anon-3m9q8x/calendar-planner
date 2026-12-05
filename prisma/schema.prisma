@@ -53,6 +53,7 @@ model Event {
   fromPlace String    @default("")
   url       String    @default("")
   mark      String    @default("")
+  trip      Json?
   cat       String
   status    String
   fixed     Boolean   @default(false)
@@ -77,6 +78,7 @@ model Series {
   fromPlace  String            @default("")
   url        String            @default("")
   mark       String            @default("")
+  trip       Json?
   cat        String
   status     String
   fixed      Boolean           @default(false)
