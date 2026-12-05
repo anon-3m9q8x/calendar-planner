@@ -61,7 +61,7 @@ function suggest(){
   [A.TODAY,addD(A.TODAY,1)].forEach(d=>{
     const bl=A.blocks(d), ev=A.evOn(d).filter(e=>A.live(e)&&!e.allDay&&e.s);
     bl.forEach(b=>{ if(b.k!=='free') return; let s=b.s; if(d===A.TODAY) s=Math.max(s,Math.ceil(A.NOW/5)*5); let left=b.e-s; if(left<30) return;
-      const prev=ev.filter(e=>m(e.e)<=b.s).pop(), next=ev.find(e=>m(e.s)>=b.e);
+      const prev=ev.filter(e=>A.endM(e)<=b.s).pop(), next=ev.find(e=>m(e.s)>=b.e);
       T.forEach(t=>{ if(used.has(t.id)||t.minutes>left) return; if(t.due&&t.due<d) return;
         let pre=0, post=0, why='';
         if(t.place){const pp=prev&&prev.p, np=next&&next.p;
@@ -172,7 +172,7 @@ A.ext.stats=view;
 
 function actSheet(d,id){
   const e=A.find(d,id); if(!e) return; const a=st.act[id]||{};
-  A.sheet(`<h2 class="em">実績：${esc(e.t||'')}</h2><p class="sub">${jd(d)} 予定 ${e.allDay?'終日':esc(e.s+'–'+e.e)}</p>
+  A.sheet(`<h2 class="em">実績：${esc(e.t||'')}</h2><p class="sub">${jd(d)} 予定 ${esc(A.tlab(e))}</p>
   <form class="fgrid" data-stats-form="act" data-d="${d}" data-id="${esc(id)}">
   <label><input type="checkbox" name="done" ${a.done||(!a.eventKey&&e.st==='done')?'checked':''}> 完了した</label>
   <label class="lbl">実際の開始<input name="s" type="time" value="${esc(a.s||'')}"></label><label class="lbl">実際の終了<input name="e" type="time" value="${esc(a.e||'')}"></label>

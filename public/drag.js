@@ -83,10 +83,11 @@
     var s = toM(ev.s), en = toM(ev.e);
     var r = t.getBoundingClientRect();
     if (!(en > s)) { en = Math.min(DAY, s + Math.max(MIN_LEN, snap(r.height * DAY / (col.getBoundingClientRect().height || 960)))); }
-    var mode = (r.bottom - e.clientY <= EDGE && r.height > EDGE * 2) ? 'resize' : 'move';
+    var open = !ev.e; // 終了時刻なしの予定は移動だけ（伸縮しない）
+    var mode = (!open && r.bottom - e.clientY <= EDGE && r.height > EDGE * 2) ? 'resize' : 'move';
     var pm = minAt(col, e.clientY);
     P = {
-      pid: e.pointerId, type: e.pointerType, el: t, d: d, id: id, ev: ev, s: s, e: en, mode: mode,
+      pid: e.pointerId, type: e.pointerType, el: t, d: d, id: id, ev: ev, s: s, e: en, mode: mode, open: open,
       x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY,
       off: mode === 'move' ? pm - s : pm - en,
       active: false, timer: 0, raf: 0, ghost: null, nd: d, ns: s, ne: en
@@ -179,7 +180,7 @@
   function hover(e) {
     if (e.pointerType !== 'mouse') return;
     var t = e.target && e.target.closest ? e.target.closest(SEL) : null, on = false;
-    if (t) { var r = t.getBoundingClientRect(); on = r.bottom - e.clientY <= EDGE && r.height > EDGE * 2; }
+    if (t) { var r = t.getBoundingClientRect(); on = !t.hasAttribute('data-open') && r.bottom - e.clientY <= EDGE && r.height > EDGE * 2; }
     if (hoverEl && (hoverEl !== t || !on)) { if (hoverEl.getAttribute('data-dg') === 'rs') hoverEl.removeAttribute('data-dg'); hoverEl = null; }
     if (t && on && t.getAttribute('data-dg') !== 'rs') { t.setAttribute('data-dg', 'rs'); hoverEl = t; }
   }
@@ -217,15 +218,15 @@
 
   function confirmChange(p) {
     var app = A(); if (!app) return;
-    var patch = { d: p.nd, s: toF(p.ns), e: toF(p.ne) };
+    var patch = p.open ? { d: p.nd, s: toF(p.ns) } : { d: p.nd, s: toF(p.ns), e: toF(p.ne) };
     var warn = [];
     try { var pv = app.preview(p.d, p.id, patch); warn = (pv && pv.after) || []; } catch (_) {}
     pending = { d: p.d, id: p.id, patch: patch, title: p.ev.t || '' };
     var h = '<div class="dg-conf" data-dg="conf">' +
       '<h2>変更の確認</h2>' +
       '<p class="dg-t">' + esc(p.ev.t || '（無題）') + '</p>' +
-      '<div class="dg-row"><span class="lbl">変更前</span><span class="sub">' + esc(jd(p.d)) + ' ' + toF(p.s) + '–' + toF(p.e) + '</span></div>' +
-      '<div class="dg-row"><span class="lbl">変更後</span><span class="dg-new">' + esc(jd(p.nd)) + ' ' + patch.s + '–' + patch.e + '</span></div>' +
+      '<div class="dg-row"><span class="lbl">変更前</span><span class="sub">' + esc(jd(p.d)) + ' ' + toF(p.s) + (p.open ? '〜' : '–' + toF(p.e)) + '</span></div>' +
+      '<div class="dg-row"><span class="lbl">変更後</span><span class="dg-new">' + esc(jd(p.nd)) + ' ' + patch.s + (p.open ? '〜' : '–' + patch.e) + '</span></div>' +
       (p.ev.fixed ? '<p class="dg-fx">固定の予定です。動かしてよいか確認してください。</p>' : '') +
       '<ul>' + (warn.length ? warn.map(function (w) { return '<li class="bad">' + esc(w) + '</li>'; }).join('') : '<li class="sub">移動の警告なし</li>') + '</ul>' +
       '<div class="btns"><button type="button" class="pill fill" data-dg="save">保存</button>' +

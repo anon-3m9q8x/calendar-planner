@@ -1,5 +1,5 @@
 /* アプリ殻だけを cache-first で保持する。/api/ は一切キャッシュしない。 */
-const VERSION = 'cal-shell-v10';
+const VERSION = 'cal-shell-v11';
 const SHELL = ['/', '/index.html', '/api.js', '/edit.js', '/drag.js', '/help.js', '/offline.js', '/push.js', '/integrations.js', '/stats.js', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png', '/icon-96.png', '/widget.js', '/photo-route.js', '/theme.css'];
 // Web Push の受信・通知クリックは sw-push.js（通知担当）に置く
 try { importScripts('/sw-push.js'); } catch (e) {}

@@ -516,7 +516,7 @@ export async function register(ctx) {
   const VTZ = ['BEGIN:VTIMEZONE', 'TZID:Asia/Tokyo', 'BEGIN:STANDARD', 'DTSTART:19700101T000000', 'TZOFFSETFROM:+0900', 'TZOFFSETTO:+0900', 'TZNAME:JST', 'END:STANDARD', 'END:VTIMEZONE'];
   const timeLines = (d, allDay, s, e) => (allDay
     ? [`DTSTART;VALUE=DATE:${d.replace(/-/g, '')}`, `DTEND;VALUE=DATE:${addDays(d, 1).replace(/-/g, '')}`]
-    : [`DTSTART;TZID=Asia/Tokyo:${dt(d, s)}`, `DTEND;TZID=Asia/Tokyo:${dt(d, e)}`]);
+    : [`DTSTART;TZID=Asia/Tokyo:${dt(d, s)}`, ...(e ? [`DTEND;TZID=Asia/Tokyo:${dt(d, e)}`] : [])]);
   const ST_MAP = { cancelled: 'CANCELLED', tentative: 'TENTATIVE' };
 
   priv.get('/export.ics', wrap(async (req, res) => {
@@ -613,10 +613,12 @@ export async function register(ctx) {
       if (!st) { skipped.push({ uid: uidv, title, reason: 'DTSTART を解釈できません' }); continue; }
       const pl = { t: title, d: st.date, allDay: st.allDay, s: null, e: null, cat: 'life', timezone: TZ };
       if (!st.allDay) {
-        if (!en || en.allDay) en = { date: st.date, hm: st.hm };
-        if (en.date !== st.date) { notes.push('日をまたぐため終了を 23:59 にしました'); en = { date: st.date, hm: '23:59' }; }
-        if (en.hm <= st.hm) { skipped.push({ uid: uidv, title, reason: '終了が開始以前です' }); continue; }
-        pl.s = st.hm; pl.e = en.hm;
+        pl.s = st.hm;
+        if (en && !en.allDay && !(en.date === st.date && en.hm === st.hm)) { // 終了なし（DTEND が無い・開始と同じ）は「開始〜」の予定として取り込む
+          if (en.date !== st.date) { notes.push('日をまたぐため終了を 23:59 にしました'); en = { date: st.date, hm: '23:59' }; }
+          if (en.hm <= st.hm) { skipped.push({ uid: uidv, title, reason: '終了が開始以前です' }); continue; }
+          pl.e = en.hm;
+        }
       } else if (en && en.allDay && en.date > addDays(st.date, 1)) notes.push('複数日の終日予定は初日のみ取り込みます');
       const loc = P('LOCATION'); if (loc) pl.p = icsUnesc(loc.value).slice(0, 200);
       const url = P('URL')?.value; if (url && /^https?:\/\//i.test(url) && url.length <= 2000) pl.url = url;

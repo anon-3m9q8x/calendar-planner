@@ -60,16 +60,17 @@
   function validTime(t) { return /^([01]\d|2[0-3]):[0-5]\d$/.test(t || ''); }
   function defaults(d) {
     var s = Math.min((Math.floor((App.NOW == null ? new Date().getHours() * 60 : App.NOW) / 60) + 1) * 60, 23 * 60), e = Math.min(s + 60, 23 * 60 + 59);
-    return { d: d, t: '', s: U().f(s), e: U().f(e), p: '', fp: '', url: '', mark: '', cat: 'life', st: 'tentative', fixed: false, allDay: false, notes: '', days: [], until: '' };
+    return { d: d, t: '', s: U().f(s), e: U().f(e), p: '', fp: '', url: '', mark: '', cat: 'life', st: 'tentative', fixed: false, allDay: false, open: false, notes: '', days: [], until: '' };
   }
   function fromEvent(ev, d) {
     var v = defaults(d);
     v.t = ev.t || ''; v.p = ev.p || ''; v.fp = ev.fp || ''; v.url = ev.url || ''; v.mark = ev.mark || ''; v.cat = ev.cat || 'life'; v.st = ev.st || 'tentative';
     v.fixed = !!ev.fixed; v.allDay = !!ev.allDay; v.notes = ev.notes || '';
     if (!v.allDay && ev.s && ev.e) { v.s = ev.s; v.e = ev.e; }
+    else if (!v.allDay && ev.s) { v.s = ev.s; v.e = ''; v.open = true; } // 終了時刻なし（「10:00〜」）
     return v;
   }
-  function when(v) { return U().jd(v.d) + ' ' + (v.allDay ? '終日' : v.s + '–' + v.e) + (v.fp ? '・' + v.fp + ' →' : '') + (v.p ? (v.fp ? ' ' : '・') + v.p : ''); }
+  function when(v) { return U().jd(v.d) + ' ' + (v.allDay ? '終日' : v.open ? v.s + '〜' : v.s + '–' + v.e) + (v.fp ? '・' + v.fp + ' →' : '') + (v.p ? (v.fp ? ' ' : '・') + v.p : ''); }
   function moveKey(v) { return [v.d, v.allDay ? 'A' : v.s + '-' + v.e, v.p, v.fp].join('|'); }
 
   /* ---------- render ---------- */
@@ -88,8 +89,9 @@
         '<label class="ed-chk"><input type="checkbox" id="ed-allday" data-ed="allday"' + (v.allDay ? ' checked' : '') + '>終日（時刻を決めない）</label>' +
         '<div class="ed-f" id="ed-timerow"' + (v.allDay ? ' hidden' : '') + '><div class="ed-2">' +
           '<div class="ed-f"><label for="ed-start">開始</label><input type="time" id="ed-start" value="' + esc(v.s) + '" aria-describedby="ed-err-time"></div>' +
-          '<div class="ed-f"><label for="ed-end">終了</label><input type="time" id="ed-end" value="' + esc(v.e) + '" aria-describedby="ed-err-time"></div>' +
-          '</div><div class="bad ed-err" id="ed-err-time" role="alert"></div></div>' +
+          '<div class="ed-f"><label for="ed-end">終了</label><input type="time" id="ed-end" value="' + esc(v.open ? '' : v.e) + '" aria-describedby="ed-err-time"' + (v.open ? ' disabled' : '') + '></div>' +
+          '</div><label class="ed-chk"><input type="checkbox" id="ed-open" data-ed="open"' + (v.open ? ' checked' : '') + '>終了時刻を決めない（「' + esc(v.s || '10:00') + '〜」のように開始だけ登録）</label>' +
+          '<div class="bad ed-err" id="ed-err-time" role="alert"></div></div>' +
         '<div class="ed-2">' +
           '<div class="ed-f"><label for="ed-from">出発場所</label>' +
             '<input type="text" id="ed-from" list="ed-places" value="' + esc(v.fp) + '" autocomplete="off" placeholder="空欄＝直前の予定の場所"></div>' +
@@ -156,8 +158,9 @@
       t: $('ed-title').value.trim(), d: $('ed-date').value, allDay: $('ed-allday').checked,
       s: $('ed-start').value, e: $('ed-end').value, p: $('ed-place').value.trim(), fp: $('ed-from').value.trim(), url: normUrl($('ed-url').value), mark: (document.querySelector('input[name="ed-mark"]:checked') || {}).value || '', trip: ED ? ED.trip || null : null,
       cat: $('ed-cat').value, st: $('ed-st').value, fixed: $('ed-fixed').value === '1',
-      notes: $('ed-notes').value, days: [], until: ''
+      open: !!($('ed-open') && $('ed-open').checked), notes: $('ed-notes').value, days: [], until: ''
     };
+    if (v.open) v.e = '';
     if (ED.isNew) {
       for (var i = 0; i < 7; i++) if ($('ed-wd-' + i).checked) v.days.push(i);
       v.until = $('ed-until').value;
@@ -182,7 +185,8 @@
     mark('date', validDate(v.d) ? '' : '日付が入っていません。予定の日を選んでください。', ['ed-date']);
     e = '';
     if (!v.allDay) {
-      if (!validTime(v.s) || !validTime(v.e)) e = '開始と終了の時刻を両方入れてください。時刻を決めないなら「終日」にチェックを入れてください。';
+      if (v.open) { if (!validTime(v.s)) e = '開始時刻を入れてください。'; }
+      else if (!validTime(v.s) || !validTime(v.e)) e = '開始と終了の時刻を両方入れてください。終了を決めないなら「終了時刻を決めない」に、時刻を決めないなら「終日」にチェックを入れてください。';
       else if (U().m(v.s) >= U().m(v.e)) e = '終了（' + v.e + '）が開始（' + v.s + '）より前か同じです。終了を開始より後の時刻にしてください。';
     }
     mark('time', e, ['ed-start', 'ed-end']);
@@ -201,7 +205,7 @@
     var o = ED.base, p = {};
     ['t', 'd', 'p', 'fp', 'url', 'mark', 'cat', 'st', 'fixed', 'allDay', 'notes'].forEach(function (k) { if (v[k] !== o[k]) p[k] = v[k]; });
     if (JSON.stringify(v.trip || null) !== JSON.stringify(ED.orig && ED.orig.trip || null)) p.trip = v.trip || null;
-    if (!v.allDay && (o.allDay || v.s !== o.s || v.e !== o.e)) { p.s = v.s; p.e = v.e; }
+    if (!v.allDay && (o.allDay || v.s !== o.s || v.e !== o.e || v.open !== o.open)) { p.s = v.s; p.e = v.open ? null : v.e; }
     return p;
   }
 
@@ -210,7 +214,7 @@
   function originOf(v) {
     if (v.fp) return { p: v.fp, auto: false };
     if (v.allDay) return null;
-    var prev = App.evOn(v.d).filter(function (e) { return !e.allDay && e.p && e.id !== ED.id && e.st !== 'cancelled' && e.st !== 'postponed' && U().m(e.e) <= U().m(v.s); }).pop();
+    var prev = App.evOn(v.d).filter(function (e) { return !e.allDay && e.p && e.id !== ED.id && e.st !== 'cancelled' && e.st !== 'postponed' && App.endM(e) <= U().m(v.s); }).pop();
     return prev ? { p: prev.p, auto: true, t: prev.t } : null;
   }
   /* ---------- 移動経路（写真から読み取ったもの）---------- */
@@ -264,16 +268,7 @@
     ED.trip = tripClean(App.parseRouteText(ta.value)) || { text: ta.value.slice(0, 4000) };
     var vw = $('ed-trip-view'); if (vw && App.tripHtml) vw.innerHTML = App.tripHtml(ED.trip);
   }
-  // 保存のとき、この区間の移動枠がまだ無ければ読み取った所要時間などで登録しておく（次から自動で計算に使う）
-  function saveRoute(v) {
-    var t = ED.trip, o = originOf(v), a = o ? o.p : t && t.from, b = v.p || (t && t.to);
-    if (t && t.min && a && b && a !== b && !App.routesOf(a, b).length) {
-      var rb = { a: a, b: b, mode: t.mode || '電車', min: Math.min(600, t.min) };
-      if (t.tr != null) rb.tr = t.tr; if (t.fare != null) rb.fare = t.fare; if (t.walk) rb.walk = Math.min(20000, t.walk);
-      App.addRoute(rb);
-    }
-    return true;
-  }
+  function saveRoute() { return true; }
 
   /* ---------- actions ---------- */
   function save() {
@@ -282,7 +277,7 @@
     if (!saveRoute(v)) return;
     if (ED.isNew) {
       var ev = { d: v.d, t: v.t, p: v.p, fp: v.fp, url: v.url, mark: v.mark, trip: v.trip || null, cat: v.cat, st: v.st, fixed: v.fixed, allDay: v.allDay, notes: v.notes };
-      if (!v.allDay) { ev.s = v.s; ev.e = v.e; }
+      if (!v.allDay) { ev.s = v.s; ev.e = v.open ? null : v.e; }
       if (v.days.length) App.addEvent(ev, { days: v.days.slice(), until: v.until || null });
       else App.addEvent(ev);
       done(v.days.length ? '繰り返しの予定を作成しました' : '予定を作成しました');
@@ -366,6 +361,11 @@
   });
   document.addEventListener('change', function (ev) {
     var t = ev.target; if (!ED || !t || !t.id || t.id.indexOf('ed-') !== 0) return;
+    if (t.dataset.ed === 'open') {
+      var en = $('ed-end'); en.disabled = t.checked;
+      if (t.checked) { en.dataset.prev = en.value; en.value = ''; setErr('time', '', ['ed-start', 'ed-end']); }
+      else { var st = $('ed-start').value; en.value = en.dataset.prev || (validTime(st) ? U().f(Math.min(U().m(st) + 60, 23 * 60 + 59)) : ''); }
+    }
     if (t.dataset.ed === 'allday') {
       $('ed-timerow').hidden = t.checked;
       if (t.checked) setErr('time', '', ['ed-start', 'ed-end']);

@@ -15,7 +15,7 @@ export const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, nex
 
 // ---- Asia/Tokyo (+09:00, DST なし) ⇔ UTC ----
 export const TZ = 'Asia/Tokyo';
-export const toUtc = (d, hm) => new Date(`${d}T${hm}:00+09:00`);
+export const toUtc = (d, hm) => (hm ? new Date(`${d}T${hm}:00+09:00`) : null); // hm が空なら null（終了時刻なしの予定）
 export const dateOnly = (d) => new Date(`${d}T00:00:00Z`); // @db.Date 用
 export const fmtDate = (dt) => (dt && !Number.isNaN(dt.getTime()) ? dt.toISOString().slice(0, 10) : null);
 export const fmtHm = (dt) => {
@@ -110,7 +110,7 @@ export class V {
       if (m.s != null || m.e != null) this.err('s', '終日の予定では開始・終了時刻を指定できません');
     } else {
       if (m.s == null) this.err('s', '開始時刻を指定してください');
-      if (m.e == null) this.err('e', '終了時刻を指定してください');
+      // 終了時刻は省略できる（「10:00〜」のように、開始だけ決まっている予定）
       if (m.s != null && m.e != null && m.s >= m.e) this.err('e', '終了時刻は開始時刻より後にしてください');
     }
   }
