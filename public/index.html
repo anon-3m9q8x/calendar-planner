@@ -265,7 +265,11 @@ function setData(b){
 }
 function wipeData(){STORE=[];SERIES=[];PLC=[];RLIST=[];ROUTES={};PLACES=[];DTODO=[];CURSOR=null;LOADED=false;sel={d:TODAY,id:null};Q=Promise.resolve();PENDING=0;IDMAP={}}
 
-const FIELDS=['t','s','e','p','fp','cat','st','fixed','allDay','notes'];
+const FIELDS=['t','s','e','p','fp','url','cat','st','fixed','allDay','notes'];
+/* 予定の URL：http(s) だけを開く。一覧の行では ↗ を押すとすぐサイトへ飛ぶ */
+const okUrl=u=>typeof u==='string'&&/^https?:\/\/\S+$/i.test(u)?u:'';
+const urlHost=u=>{try{return new URL(u).host.replace(/^www\./,'')}catch(e){return u}};
+const urlBtn=e=>okUrl(e.url)?`<span class="ulink" role="link" tabindex="0" data-act="openurl" data-url="${esc(e.url)}" title="${esc(urlHost(e.url))} を開く" aria-label="${esc(e.t)} のサイトを開く（${esc(urlHost(e.url))}）">↗</span>`:'';
 const pick=o=>{const r={};FIELDS.forEach(k=>{if(o[k]!==undefined)r[k]=o[k]});return r};
 function evOn(d){
   const w=pd(d).getDay(), a=STORE.filter(e=>e.d===d);
@@ -425,7 +429,7 @@ function delTodo(id){
 /* ---------- screens ---------- */
 const NAV=[['today','今日'],['calendar','カレンダー'],['plan','1日プラン'],['connect','連携・候補'],['stats','分析'],['prefs','設定'],['help','使い方']];
 const head=(a,b)=>`<div class="sec-h"><span class="em">${a}</span><span class="sub">${b||''}</span></div>`;
-const evRow=(e,d,extra)=>`<button class="row ${sel.id===e.id&&sel.d===d?'sel':''}" data-act="sel" data-d="${d}" data-id="${e.id}"><span>${e.allDay?'終日':e.s+'–'+e.e}</span><span><i class="dot ${e.cat}"></i>${esc(e.t)}${extra||''}</span><span class="sub pl">${esc(e.p||'')}</span><span class="r sub">${ST[e.st]}</span></button>`;
+const evRow=(e,d,extra)=>`<button class="row ${sel.id===e.id&&sel.d===d?'sel':''}" data-act="sel" data-d="${d}" data-id="${e.id}"><span>${e.allDay?'終日':e.s+'–'+e.e}</span><span><i class="dot ${e.cat}"></i>${esc(e.t)}${urlBtn(e)}${extra||''}</span><span class="sub pl">${esc(e.p||'')}</span><span class="r sub">${ST[e.st]}</span></button>`;
 
 /* ---------- 日本の祝日（内閣府の規則を計算で求める。2000〜2099年） ---------- */
 const HOLC={};
@@ -525,7 +529,7 @@ function grid(days){
 function vPlan(){
   const bl=blocks(TODAY), w=warnings(TODAY);
   return `<p class="stmt">${jd(TODAY)}の1日プラン。<span class="sub">予定の間を移動・準備・余裕でつないだ並びです。提案は承認するまで予定を動かしません。</span></p>
-  <section>${head('時系列','24時間')}<div class="rows">${bl.map(b=>`<${b.ev||b.to?'button data-act="sel" data-d="'+TODAY+'" data-id="'+(b.ev?b.ev.id:b.to)+'"':'div'} class="row ${b.k==='move'?'mv':b.k==='na'?'warn':b.k==='event'?'':'dim'} ${b.s<=NOW&&NOW<b.e?'sel':''}" style="grid-template-columns:104px 92px minmax(0,1fr) 80px"><span>${f(b.s)}–${f(b.e)}</span><span>${KIND[b.k]}</span><span>${b.ev?`<i class="dot ${b.ev.cat}"></i>`:''}${esc(b.t)}${b.s<=NOW&&NOW<b.e?'　<span class="acc">いまここ</span>':''}</span><span class="r">${b.k==='na'?'未判定':dur(b.e-b.s)}</span></${b.ev||b.to?'button':'div'}>`).join('')}</div></section>
+  <section>${head('時系列','24時間')}<div class="rows">${bl.map(b=>`<${b.ev||b.to?'button data-act="sel" data-d="'+TODAY+'" data-id="'+(b.ev?b.ev.id:b.to)+'"':'div'} class="row ${b.k==='move'?'mv':b.k==='na'?'warn':b.k==='event'?'':'dim'} ${b.s<=NOW&&NOW<b.e?'sel':''}" style="grid-template-columns:104px 92px minmax(0,1fr) 80px"><span>${f(b.s)}–${f(b.e)}</span><span>${KIND[b.k]}</span><span>${b.ev?`<i class="dot ${b.ev.cat}"></i>`:''}${esc(b.t)}${b.ev?urlBtn(b.ev):''}${b.s<=NOW&&NOW<b.e?'　<span class="acc">いまここ</span>':''}</span><span class="r">${b.k==='na'?'未判定':dur(b.e-b.s)}</span></${b.ev||b.to?'button':'div'}>`).join('')}</div></section>
   <section>${head('警告',w.length+'件')}<div class="rows">${w.map(x=>`<div class="row ${x.lv==='bad'?'bad':'warn'}" style="grid-template-columns:104px minmax(0,1fr)"><span>${x.lb}</span><span>${esc(x.msg)}</span></div>`).join('')||'<div class="row dim" style="grid-template-columns:1fr"><span>✓ なし</span></div>'}</div></section>`;
 }
 function vConnect(){
@@ -574,9 +578,10 @@ function vSide(){
     <div class="btns"><a class="pill sm" href="https://transit.yahoo.co.jp/" target="_blank" rel="noopener">Yahoo!乗換案内で確認 ↗</a><button class="pill sm" data-act="copy" data-t="${esc(r.A.p)} → ${esc(r.B.p)} ${f(r.deadline)}着">駅名と時刻をコピー</button></div></section>`;
   }
   return `<div class="btns" style="justify-content:space-between;align-items:flex-start"><h2><i class="dot ${e.cat}"></i>${esc(e.t)}</h2>${x}</div>
+  ${okUrl(e.url)?`<a class="pill fill urlgo" href="${esc(e.url)}" target="_blank" rel="noopener noreferrer">サイトを開く ↗<span class="sub">${esc(urlHost(e.url))}</span></a>`:''}
   <section><dl class="kv"><dt>日時</dt><dd>${jd(sel.d)} ${e.allDay?'終日':e.s+'–'+e.e}</dd>${e.fp?`<dt>出発場所</dt><dd>${esc(e.fp)}</dd>`:''}<dt>${e.fp?'到着場所':'場所'}</dt><dd>${esc(e.p||'—')}</dd><dt>カテゴリ</dt><dd>${CAT[e.cat]}</dd>
   <dt>状態</dt><dd>${ed?`<select id="stSel" data-ch="st" aria-label="状態">${Object.keys(ST).map(k=>`<option value="${k}" ${e.st===k?'selected':''}>${ST[k]}</option>`).join('')}</select>`:ST[e.st]}</dd>
-  <dt>動かせるか</dt><dd>${e.fixed?'固定':'可動'}</dd>${rule?`<dt>繰り返し</dt><dd>毎週 ${rule.days.map(x=>WD[x]).join('・')}${rule.until?'（'+jd(rule.until)+'まで）':''}</dd>`:''}${e.notes?`<dt>メモ</dt><dd>${esc(e.notes)}</dd>`:''}</dl><div class="btns" style="margin-top:14px"><button class="pill sm" data-act="edit">編集</button></div></section>${tv}`;
+  <dt>動かせるか</dt><dd>${e.fixed?'固定':'可動'}</dd>${rule?`<dt>繰り返し</dt><dd>毎週 ${rule.days.map(x=>WD[x]).join('・')}${rule.until?'（'+jd(rule.until)+'まで）':''}</dd>`:''}${okUrl(e.url)?`<dt>URL</dt><dd><a href="${esc(e.url)}" target="_blank" rel="noopener noreferrer" style="overflow-wrap:anywhere">${esc(e.url)}</a></dd>`:''}${e.notes?`<dt>メモ</dt><dd>${esc(e.notes)}</dd>`:''}</dl><div class="btns" style="margin-top:14px"><button class="pill sm" data-act="edit">編集</button></div></section>${tv}`;
 }
 function legsHtml(p){
   const L=p.legs, out=[], na='<span class="sub">未取得</span>';
@@ -661,6 +666,7 @@ function parse(){
 document.addEventListener('click',ev=>{
   const b=ev.target.closest('[data-act]'); if(!b) return; const a=b.dataset.act, d=b.dataset;
   if(a==='nav'){route=d.r; if(route==='calendar'){S.view='month';S.cur=TODAY;MS=null} /* メニューから開くカレンダーは常に今月の月表示 */closeAll();try{location.hash=route}catch(e){} render(true);$('main').scrollTop=0}
+  else if(a==='openurl'){ev.preventDefault();ev.stopPropagation();const u=okUrl(d.url);if(u)window.open(u,'_blank','noopener')}
   else if(a==='sel'){sel={d:d.d,id:d.id};render();openSide()}
   else if(a==='cand'){SELC[d.d+'|'+d.to]=+d.i;render()}
   else if(a==='shift'){SHIFT[d.k]=+d.n;render()}
@@ -700,7 +706,7 @@ document.addEventListener('change',ev=>{
   else if(c==='sort'){S.sort=ev.target.value;render();saveSettings()}
   else if(c==='set'){S[ev.target.dataset.k]=Math.max(0,Math.min(60,+ev.target.value||0));const id=ev.target.id;render();const el=$(id);if(el)el.focus();saveSettings()}
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll(); else if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('ulink')){e.preventDefault();e.target.click()}});
 /* 日・週表示の空いている時間帯を押すと、その日のその時刻（30分単位）から予定を作成 */
 document.addEventListener('click',ev=>{
   if(ev.defaultPrevented) return;

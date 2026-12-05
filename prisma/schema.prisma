@@ -51,6 +51,7 @@ model Event {
   title     String
   place     String    @default("")
   fromPlace String    @default("")
+  url       String    @default("")
   cat       String
   status    String
   fixed     Boolean   @default(false)
@@ -73,6 +74,7 @@ model Series {
   tz         String            @default("Asia/Tokyo")
   place      String            @default("")
   fromPlace  String            @default("")
+  url        String            @default("")
   cat        String
   status     String
   fixed      Boolean           @default(false)

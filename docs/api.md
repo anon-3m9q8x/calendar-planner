@@ -13,10 +13,10 @@
 
 ## 型
 ```
-Event  { id, d:"YYYY-MM-DD", allDay:bool, s:"HH:MM"|null, e:"HH:MM"|null, t, p(到着場所), fp(出発場所。空なら直前の予定の場所から), cat, st, fixed:bool, notes, version:int, updatedAt }
-Series { id, t, s, e, allDay, p, fp, cat, st, fixed, notes, days:[0..6 (0=日)], from:"YYYY-MM-DD", until:"YYYY-MM-DD"|null,
+Event  { id, d:"YYYY-MM-DD", allDay:bool, s:"HH:MM"|null, e:"HH:MM"|null, t, p(到着場所), fp(出発場所。空なら直前の予定の場所から), url(http/https のみ・2000字以内・空可), cat, st, fixed:bool, notes, version:int, updatedAt }
+Series { id, t, s, e, allDay, p, fp, url, cat, st, fixed, notes, days:[0..6 (0=日)], from:"YYYY-MM-DD", until:"YYYY-MM-DD"|null,
          rrule:"FREQ=WEEKLY;BYDAY=MO,WE[;UNTIL=YYYYMMDD]"（サーバー生成・読取専用）,
-         ex: { "YYYY-MM-DD": {cancelled:true} | {t?,s?,e?,p?,fp?,cat?,st?,fixed?,notes?,allDay?} }, version, updatedAt }
+         ex: { "YYYY-MM-DD": {cancelled:true} | {t?,s?,e?,p?,fp?,url?,cat?,st?,fixed?,notes?,allDay?} }, version, updatedAt }
 Place  { id, name, kind:"home"|"work"|"station"|"facility"|"other", address, isHome:bool }
 Route  { id, a:"場所名", b:"場所名", mode:"電車"|"バス"|"徒歩"|"自転車"|"車"|"タクシー", min:int, tr:int, walk:int(m), fare:int|null, freq:int|null(分間隔), note }   ※ a↔b 双方向に使う。本人が手入力した移動枠。
 DayTodo { id, d:"YYYY-MM-DD", title, done:bool, sort:int }   ※ 日付ごとの TODO

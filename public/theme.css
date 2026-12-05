@@ -200,3 +200,10 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 @media (max-width:720px){.cal-bar>.btns .em{flex-basis:100%;font-size:15px}}
 /* 日・週の時間帯は押すと予定を作成できる */
 .tg .col{cursor:copy}
+
+/* 予定の URL：行の中の ↗ はその場でサイトを開く。詳細では大きなボタン */
+.ulink{display:inline-grid;place-items:center;min-width:28px;height:24px;margin:-2px 0 -2px 6px;padding:0 6px;border:1px solid var(--line, currentColor);border-radius:999px;font-size:13px;line-height:1;color:var(--acc, #C8401F);background:var(--bg);vertical-align:middle;cursor:pointer}
+.ulink:hover,.ulink:focus-visible{background:var(--acc, #C8401F);color:var(--bg);border-color:transparent}
+@media (pointer:coarse){.ulink{min-width:36px;height:30px}}
+.urlgo{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;margin:4px 0 14px;text-decoration:none}
+.urlgo .sub{color:inherit;opacity:.75;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}

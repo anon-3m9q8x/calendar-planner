@@ -49,6 +49,15 @@ export class V {
     if (required && !v.trim()) return this.err(f, '必須項目です');
     if (max && v.length > max) this.err(f, `${max}文字以内で入力してください`);
   }
+  url(obj, f) {
+    if (!(f in obj)) return;
+    const v = obj[f];
+    if (typeof v !== 'string') return this.err(f, '文字列で指定してください');
+    if (!v) return;
+    if (v.length > 2000) return this.err(f, '2000文字以内で入力してください');
+    let u; try { u = new URL(v); } catch { return this.err(f, 'URL の形式が正しくありません（https:// から入力してください）'); }
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') this.err(f, 'http:// か https:// で始まる URL にしてください');
+  }
   bool(obj, f, { required } = {}) {
     if (!(f in obj)) { if (required) this.err(f, '必須項目です'); return; }
     if (typeof obj[f] !== 'boolean') this.err(f, 'true か false で指定してください');

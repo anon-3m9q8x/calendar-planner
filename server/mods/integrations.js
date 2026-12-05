@@ -527,7 +527,7 @@ export async function register(ctx) {
     ]);
     const now = stamp(new Date());
     const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//calendar-planner//JA', 'CALSCALE:GREGORIAN', ...VTZ];
-    const common = (r) => [`SUMMARY:${icsEsc(r.t)}`, ...(r.p ? [`LOCATION:${icsEsc(r.p)}`] : []), ...(r.notes ? [`DESCRIPTION:${icsEsc(r.notes)}`] : []),
+    const common = (r) => [`SUMMARY:${icsEsc(r.t)}`, ...(r.p ? [`LOCATION:${icsEsc(r.p)}`] : []), ...(r.notes ? [`DESCRIPTION:${icsEsc(r.notes)}`] : []), ...(r.url ? [`URL:${r.url}`] : []),
       `CATEGORIES:${icsEsc(r.cat)}`, `STATUS:${ST_MAP[r.st] || 'CONFIRMED'}`];
     for (const r of evs) {
       const o = eventOut(r);
@@ -619,6 +619,7 @@ export async function register(ctx) {
         pl.s = st.hm; pl.e = en.hm;
       } else if (en && en.allDay && en.date > addDays(st.date, 1)) notes.push('複数日の終日予定は初日のみ取り込みます');
       const loc = P('LOCATION'); if (loc) pl.p = icsUnesc(loc.value).slice(0, 200);
+      const url = P('URL')?.value; if (url && /^https?:\/\//i.test(url) && url.length <= 2000) pl.url = url;
       const desc = P('DESCRIPTION'); if (desc) pl.notes = icsUnesc(desc.value).slice(0, 4000);
       const cat = P('CATEGORIES')?.value?.toLowerCase(); if (CATS.includes(cat)) pl.cat = cat;
       const rr = P('RRULE')?.value;

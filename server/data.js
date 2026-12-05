@@ -11,7 +11,7 @@ const router = express.Router();
 const eventOut = (r) => ({
   id: r.id, d: fmtDate(r.date), allDay: r.allDay,
   s: r.allDay ? null : fmtHm(r.startAt), e: r.allDay ? null : fmtHm(r.endAt),
-  t: r.title, p: r.place, fp: r.fromPlace, cat: r.cat, st: r.status, fixed: r.fixed, notes: r.notes,
+  t: r.title, p: r.place, fp: r.fromPlace, url: r.url, cat: r.cat, st: r.status, fixed: r.fixed, notes: r.notes,
   version: r.version, updatedAt: r.updatedAt.toISOString(),
 });
 const BYDAY = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
@@ -23,7 +23,7 @@ const seriesOut = (r) => {
   for (const x of r.exceptions || []) ex[fmtDate(x.date)] = x.cancelled ? { cancelled: true } : x.override;
   return {
     id: r.id, t: r.title, s: r.allDay ? null : r.startTime, e: r.allDay ? null : r.endTime, allDay: r.allDay,
-    p: r.place, fp: r.fromPlace, cat: r.cat, st: r.status, fixed: r.fixed, notes: r.notes, days: r.days,
+    p: r.place, fp: r.fromPlace, url: r.url, cat: r.cat, st: r.status, fixed: r.fixed, notes: r.notes, days: r.days,
     from: fmtDate(r.fromDate), until: fmtDate(r.untilDate), rrule: r.rrule, ex,
     version: r.version, updatedAt: r.updatedAt.toISOString(),
   };
@@ -94,7 +94,7 @@ function validateEvent(b, cur) {
   v.bool(b, 'allDay');
   v.hm(b, 's'); v.hm(b, 'e');
   v.str(b, 't', { max: 200, required: req });
-  v.str(b, 'p', { max: 200 }); v.str(b, 'fp', { max: 200 });
+  v.str(b, 'p', { max: 200 }); v.str(b, 'fp', { max: 200 }); v.url(b, 'url');
   v.oneOf(b, 'cat', CATS, { required: req });
   v.oneOf(b, 'st', STS);
   v.bool(b, 'fixed');
@@ -109,7 +109,7 @@ function validateEvent(b, cur) {
 const eventData = (m) => ({
   date: dateOnly(m.d), allDay: !!m.allDay, tz: TZ,
   startAt: m.allDay ? null : toUtc(m.d, m.s), endAt: m.allDay ? null : toUtc(m.d, m.e),
-  title: m.t, place: m.p ?? '', fromPlace: m.fp ?? '', cat: m.cat, status: m.st ?? 'confirmed', fixed: !!m.fixed, notes: m.notes ?? '',
+  title: m.t, place: m.p ?? '', fromPlace: m.fp ?? '', url: m.url ?? '', cat: m.cat, status: m.st ?? 'confirmed', fixed: !!m.fixed, notes: m.notes ?? '',
 });
 
 router.post('/events', wrap(async (req, res) => {
@@ -152,13 +152,13 @@ async function softDelete(model, req, res) {
 router.delete('/events/:id', wrap((req, res) => softDelete('event', req, res)));
 
 // ---------- series ----------
-const OVERRIDE_KEYS = ['t', 's', 'e', 'p', 'fp', 'cat', 'st', 'fixed', 'notes', 'allDay'];
+const OVERRIDE_KEYS = ['t', 's', 'e', 'p', 'fp', 'url', 'cat', 'st', 'fixed', 'notes', 'allDay'];
 function validateSeries(b, cur) {
   const v = new V();
   const req = !cur;
   v.str(b, 't', { max: 200, required: req });
   v.bool(b, 'allDay'); v.hm(b, 's'); v.hm(b, 'e');
-  v.str(b, 'p', { max: 200 }); v.str(b, 'fp', { max: 200 });
+  v.str(b, 'p', { max: 200 }); v.str(b, 'fp', { max: 200 }); v.url(b, 'url');
   v.oneOf(b, 'cat', CATS, { required: req });
   v.oneOf(b, 'st', STS);
   v.bool(b, 'fixed');
@@ -181,7 +181,7 @@ function validateSeries(b, cur) {
 }
 const seriesData = (m) => ({
   title: m.t, startTime: m.allDay ? null : m.s, endTime: m.allDay ? null : m.e, allDay: !!m.allDay, tz: TZ,
-  place: m.p ?? '', fromPlace: m.fp ?? '', cat: m.cat, status: m.st ?? 'confirmed', fixed: !!m.fixed, notes: m.notes ?? '',
+  place: m.p ?? '', fromPlace: m.fp ?? '', url: m.url ?? '', cat: m.cat, status: m.st ?? 'confirmed', fixed: !!m.fixed, notes: m.notes ?? '',
   days: [...m.days].sort((a, b) => a - b), fromDate: dateOnly(m.from), untilDate: m.until ? dateOnly(m.until) : null,
   rrule: makeRrule(m.days, m.until),
 });
@@ -233,7 +233,7 @@ function validateException(b) {
     return { cancelled: true, override: {} };
   }
   for (const k of Object.keys(b)) if (!OVERRIDE_KEYS.includes(k)) v.err(k, 'この項目は指定できません');
-  v.str(b, 't', { max: 200 }); v.hm(b, 's'); v.hm(b, 'e'); v.str(b, 'p', { max: 200 }); v.str(b, 'fp', { max: 200 });
+  v.str(b, 't', { max: 200 }); v.hm(b, 's'); v.hm(b, 'e'); v.str(b, 'p', { max: 200 }); v.str(b, 'fp', { max: 200 }); v.url(b, 'url');
   v.oneOf(b, 'cat', CATS); v.oneOf(b, 'st', STS); v.bool(b, 'fixed'); v.bool(b, 'allDay'); v.str(b, 'notes', { max: 5000 });
   if (!v.errors.s && !v.errors.e && typeof b.s === 'string' && typeof b.e === 'string' && b.s >= b.e) v.err('e', '終了時刻は開始時刻より後にしてください');
   v.throwIf();

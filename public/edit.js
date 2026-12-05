@@ -54,11 +54,11 @@
   function validTime(t) { return /^([01]\d|2[0-3]):[0-5]\d$/.test(t || ''); }
   function defaults(d) {
     var s = Math.min((Math.floor((App.NOW == null ? new Date().getHours() * 60 : App.NOW) / 60) + 1) * 60, 23 * 60), e = Math.min(s + 60, 23 * 60 + 59);
-    return { d: d, t: '', s: U().f(s), e: U().f(e), p: '', fp: '', cat: 'life', st: 'tentative', fixed: false, allDay: false, notes: '', days: [], until: '' };
+    return { d: d, t: '', s: U().f(s), e: U().f(e), p: '', fp: '', url: '', cat: 'life', st: 'tentative', fixed: false, allDay: false, notes: '', days: [], until: '' };
   }
   function fromEvent(ev, d) {
     var v = defaults(d);
-    v.t = ev.t || ''; v.p = ev.p || ''; v.fp = ev.fp || ''; v.cat = ev.cat || 'life'; v.st = ev.st || 'tentative';
+    v.t = ev.t || ''; v.p = ev.p || ''; v.fp = ev.fp || ''; v.url = ev.url || ''; v.cat = ev.cat || 'life'; v.st = ev.st || 'tentative';
     v.fixed = !!ev.fixed; v.allDay = !!ev.allDay; v.notes = ev.notes || '';
     if (!v.allDay && ev.s && ev.e) { v.s = ev.s; v.e = ev.e; }
     return v;
@@ -99,6 +99,9 @@
         '<div class="ed-f"><label for="ed-fixed">時間の扱い</label><select id="ed-fixed">' +
           '<option value="0"' + (v.fixed ? '' : ' selected') + '>可動（都合で動かしてよい）</option>' +
           '<option value="1"' + (v.fixed ? ' selected' : '') + '>固定（動かさない）</option></select></div>' +
+        '<div class="ed-f"><label for="ed-url">URL（会議・予約・地図など）</label>' +
+          '<input type="url" id="ed-url" inputmode="url" value="' + esc(v.url) + '" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://" aria-describedby="ed-err-url">' +
+          '<div class="bad ed-err" id="ed-err-url" role="alert"></div></div>' +
         '<div class="ed-f"><label for="ed-notes">メモ</label><textarea id="ed-notes" rows="3">' + esc(v.notes) + '</textarea></div>' +
         (isNew ?
           '<div class="ed-f" role="group" aria-labelledby="ed-rep-cap"><div class="ed-cap" id="ed-rep-cap">繰り返し（繰り返す曜日を選ぶ。選ばなければ1回だけ）</div>' +
@@ -140,7 +143,7 @@
   function read() {
     var v = {
       t: $('ed-title').value.trim(), d: $('ed-date').value, allDay: $('ed-allday').checked,
-      s: $('ed-start').value, e: $('ed-end').value, p: $('ed-place').value.trim(), fp: $('ed-from').value.trim(),
+      s: $('ed-start').value, e: $('ed-end').value, p: $('ed-place').value.trim(), fp: $('ed-from').value.trim(), url: normUrl($('ed-url').value),
       cat: $('ed-cat').value, st: $('ed-st').value, fixed: $('ed-fixed').value === '1',
       notes: $('ed-notes').value, days: [], until: ''
     };
@@ -149,6 +152,12 @@
       v.until = $('ed-until').value;
     }
     return v;
+  }
+  // 「example.com」のように省略された URL は https:// を補う
+  function normUrl(x) {
+    x = String(x || '').trim(); if (!x) return '';
+    if (!/^[a-z][a-z0-9+.-]*:/i.test(x)) x = 'https://' + x.replace(/^\/+/, '');
+    return x;
   }
   function setErr(key, msg, inputs) {
     var el = $('ed-err-' + key); if (!el) return;
@@ -166,6 +175,7 @@
       else if (U().m(v.s) >= U().m(v.e)) e = '終了（' + v.e + '）が開始（' + v.s + '）より前か同じです。終了を開始より後の時刻にしてください。';
     }
     mark('time', e, ['ed-start', 'ed-end']);
+    mark('url', !v.url || /^https?:\/\/[^\s\/]+\.[^\s]*$|^https?:\/\/localhost/i.test(v.url) ? '' : 'URL の形式が正しくありません。https:// から始まるアドレスを入れてください。', ['ed-url']);
     if (ED.isNew) {
       e = '';
       if (v.until && !validDate(v.until)) e = '終了日が正しくありません。選び直すか、空欄にしてください。';
@@ -178,7 +188,7 @@
   }
   function patchOf(v) {
     var o = ED.base, p = {};
-    ['t', 'd', 'p', 'fp', 'cat', 'st', 'fixed', 'allDay', 'notes'].forEach(function (k) { if (v[k] !== o[k]) p[k] = v[k]; });
+    ['t', 'd', 'p', 'fp', 'url', 'cat', 'st', 'fixed', 'allDay', 'notes'].forEach(function (k) { if (v[k] !== o[k]) p[k] = v[k]; });
     if (!v.allDay && (o.allDay || v.s !== o.s || v.e !== o.e)) { p.s = v.s; p.e = v.e; }
     return p;
   }
@@ -236,7 +246,7 @@
     if (!validate(v)) { foot('main'); ED.okKey = null; return; }
     if (!saveRoute(v)) return;
     if (ED.isNew) {
-      var ev = { d: v.d, t: v.t, p: v.p, fp: v.fp, cat: v.cat, st: v.st, fixed: v.fixed, allDay: v.allDay, notes: v.notes };
+      var ev = { d: v.d, t: v.t, p: v.p, fp: v.fp, url: v.url, cat: v.cat, st: v.st, fixed: v.fixed, allDay: v.allDay, notes: v.notes };
       if (!v.allDay) { ev.s = v.s; ev.e = v.e; }
       if (v.days.length) App.addEvent(ev, { days: v.days.slice(), until: v.until || null });
       else App.addEvent(ev);
