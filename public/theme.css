@@ -24,7 +24,43 @@
   --paper-light:radial-gradient(120% 80% at 0% 0%,#2C2620 0%,transparent 55%),radial-gradient(90% 70% at 100% 100%,#14110E 0%,transparent 60%)}
 
 /* ---------- 背景（奥=紙と光 / 中=月の数字 / 手前=粒子） ---------- */
-body{background:var(--paper-light),var(--bg);background-attachment:fixed}
+body{background:var(--bg)}
+/* 背景の3層（backdrop.js が .bd を body の先頭に置く） */
+.bd{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.bd>*{position:absolute;inset:0}
+/* 奥：画面ごとに色相の違う光。紙の地は共通 */
+.bd-sky{background:var(--glow-a),var(--glow-b),var(--paper-light),var(--bg);transition:background .6s ease}
+body{--glow-a:radial-gradient(70% 55% at 8% 0%,rgba(227,165,43,.30),transparent 70%);--glow-b:radial-gradient(60% 50% at 100% 6%,rgba(200,64,31,.16),transparent 70%)}
+body[data-route="calendar"]{--glow-a:radial-gradient(70% 55% at 0% 0%,rgba(47,122,87,.22),transparent 70%);--glow-b:radial-gradient(65% 55% at 100% 0%,rgba(62,92,154,.20),transparent 70%)}
+body[data-route="connect"],body[data-route="stats"]{--glow-a:radial-gradient(70% 55% at 0% 0%,rgba(122,78,158,.20),transparent 70%);--glow-b:radial-gradient(60% 50% at 100% 4%,rgba(227,165,43,.24),transparent 70%)}
+body[data-route="prefs"],body[data-route="help"]{--glow-a:radial-gradient(70% 55% at 0% 0%,rgba(194,65,107,.16),transparent 70%);--glow-b:radial-gradient(60% 50% at 100% 4%,rgba(47,122,87,.20),transparent 70%)}
+/* 中：季節の挿絵（画面の下に刷られた版画）。上に向かって紙に溶ける */
+.bd-scene{top:auto;height:min(46vh,520px);width:100%;opacity:.62;
+  -webkit-mask-image:linear-gradient(to top,#000 0%,#000 45%,transparent 100%);mask-image:linear-gradient(to top,#000 0%,#000 45%,transparent 100%)}
+@media (max-width:720px){.bd-scene{height:34vh;bottom:calc(58px + env(safe-area-inset-bottom,0px));opacity:.5}}
+@media (min-width:1101px){.bd-scene{left:240px;width:calc(100% - 240px - 380px)}}
+/* 手前：和紙の繊維・網点・周辺減光 */
+.bd-fiber{background:
+  radial-gradient(120% 90% at 50% 40%,transparent 60%,rgba(80,52,24,.13) 100%),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360'%3E%3Cg fill='none' stroke='%238a6a40' stroke-opacity='.11' stroke-linecap='round'%3E%3Cpath d='M12 40q30 8 52-6M120 18q18 22 46 20M260 60q20-14 44-6M40 150q26 12 40 0M190 130q14 20 40 22M300 170q22 6 40-12M20 260q30-4 50 14M150 240q24 10 48-2M270 280q12 22 40 26M90 330q26-10 52 0M220 340q18-12 40-4'/%3E%3C/g%3E%3C/svg%3E");}
+/* 挿絵の色（昼）。どの季節も色相の違う3色以上で塗る */
+.bd-scene{--far:#B9C7C9;--mid:#9FBF9A;--near:#7FA77C;--snow:#FFFDF7;--roof:#8C5A43;--win:#E3A52B;--leaf:#2F6B4A;--flower:#C8401F;--pistil:#F3C33C;--branch:#5B3A28;
+  --flake:#FFFFFF;--field:#EBC53C;--dot:#F6DE6A;--trunk:#6B4630;--bloom:#F2B8C6;--bloom2:#E58FA6;--petal:#F0A3B6;--cloud:#FFFBF2;--sea:#5E8FB8;--wave:#E8F1F6;--rice:#6FA463;
+  --hydra:#7E86D0;--hydra2:#B79AD8;--moon:#F4D27A;--maple:#D2552B;--maple2:#E39B2F;--trunk2:#5B3A28;--ear:#C99A2E;--fly:#B3261E}
+body[data-season="winter"] .bd-scene{--mid:#C9D5D8;--near:#E9EEEE;--far:#8FA6B4}
+body[data-season="autumn"] .bd-scene{--far:#C8B48A;--mid:#B59B5C;--near:#9C7E3F}
+.bd-scene .f-far{fill:var(--far)}.bd-scene .f-mid{fill:var(--mid)}.bd-scene .f-near{fill:var(--near)}.bd-scene .f-snow{fill:var(--snow)}
+.bd-scene .f-roof{fill:var(--roof)}.bd-scene .f-win{fill:var(--win)}.bd-scene .f-leaf{fill:var(--leaf)}.bd-scene .f-flower{fill:var(--flower)}.bd-scene .f-pistil{fill:var(--pistil)}
+.bd-scene .f-branch,.bd-scene .f-trunk{fill:none;stroke:var(--branch);stroke-width:9;stroke-linecap:round}.bd-scene .f-trunk{stroke:var(--trunk);stroke-width:14}
+.bd-scene .f-flake{fill:var(--flake)}.bd-scene .f-field{fill:var(--field)}.bd-scene .f-dot{fill:var(--dot)}.bd-scene .f-bloom{fill:var(--bloom)}.bd-scene .f-bloom2{fill:var(--bloom2)}.bd-scene .f-petal{fill:var(--petal)}
+.bd-scene .f-cloud{fill:var(--cloud)}.bd-scene .f-sea{fill:var(--sea)}.bd-scene .f-wave{stroke:var(--wave);stroke-width:3;stroke-linecap:round}.bd-scene .f-rice{fill:none;stroke:var(--rice);stroke-width:2;opacity:.7}
+.bd-scene .f-hydra{fill:var(--hydra)}.bd-scene .f-hydra2{fill:var(--hydra2)}.bd-scene .f-moon{fill:var(--moon)}.bd-scene .f-maple{fill:var(--maple)}.bd-scene .f-maple2{fill:var(--maple2)}
+.bd-scene .f-trunk2{fill:var(--trunk2)}.bd-scene .f-ear{fill:none;stroke:var(--ear);stroke-linecap:round}.bd-scene .f-fly{fill:none;stroke:var(--fly);stroke-width:3;stroke-linecap:round}
+/* 夜（ダーク）：同じ絵を夜の色で刷る */
+:root[data-theme="dark"] .bd-scene{opacity:.42;--far:#2E3B4A;--mid:#2B3D33;--near:#22312A;--snow:#C9D3DC;--roof:#3C2A22;--win:#F0BE55;--cloud:#3A4150;--sea:#22384E;--wave:#4C6680;--moon:#F0D58A;--field:#7A6524;--dot:#A68A2E;--bloom:#8C5A6A;--bloom2:#A86A80;--petal:#9B6476}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bd-scene{opacity:.42;--far:#2E3B4A;--mid:#2B3D33;--near:#22312A;--snow:#C9D3DC;--roof:#3C2A22;--win:#F0BE55;--cloud:#3A4150;--sea:#22384E;--wave:#4C6680;--moon:#F0D58A;--field:#7A6524;--dot:#A68A2E;--bloom:#8C5A6A;--bloom2:#A86A80;--petal:#9B6476}}
+:root[data-theme="dark"] .bd-fiber{opacity:.35}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bd-fiber{opacity:.35}}
 body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;opacity:.10;mix-blend-mode:multiply;
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .2 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 :root[data-theme="dark"] body::after{mix-blend-mode:screen;opacity:.05}
@@ -231,3 +267,8 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 /* 終了時刻なしの予定：週・日の帯は下端をぼかして「続く」ことを示す */
 .tg .b[data-open]{-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent);border-bottom:0}
 #ed-end:disabled{opacity:.45}
+.bd-scene .f-ht{fill:#FFFDF6;opacity:.32}
+:root[data-theme="dark"] .bd-scene .f-ht{fill:#000;opacity:.25}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bd-scene .f-ht{fill:#000;opacity:.25}}
+@media (min-width:721px){.bd-scene{height:auto;aspect-ratio:3/1;max-height:50vh}}
+.side{background:color-mix(in srgb,var(--surface) 86%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
