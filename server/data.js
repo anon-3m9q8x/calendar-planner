@@ -64,14 +64,13 @@ const conflict = (current) => new HttpError(409, 'conflict', '他の変更と競
 // ---------- bootstrap / changes ----------
 router.get('/bootstrap', wrap(async (req, res) => {
   const ownerId = req.userId;
-  const todoFrom = dateOnly(fmtDate(new Date(Date.now() + 9 * 3600e3 - 60 * 864e5)));
   const [user, events, series, places, routes, daytodos] = await Promise.all([
     prisma.user.findUnique({ where: { id: ownerId } }),
     prisma.event.findMany({ where: { ownerId, deletedAt: null }, orderBy: [{ date: 'asc' }, { startAt: 'asc' }] }),
     prisma.series.findMany({ where: { ownerId, deletedAt: null }, include: { exceptions: true }, orderBy: { createdAt: 'asc' } }),
     prisma.place.findMany({ where: { ownerId, deletedAt: null }, orderBy: { createdAt: 'asc' } }),
     prisma.route.findMany({ where: { ownerId, deletedAt: null }, orderBy: { createdAt: 'asc' } }),
-    prisma.dayTodo.findMany({ where: { ownerId, date: { gte: todoFrom } }, orderBy: [{ date: 'asc' }, { sort: 'asc' }, { createdAt: 'asc' }], take: 3000 }),
+    prisma.dayTodo.findMany({ where: { ownerId }, orderBy: [{ date: 'asc' }, { sort: 'asc' }, { createdAt: 'asc' }], take: 3000 }),
   ]);
   res.json({
     daytodos: daytodos.map((t) => ({ id: t.id, d: fmtDate(t.date), title: t.title, done: t.done, sort: t.sort })),

@@ -410,10 +410,12 @@ function warnings(d){
 
 /* ---------- 日付ごとの TODO ---------- */
 const todosOn=d=>DTODO.filter(t=>t.d===d);
+/* d を渡さないときは日付に関係なく全ての TODO（通年）。未完了を先に、登録順に並べる */
 function todoBox(d,label){
-  const ts=todosOn(d), dn=ts.filter(t=>t.done).length;
-  return `<section class="todo">${head(label||'TODO',ts.length?`${dn}/${ts.length} 完了`:'')}<div class="rows">${ts.map(t=>`<div class="row td ${t.done?'done':''}"><label><input type="checkbox" data-ch="dtodo" data-id="${esc(t.id)}" ${t.done?'checked':''}><span>${esc(t.title)}</span></label><button class="pill sm" data-act="dtdel" data-id="${esc(t.id)}" aria-label="${esc(t.title)}を削除">削除</button></div>`).join('')||`<div class="row dim" style="grid-template-columns:1fr"><span>${jd(d)}の TODO はまだありません。</span></div>`}</div>
-  <form class="fgrid" data-form="dtodo"><input type="hidden" name="d" value="${d}"><input name="title" required maxlength="200" placeholder="やること（例：牛乳を買う）" aria-label="${jd(d)}の TODO" autocomplete="off"><button class="pill">追加</button></form></section>`;
+  const all=!d; if(all) d=TODAY;
+  const ts=all?DTODO.slice().sort((x,y)=>(x.done-y.done)||x.d.localeCompare(y.d)||(x.sort-y.sort)):todosOn(d), dn=ts.filter(t=>t.done).length;
+  return `<section class="todo">${head(label||'TODO',ts.length?`${dn}/${ts.length} 完了`:'')}<div class="rows">${ts.map(t=>`<div class="row td ${t.done?'done':''}"><label><input type="checkbox" data-ch="dtodo" data-id="${esc(t.id)}" ${t.done?'checked':''}><span>${esc(t.title)}</span></label><button class="pill sm" data-act="dtdel" data-id="${esc(t.id)}" aria-label="${esc(t.title)}を削除">削除</button></div>`).join('')||`<div class="row dim" style="grid-template-columns:1fr"><span>${all?'':jd(d)+'の '}TODO はまだありません。</span></div>`}</div>
+  <form class="fgrid" data-form="dtodo"><input type="hidden" name="d" value="${d}"><input name="title" required maxlength="200" placeholder="やること（例：牛乳を買う）" aria-label="${all?'':jd(d)+'の '}TODO" autocomplete="off"><button class="pill">追加</button></form></section>`;
 }
 function addTodo(d,title){
   if(refuseOffline()) return;
@@ -469,7 +471,7 @@ function vToday(){
     /* 重なった予定も落とさないよう、予定は evOn から、移動は blocks から取って時刻順に並べる */
     evOn(TODAY).filter(live).map(e=>({k:'event',s:e.allDay?-1:m(e.s),ev:e})).concat(bl.filter(b=>b.k==='move'||b.k==='na')).sort((x,y)=>x.s-y.s).map(b=>b.k==='event'?evRow(b.ev,TODAY):
       `<button class="row ${b.k==='move'?'mv':'warn'}" data-act="sel" data-d="${TODAY}" data-id="${b.to}"><span>${f(b.s)}–${f(b.e)}</span><span>→ ${esc(b.t)}</span><span class="pl">${b.p?(b.p.tr?'乗換'+b.p.tr+'回':'乗換なし'):''}</span><span class="r">${b.k==='move'?dur(b.e-b.s):'未判定'}</span></button>`).join('')}</div></section>
-  ${todoBox(TODAY,'今日の TODO')}`;
+  ${todoBox(null,'TODO')}`;
 }
 
 function vCalendar(){
