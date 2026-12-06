@@ -257,6 +257,7 @@
     ED = null;
     App.closeAll();
     App.toast(msg);
+    if (App.afterEdit) App.afterEdit();
   }
 
   /* ---------- public ---------- */
@@ -282,7 +283,7 @@
   document.addEventListener('click', function (ev) {
     var b = ev.target.closest && ev.target.closest('[data-ed]'); if (!b) return;
     var a = b.dataset.ed;
-    if (a === 'close') { ED = null; App.closeAll(); return; }
+    if (a === 'close') { ED = null; App.closeAll(); if (App.afterEdit) App.afterEdit(); return; }
     if (!ED || !$('ed-form')) return;
     if (a === 'save') save();
     else if (a === 'del') foot('del');
