@@ -499,8 +499,8 @@ function vCalendar(){
 function monthBlock(y,mo){
   const f0=new Date(y,mo,1), Y=f0.getFullYear(), M=f0.getMonth(), n=new Date(Y,M+1,0).getDate(), off=f0.getDay();
   return `<section class="mblk" data-m="${ds(f0)}"><h3 class="mh">${Y}年${M+1}月</h3><div class="mgrid">${'<div class="mcell blank" aria-hidden="true"></div>'.repeat(off)}${Array.from({length:n},(_,i)=>{const d=ds(new Date(Y,M,i+1)),es=evOn(d).filter(e=>e.st!=='cancelled');
-    /* 日付のマスを押すとその日の予定を作成。マス内の予定を押すとその予定の詳細 */
-    return `<div class="mcell ${d===TODAY?'today':''} ${dayCls(d)}" data-act="newday" data-d="${d}"><button class="d" data-act="newday" data-d="${d}" aria-label="${jd(d)}${holiday(d)?' '+holiday(d):''}に予定を作成（${es.length}件）">${i+1}${holiday(d)?`<small class="hn">${holiday(d)}</small>`:''}${(k=>k?`<small class="tdc">☐${k}</small>`:'')(todosOn(d).filter(t=>!t.done).length)}</button>${es.slice(0,3).map(e=>`<button class="me" data-act="sel" data-d="${d}" data-id="${e.id}"><i class="dot ${e.cat}"></i>${mkHtml(e)}${e.allDay?'':e.s+' '}${esc(e.t)}</button>`).join('')}${es.length>3?`<button class="me sub" data-act="day" data-d="${d}">ほか${es.length-3}件</button>`:''}</div>`}).join('')}</div></section>`;
+    /* 日付のマス・マス内の予定を押すと、その日の予定一覧（詳細欄／スマホは下のシート） */
+    return `<div class="mcell ${d===TODAY?'today':''} ${dayCls(d)}" data-act="newday" data-d="${d}"><button class="d" data-act="newday" data-d="${d}" aria-label="${jd(d)}${holiday(d)?' '+holiday(d):''}の予定一覧（${es.length}件）">${i+1}${holiday(d)?`<small class="hn">${holiday(d)}</small>`:''}${(k=>k?`<small class="tdc">☐${k}</small>`:'')(todosOn(d).filter(t=>!t.done).length)}</button>${es.slice(0,3).map(e=>`<button class="me" data-act="sel" data-d="${d}" data-id="${e.id}"><i class="dot ${e.cat}"></i>${mkHtml(e)}${e.allDay?'':e.s+' '}${esc(e.t)}</button>`).join('')}${es.length>3?`<button class="me sub" data-act="day" data-d="${d}">ほか${es.length-3}件</button>`:''}</div>`}).join('')}</div></section>`;
 }
 /* 月スクロールの位置（どの月の先頭から何px か）。描き直しても同じ位置に戻す */
 let MS=null, MSBUSY=0;
@@ -557,7 +557,7 @@ function vPrefs(){
 /* ---------- detail pane ---------- */
 const MOB=()=>matchMedia('(max-width:720px)').matches;
 let LISTRET=null; /* 一覧から編集・追加を開いたとき、閉じたあと戻る日付 */
-/* スマホの月表示：日付を押すとその日の予定一覧。行を押すと詳細、「編集」で編集画面 */
+/* 月表示：日付を押すとその日の予定一覧。行を押すと詳細、「編集」で編集画面 */
 function vDayList(d){
   const es=evOn(d), x='<button class="pill sm x" data-act="close">閉じる</button>';
   return `<div class="phead"><h2>${jd(d)}${holiday(d)?` <span class="sub">${esc(holiday(d))}</span>`:''}</h2>${x}</div>
@@ -691,7 +691,7 @@ document.addEventListener('click',ev=>{
   if(a==='nav'){route=d.r; if(route==='calendar'){S.view='month';S.cur=TODAY;MS=null} /* メニューから開くカレンダーは常に今月の月表示 */closeAll();try{location.hash=route}catch(e){} render(true);$('main').scrollTop=0}
   else if(a==='openurl'){ev.preventDefault();ev.stopPropagation();const u=okUrl(d.url);if(u)window.open(u,'_blank','noopener')}
   else if(a==='mark'){const e=find(sel.d,sel.id); if(e) updateEvent(sel.d,sel.id,{mark:e.mark===d.k?'':d.k})}
-  else if(a==='sel'&&MOB()&&!d.list&&b.closest('.mcell')){sel={d:d.d,id:null,list:d.d};render();openSide()}
+  else if(a==='sel'&&!d.list&&b.closest('.mcell')){sel={d:d.d,id:null,list:d.d};render();openSide()}
   else if(a==='sel'){sel=d.list?{d:d.d,id:d.id,list:d.list}:{d:d.d,id:d.id};render();openSide()}
   else if(a==='dlback'){sel={d:sel.list,id:null,list:sel.list};render();openSide()}
   else if(a==='dledit'){LISTRET=d.d;if(App.openEditor)App.openEditor(d.d,d.id)}
@@ -702,9 +702,9 @@ document.addEventListener('click',ev=>{
   else if(a==='new'){closeAll();if(App.openEditor)App.openEditor(S.cur,null)}
   else if(a==='scope'){const r=scopeRes;scopeRes=null;closeAll();if(r)r(d.v)}
   else if(a==='view'){MS=null;S.view=d.v;render(true)}
-  else if(a==='day'&&MOB()&&b.closest('.mcell')){S.cur=d.d;sel={d:d.d,id:null,list:d.d};render();openSide()}
+  else if(a==='day'&&b.closest('.mcell')){S.cur=d.d;sel={d:d.d,id:null,list:d.d};render();openSide()}
   else if(a==='day'){S.cur=d.d;S.view='day';render(true)}
-  else if(a==='newday'&&MOB()){S.cur=d.d;sel={d:d.d,id:null,list:d.d};render();openSide()}
+  else if(a==='newday'&&b.closest('.mcell')){S.cur=d.d;sel={d:d.d,id:null,list:d.d};render();openSide()}
   else if(a==='newday'){LISTRET=null;S.cur=d.d;closeAll();if(App.openEditor)App.openEditor(d.d,null)}
   else if(a==='cview'){route='calendar';S.view=d.v;MS=null;closeAll();try{location.hash='calendar'}catch(e){} render(true);$('main').scrollTop=0}
   else if(a==='month'){MS=null;S.cur=d.d;S.view='month';render(true)}
@@ -845,7 +845,7 @@ function netBanner(){const n=QN(), el=$('offline');
 addEventListener('online',()=>{netBanner();if(OFFSTART){OFFSTART=false;return startApp().catch(err=>{if(err.status!==401&&err.status!==0)showLogin()})}poll()}); addEventListener('offline',netBanner); addEventListener('offlineq',netBanner);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){tick();poll()}});
 setInterval(tick,60000);
-window.App={afterEdit(){const d=LISTRET;LISTRET=null;if(d&&MOB()){sel={d,id:null,list:d};render();openSide()}},endM,tlab,MK,mkHtml,yahooUrl,PLC:()=>PLC,stOf,evOn,find,addEvent,updateEvent,deleteEvent,isSeries,seriesRule,askScope,preview,sheet,closeAll,toast,render:()=>render(),util:{m,f,esc,jd,addD},CAT,ST,openEditor:null,
+window.App={afterEdit(){const d=LISTRET;LISTRET=null;if(d){sel={d,id:null,list:d};render();openSide()}},endM,tlab,MK,mkHtml,yahooUrl,PLC:()=>PLC,stOf,evOn,find,addEvent,updateEvent,deleteEvent,isSeries,seriesRule,askScope,preview,sheet,closeAll,toast,render:()=>render(),util:{m,f,esc,jd,addD},CAT,ST,openEditor:null,
   get PLACES(){return PLACES}, get TODAY(){return TODAY}, get NOW(){return NOW},
   /* 機能スクリプト用（public/*.js）。ext.connect()/ext.stats() は画面HTMLを返す。ext.prefs は設定画面に足すセクションHTMLを返す関数の配列。
      ext.travel(r,d,toId) は詳細パネルの移動欄に足すHTML（r は calc() の結果。経路が無い区間では r.pick が null）。 */
