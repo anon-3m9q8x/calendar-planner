@@ -300,3 +300,10 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 .dli.st-cancelled .dli-n,.dli.st-done .dli-n{opacity:.6}
 .dli.st-cancelled .dli-n{text-decoration:line-through}
 .dl-empty{padding:18px 0;margin:0}
+/* PC：右の詳細欄を閉じたとき */
+@media (min-width:1101px){
+  .side .x{display:inline-flex}
+  body.side-off .app{grid-template-columns:240px minmax(0,1fr) 0}
+  body.side-off .side{display:none}
+  body.side-off .bd-scene{width:calc(100% - 240px)}
+}

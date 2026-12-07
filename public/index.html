@@ -669,7 +669,11 @@ function closeAll(){if(scopeRes){const r=scopeRes;scopeRes=null;r(null)}$('side'
   };
   sd.addEventListener('touchend',end);sd.addEventListener('touchcancel',end);
 })();
-function openSide(){if(matchMedia('(max-width:1100px)').matches){$('side').classList.add('open');$('scrim').classList.add('on')}}
+/* PC：右の詳細欄は「閉じる」で隠せる。予定や日付を選ぶとまた出る（閉じた状態は次回も保つ） */
+const DESK=()=>matchMedia('(min-width:1101px)').matches;
+function sideOff(on){document.body.classList.toggle('side-off',on);try{localStorage.setItem('sideOff',on?'1':'')}catch(e){}}
+try{if(localStorage.getItem('sideOff'))document.body.classList.add('side-off')}catch(e){}
+function openSide(){if(document.body.classList.contains('side-off'))sideOff(false);if(matchMedia('(max-width:1100px)').matches){$('side').classList.add('open');$('scrim').classList.add('on')}}
 function sheet(html){closeAll();$('sheetHost').innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><div class="in">${html}</div></div>`;$('scrim').classList.add('on')}
 let draft=null;
 function addSheet(){
@@ -710,7 +714,7 @@ document.addEventListener('click',ev=>{
   else if(a==='month'){MS=null;S.cur=d.d;S.view='month';render(true)}
   else if(a==='step'){MS=null;const n=+d.n,v=S.view;if(!n)S.cur=TODAY;else if(v==='month'){const x=pd(S.cur);S.cur=ds(new Date(x.getFullYear(),x.getMonth()+n,1))}else if(v==='year'){const x=pd(S.cur);S.cur=ds(new Date(x.getFullYear()+n,0,1))}else S.cur=addD(S.cur,n*(v==='day'?1:v==='3day'?3:v==='week'?7:14));render()}
   else if(a==='theme'){const r=document.documentElement,t=r.dataset.theme,n=t==='light'?'dark':t==='dark'?'':'light';if(n)r.dataset.theme=n;else delete r.dataset.theme;try{localStorage.setItem('theme',n)}catch(e){} render()}
-  else if(a==='close')closeAll();
+  else if(a==='close'){if(b.closest('#side')&&DESK())sideOff(true);closeAll()}
   else if(a==='add')addSheet();
   else if(a==='parse')parse();
   else if(a==='addok'){if(!addEvent(Object.assign({d:d.d},draft)))return;closeAll();S.cur=d.d;S.view='day';route='calendar';render(true);toast('未確定の予定として追加しました')}
