@@ -107,9 +107,10 @@
           '<option value="0"' + (v.fixed ? '' : ' selected') + '>可動（都合で動かしてよい）</option>' +
           '<option value="1"' + (v.fixed ? ' selected' : '') + '>固定（動かさない）</option></select></div>' +
         '<div class="ed-f" role="radiogroup" aria-labelledby="ed-mk-cap"><div class="ed-cap" id="ed-mk-cap">印</div><div class="mkpick">' +
-          [['', '', 'なし']].concat(Object.keys(App.MK || {}).map(function (k) { return [k, App.MK[k][0], App.MK[k][1]]; })).map(function (x) {
-            return '<label class="mkb' + (x[0] ? ' mk-' + x[0] : '') + '"><input type="radio" name="ed-mark" value="' + x[0] + '"' + (v.mark === x[0] ? ' checked' : '') + '>' +
-              (x[0] ? '<i class="mk mk-' + x[0] + '">' + esc(x[1]) + '</i>' : '') + '<span>' + esc(x[2]) + '</span></label>';
+          [['', '', 'なし', '']].concat(Object.keys(App.MK || {}).concat(v.mark && App.MKA && App.MKA[v.mark] && !(App.MK || {})[v.mark] ? [v.mark] : []).map(function (k) { var m = App.MKA[k]; return [k, m[0], m[1], m[2]]; })).map(function (x) {
+            var st = x[3] ? ' style="--mk:' + x[3] + '"' : '';
+            return '<label class="mkb' + (x[0] ? ' mk-' + x[0] : '') + '"' + st + '><input type="radio" name="ed-mark" value="' + x[0] + '"' + (v.mark === x[0] ? ' checked' : '') + '>' +
+              (x[0] ? '<i class="mk mk-' + x[0] + '"' + st + '>' + esc(x[1]) + '</i>' : '') + '<span>' + esc(x[2]) + '</span></label>';
           }).join('') + '</div></div>' +
         '<div class="ed-f"><label for="ed-url">URL（会議・予約・地図など）</label>' +
           '<input type="url" id="ed-url" inputmode="url" value="' + esc(v.url) + '" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://" aria-describedby="ed-err-url">' +
@@ -280,6 +281,11 @@
   };
 
   /* ---------- events (delegated) ---------- */
+  // 印「予定」を選んだら、状態を未確定に寄せる（確定のままだと意味が食い違うため）
+  document.addEventListener('change', function (ev) {
+    var t = ev.target; if (!t || t.name !== 'ed-mark' || t.value !== 'plan') return;
+    var st = $('ed-st'); if (st && st.value === 'confirmed' && [].some.call(st.options, function (o) { return o.value === 'tentative'; })) st.value = 'tentative';
+  });
   document.addEventListener('click', function (ev) {
     var b = ev.target.closest && ev.target.closest('[data-ed]'); if (!b) return;
     var a = b.dataset.ed;

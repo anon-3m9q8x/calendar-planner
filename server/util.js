@@ -29,7 +29,8 @@ export const addDays = (d, n) => {
 
 // ---- 検証 ----
 export const CATS = ['work', 'study', 'life', 'meal', 'fun'];
-export const MARKS = ['', 'star', 'heart', 'flag', 'check', 'alert', 'question'];
+export const MARKS = ['', 'plan', 'star', 'heart', 'flag', 'check', 'alert', 'question']; // 既定の印（設定で名前・記号・色の変更や、独自の印の追加ができる）
+export const MARK_RE = /^[a-z][a-z0-9]{0,15}$/;
 export const STS = ['tentative', 'confirmed', 'active', 'done', 'postponed', 'cancelled'];
 export const KINDS = ['home', 'work', 'station', 'facility', 'other'];
 export const MODES = ['電車', 'バス', '徒歩', '自転車', '車', 'タクシー'];
@@ -79,6 +80,12 @@ export class V {
           return this.err(f, '経路の区間の内容が正しくありません');
       }
     }
+  }
+  // 印のキー。空文字＝印なし。既定の印か、設定で追加した独自の印（英小文字で始まる16文字以内）
+  mark(obj, f) {
+    if (!(f in obj)) return;
+    const v = obj[f];
+    if (typeof v !== 'string' || (v && !MARK_RE.test(v))) this.err(f, '印の指定が正しくありません');
   }
   bool(obj, f, { required } = {}) {
     if (!(f in obj)) { if (required) this.err(f, '必須項目です'); return; }

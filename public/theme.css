@@ -321,3 +321,23 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 .dl-adds .dl-av{flex:none}
 .row.av-today{background:linear-gradient(90deg,color-mix(in srgb,#D4608A 14%,transparent),transparent 75%)}
 .tg-all .av-b{text-decoration:none}
+/* 印：予定（未決）→ 確定 */
+.plan-box{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px;padding:10px 12px;border:1px dashed var(--mk,#5f7f96);border-radius:10px;background:color-mix(in srgb,#5f7f96 9%,transparent);font-size:14px}
+/* 設定：印の編集 */
+.mkedit{border-top:1px solid var(--fg)}
+.mkrow{display:grid;grid-template-columns:28px 56px minmax(0,1fr) 44px auto auto 52px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.mkrow .mk{margin:0;font-size:15px;min-width:26px;height:26px}
+.mkrow input[type=text]{min-width:0;width:100%}
+.mk-sym{text-align:center}
+.mk-color{width:44px;height:34px;padding:2px;border:1px solid var(--line);border-radius:8px;background:none}
+.mk-show{display:inline-flex;align-items:center;gap:4px;font-size:13px;white-space:nowrap}
+.mk-ord{display:inline-flex;gap:4px}
+.mk-ord .pill{min-width:34px;padding-inline:0;justify-content:center}
+.mkrow.off>.mk,.mkrow.off .mk-label,.mkrow.off .mk-sym{opacity:.45}
+.mk-note{grid-column:2/-1;margin:0}
+@media (max-width:720px){
+  .mkrow{grid-template-columns:28px 48px minmax(0,1fr) 44px;row-gap:6px}
+  .mk-show{grid-column:2/3}
+  .mk-ord{grid-column:3/4}
+  .mk-del{grid-column:4/5;justify-self:end}
+}

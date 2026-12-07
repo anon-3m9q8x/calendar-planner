@@ -242,8 +242,14 @@ let TODAY, NOW; {const t=tokyoNow();TODAY=t.d;NOW=t.n}
 
 const CAT={work:'仕事',study:'学習',life:'生活',meal:'食事',fun:'娯楽'};
 /* 予定ごとの印（1つだけ付けられる）。記号・色・意味 */
-const MK={star:['★','重要'],heart:['♥','楽しみ'],flag:['⚑','締切'],check:['✔','準備OK'],alert:['!','注意'],question:['?','要確認']};
-const mkHtml=e=>e&&MK[e.mark]?`<i class="mk mk-${e.mark}" title="${MK[e.mark][1]}" aria-label="印：${MK[e.mark][1]}">${MK[e.mark][0]}</i>`:'';
+/* 印。既定の一覧を設定（S.marks）で上書きできる。MK＝選べる印（非表示を除く）、MKA＝表示用の全部。値は [記号, 名前, 色]
+   「予定」(plan) は、まだ決まっていない予定の印。「確定にする」で印が外れ、状態が確定になる */
+const MKDEF=[{k:'plan',sym:'予',label:'予定',color:'#5f7f96'},{k:'star',sym:'★',label:'重要',color:'#c8401f'},{k:'heart',sym:'♥',label:'楽しみ',color:'#c2416b'},{k:'flag',sym:'⚑',label:'締切',color:'#7a4fb0'},{k:'check',sym:'✔',label:'準備OK',color:'#2f7a57'},{k:'alert',sym:'!',label:'注意',color:'#d08a12'},{k:'question',sym:'?',label:'要確認',color:'#3b63a8'}];
+const MK={}, MKA={};
+function markList(){const L=Array.isArray(S.marks)&&S.marks.length?S.marks.map(x=>Object.assign({},x)):MKDEF.map(x=>Object.assign({},x));
+  if(!L.some(x=>x.k==='plan')) L.unshift(Object.assign({},MKDEF[0])); return L}
+function buildMK(){[MK,MKA].forEach(o=>Object.keys(o).forEach(k=>delete o[k]));markList().forEach(x=>{MKA[x.k]=[x.sym,x.label,x.color];if(!x.hidden)MK[x.k]=MKA[x.k]})}
+const mkHtml=e=>e&&MKA[e.mark]?`<i class="mk mk-${e.mark}" style="--mk:${MKA[e.mark][2]}" title="${esc(MKA[e.mark][1])}" aria-label="印：${esc(MKA[e.mark][1])}">${esc(MKA[e.mark][0])}</i>`:'';
 /* 終了時刻なし（「10:00〜」）の予定：計算上は開始から OPEN 分を占めるものとして扱い、表示は「開始〜」 */
 const OPEN=60;
 const endM=e=>e.e?m(e.e):Math.min(1440,m(e.s)+OPEN);
@@ -257,7 +263,7 @@ const stOf=(e,d)=>{const s=e.st||'tentative'; if(s!=='tentative'&&s!=='confirmed
 const KIND={sleep:'睡眠',event:'予定',move:'移動',prep:'準備',wait:'待機・余裕',free:'自由時間',na:'移動 未計算'};
 const PKIND={home:'自宅',work:'職場',station:'駅',facility:'施設',other:'その他'};
 const MODES=['電車','バス','徒歩','自転車','車','タクシー'];
-const S={depPrep:5,arrPrep:5,buffer:10,sort:'fast',view:'month',cur:TODAY};
+const S={depPrep:5,arrPrep:5,buffer:10,sort:'fast',view:'month',cur:TODAY,marks:null};
 let route='today', sel={d:TODAY,id:null};
 
 /* サーバーから読み込んだデータ（ログアウトで破棄） */
@@ -271,7 +277,8 @@ function setData(b){
   PLC=(b.places||[]).slice(); RLIST=(b.routes||[]).slice();
   ROUTES={}; RLIST.forEach(r=>{const k=r.a+'|'+r.b;(ROUTES[k]=ROUTES[k]||[]).push({mode:r.mode,min:r.min,tr:r.tr||0,walk:r.walk||0,fare:r.fare==null?null:r.fare,freq:r.freq||0})});
   PLACES=PLC.map(p=>p.name); DTODO=(b.daytodos||[]).slice(); ANV=(b.annivs||[]).slice();
-  if(b.settings){['depPrep','arrPrep','buffer','sort'].forEach(k=>{if(b.settings[k]!=null)S[k]=b.settings[k]})}
+  if(b.settings){['depPrep','arrPrep','buffer','sort'].forEach(k=>{if(b.settings[k]!=null)S[k]=b.settings[k]});S.marks=Array.isArray(b.settings.marks)?b.settings.marks:null}
+  buildMK();
   if(b.cursor!=null) CURSOR=b.cursor;
   LOADED=true;
 }
@@ -309,7 +316,7 @@ function offline(){return !navigator.onLine}
 /* オフライン中の変更は api.js → offline.js で IndexedDB の送信待ちに入る（拒否しない） */
 function refuseOffline(){return false}
 const QN=()=>window.OfflineQ?OfflineQ.count():0;
-function snap(){return {events:STORE,series:SERIES,places:PLC,routes:RLIST,daytodos:DTODO,annivs:ANV,settings:{depPrep:S.depPrep,arrPrep:S.arrPrep,buffer:S.buffer,sort:S.sort},cursor:CURSOR}}
+function snap(){return {events:STORE,series:SERIES,places:PLC,routes:RLIST,daytodos:DTODO,annivs:ANV,settings:{depPrep:S.depPrep,arrPrep:S.arrPrep,buffer:S.buffer,sort:S.sort,marks:S.marks},cursor:CURSOR}}
 function saveSnap(){if(window.OfflineQ&&LOADED)OfflineQ.saveSnap(snap())}
 function errMsg(err){
   if(err&&err.status===409) return '別の端末で更新されています。最新の内容を読み込みました';
@@ -587,6 +594,19 @@ function vPrefs(){
     <form class="fgrid" data-form="place"><select name="kind" data-ch="pkind" aria-label="場所の種類">${Object.keys(PKIND).map(k=>`<option value="${k}">${PKIND[k]}</option>`).join('')}</select><input name="name" maxlength="80" placeholder="名前（例：駒込駅、実家）" aria-label="場所の名前" hidden disabled><input name="address" maxlength="200" placeholder="住所（任意）" aria-label="住所"><button class="pill sm fill">場所を追加</button></form>
     <p class="note">種類を選ぶと、その名前（自宅・職場など）で登録します。名前を自分で付けたいときは「その他」を選んでください。</p></section>
 
+  <section id="marks">${head('印',markList().filter(x=>!x.hidden).length+'個を表示')}<div class="mkedit">${markList().map((x,i,L)=>`<div class="mkrow ${x.hidden?'off':''}">
+      <i class="mk" id="mkpv-${x.k}" style="--mk:${x.color}">${esc(x.sym)}</i>
+      <input type="text" data-ch="mk" data-k="${x.k}" data-f="sym" value="${esc(x.sym)}" maxlength="2" aria-label="記号" class="mk-sym">
+      <input type="text" data-ch="mk" data-k="${x.k}" data-f="label" value="${esc(x.label)}" maxlength="20" aria-label="名前" class="mk-label">
+      <input type="color" data-ch="mk" data-k="${x.k}" data-f="color" value="${x.color}" aria-label="${esc(x.label)}の色" class="mk-color">
+      <label class="mk-show"><input type="checkbox" data-ch="mk" data-k="${x.k}" data-f="hidden" ${x.hidden?'':'checked'}>表示</label>
+      <span class="mk-ord"><button class="pill sm" data-act="mkup" data-k="${x.k}" ${i===0?'disabled':''} aria-label="${esc(x.label)}を上へ">↑</button><button class="pill sm" data-act="mkdown" data-k="${x.k}" ${i===L.length-1?'disabled':''} aria-label="${esc(x.label)}を下へ">↓</button></span>
+      ${MKDEF.some(d=>d.k===x.k)?'<span class="mk-del"></span>':`<button class="pill sm mk-del" data-act="mkdel" data-k="${x.k}">削除</button>`}
+      ${x.k==='plan'?'<span class="note mk-note">まだ決まっていない予定に付ける印。詳細や日付の一覧の「確定にする」で外れて、状態が確定になります。</span>':''}
+    </div>`).join('')}</div>
+    <div class="btns" style="margin-top:10px"><button class="pill sm fill" data-act="mkadd">＋ 印を追加</button><button class="pill sm" data-act="mkreset">最初の状態に戻す</button></div>
+    <p class="note">記号（1〜2文字）・名前・色を変えられます。「表示」を外した印は、予定に付けるときの選択肢から消えます（付いている予定には出たままです）。最初からある印は削除できません。</p></section>
+
   <section>${head('記念日・誕生日',ANV.length+'件')}<div class="rows">${ANV.map(a=>`<button class="row av-row" data-act="avedit" data-id="${esc(a.id)}" style="grid-template-columns:72px minmax(0,1fr) auto"><span>${a.mo}月${a.day}日</span><span>${avLabel(a,ds(new Date(pd(TODAY).getFullYear()+((a.mo*100+a.day)<(pd(TODAY).getMonth()+1)*100+pd(TODAY).getDate()?1:0),a.mo-1,1)))}${a.year?`<span class="sub">（${a.year}年〜）</span>`:''}</span><span class="r sub">編集</span></button>`).join('')||'<div class="row dim" style="grid-template-columns:1fr"><span>記念日はまだありません。</span></div>'}</div>
     <div class="btns" style="margin-top:10px"><button class="pill sm fill" data-act="avadd" data-d="${TODAY}">＋ 記念日を追加</button></div>
     <p class="note">誕生日や記念日を登録すると、毎年同じ日にカレンダーと「今日」に表示します。カレンダーの日付を押した一覧の「＋ 記念日」からも登録できます。</p></section>
@@ -605,7 +625,7 @@ function vDayList(d){
   return `<div class="phead"><h2>${jd(d)}${holiday(d)?` <span class="sub">${esc(holiday(d))}</span>`:''}</h2>${x}</div>
   <div class="dl-adds"><button class="pill fill dl-add" data-act="dladd" data-d="${d}">＋ この日に予定を追加</button><button class="pill dl-av" data-act="avadd" data-d="${d}" data-list="${d}">＋ 記念日</button></div>
   ${(av=>av.length?`<div class="dlist av-list">${av.map(a=>`<div class="dli av-row"><button class="dli-main" data-act="avedit" data-id="${esc(a.id)}" data-d="${d}" data-list="${d}"><span class="dli-t">毎年</span><span class="dli-b"><span class="dli-n">${avLabel(a,d)}</span></span><span class="sub dli-s">${AVK[a.kind]?AVK[a.kind][1]:''}</span></button><button class="pill sm" data-act="avedit" data-id="${esc(a.id)}" data-d="${d}" data-list="${d}">編集</button></div>`).join('')}</div>`:'')(annivOn(d))}
-  <div class="dlist">${es.length?es.map(e=>`<div class="dli st-${stOf(e,d)}"><button class="dli-main" data-act="sel" data-d="${d}" data-id="${e.id}" data-list="${d}"><span class="dli-t">${tlab(e)}</span><span class="dli-b"><span class="dli-n"><i class="dot ${e.cat}"></i>${mkHtml(e)}${esc(e.t)}</span>${e.p?`<span class="sub">${esc(e.p)}</span>`:''}</span><span class="sub dli-s">${ST[stOf(e,d)]}</span></button>${okUrl(e.url)?`<a class="pill sm" href="${esc(e.url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(e.t)} のサイトを開く">↗</a>`:''}<button class="pill sm" data-act="dledit" data-d="${d}" data-id="${e.id}">編集</button></div>`).join(''):'<p class="sub dl-empty">この日の予定はありません。</p>'}</div>`;
+  <div class="dlist">${es.length?es.map(e=>`<div class="dli st-${stOf(e,d)}"><button class="dli-main" data-act="sel" data-d="${d}" data-id="${e.id}" data-list="${d}"><span class="dli-t">${tlab(e)}</span><span class="dli-b"><span class="dli-n"><i class="dot ${e.cat}"></i>${mkHtml(e)}${esc(e.t)}</span>${e.p?`<span class="sub">${esc(e.p)}</span>`:''}</span><span class="sub dli-s">${ST[stOf(e,d)]}</span></button>${okUrl(e.url)?`<a class="pill sm" href="${esc(e.url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(e.t)} のサイトを開く">↗</a>`:''}${e.mark==='plan'?`<button class="pill sm fill" data-act="mkconfirm" data-d="${d}" data-id="${e.id}">確定</button>`:''}<button class="pill sm" data-act="dledit" data-d="${d}" data-id="${e.id}">編集</button></div>`).join(''):'<p class="sub dl-empty">この日の予定はありません。</p>'}</div>`;
 }
 function vSide(){
   if(sel.list&&!sel.id) return vDayList(sel.list);
@@ -616,10 +636,11 @@ function vSide(){
   const ya=r?{a:r.A.p,b:r.B.p,min:r.deadline}:(e.fp&&e.p&&e.fp!==e.p?{a:e.fp,b:e.p,min:e.allDay?null:m(e.s)-S.arrPrep-S.buffer}:null);
   const tv=ya?`<div class="btns" style="margin-top:10px"><a class="pill sm" href="${esc(yahooUrl(ya.a,ya.b,sel.d,ya.min,4))}" target="_blank" rel="noopener noreferrer">経路を確認（Yahoo!乗換案内）↗</a><span class="sub">${esc(ya.a)} → ${esc(ya.b)}${ya.min!=null?'・'+f(ya.min)+' 着':''}</span></div>`:'';
 
-  return `<div class="phead"><h2><i class="dot ${e.cat}"></i>${esc(e.t)}</h2>${x}</div>
+  const pc=e.mark==='plan'?`<div class="plan-box"><span>${mkHtml(e)}まだ決まっていない予定です。</span><button class="pill sm fill" data-act="mkconfirm" data-d="${sel.d}" data-id="${e.id}">確定にする</button></div>`:'';
+  return `<div class="phead"><h2><i class="dot ${e.cat}"></i>${esc(e.t)}</h2>${x}</div>${pc}
   ${okUrl(e.url)?`<a class="pill fill urlgo" href="${esc(e.url)}" target="_blank" rel="noopener noreferrer">サイトを開く ↗</a>`:''}
   <section><dl class="kv"><dt>日時</dt><dd>${jd(sel.d)} ${tlab(e)}</dd>${e.fp?`<dt>出発場所</dt><dd>${esc(e.fp)}</dd>`:''}<dt>${e.fp?'到着場所':'場所'}</dt><dd>${esc(e.p||'—')}</dd><dt>カテゴリ</dt><dd>${CAT[e.cat]}</dd>
-  <dt>印</dt><dd><span class="mkpick" role="group" aria-label="印">${Object.keys(MK).map(k=>`<button class="mkb mk-${k}" data-act="mark" data-k="${k}" aria-pressed="${e.mark===k}" title="${MK[k][1]}"><i class="mk mk-${k}">${MK[k][0]}</i><span>${MK[k][1]}</span></button>`).join('')}</span></dd>
+  <dt>印</dt><dd><span class="mkpick" role="group" aria-label="印">${Object.keys(MK).concat(e.mark&&MKA[e.mark]&&!MK[e.mark]?[e.mark]:[]).map(k=>`<button class="mkb mk-${k}" style="--mk:${MKA[k][2]}" data-act="mark" data-k="${k}" aria-pressed="${e.mark===k}" title="${esc(MKA[k][1])}"><i class="mk mk-${k}" style="--mk:${MKA[k][2]}">${esc(MKA[k][0])}</i><span>${esc(MKA[k][1])}</span></button>`).join('')}</span></dd>
   <dt>状態</dt><dd>${stOf(e,sel.d)!==e.st?`<span class="acc">${ST[stOf(e,sel.d)]}</span><span class="sub">（時刻により自動）</span><br>`:''}${ed?`<select id="stSel" data-ch="st" aria-label="状態">${['tentative','confirmed','postponed','cancelled'].concat(['tentative','confirmed','postponed','cancelled'].includes(e.st)?[]:[e.st]).map(k=>`<option value="${k}" ${e.st===k?'selected':''}>${ST[k]}</option>`).join('')}</select>`:ST[stOf(e,sel.d)]}</dd>
   <dt>動かせるか</dt><dd>${e.fixed?'固定':'可動'}</dd>${rule?`<dt>繰り返し</dt><dd>毎週 ${rule.days.map(x=>WD[x]).join('・')}${rule.until?'（'+jd(rule.until)+'まで）':''}</dd>`:''}${e.notes?`<dt>メモ</dt><dd>${esc(e.notes)}</dd>`:''}</dl><div class="btns" style="margin-top:14px"><button class="pill sm" data-act="edit">編集</button></div>${tv}</section>`;
 }
@@ -737,7 +758,18 @@ document.addEventListener('click',ev=>{
   const b=ev.target.closest('[data-act]'); if(!b) return; const a=b.dataset.act, d=b.dataset;
   if(a==='nav'){route=d.r; if(route==='calendar'){S.view='month';S.cur=TODAY;MS=null} /* メニューから開くカレンダーは常に今月の月表示 */closeAll();try{location.hash=route}catch(e){} render(true);$('main').scrollTop=0}
   else if(a==='openurl'){ev.preventDefault();ev.stopPropagation();const u=okUrl(d.url);if(u)window.open(u,'_blank','noopener')}
-  else if(a==='mark'){const e=find(sel.d,sel.id); if(e) updateEvent(sel.d,sel.id,{mark:e.mark===d.k?'':d.k})}
+  else if(a==='mark'){const e=find(sel.d,sel.id); if(!e) return; const k=e.mark===d.k?'':d.k;
+    /* 「予定」を付けると状態を未確定に（確定などからの切り替え） */
+    updateEvent(sel.d,sel.id,k==='plan'&&e.st==='confirmed'?{mark:k,st:'tentative'}:{mark:k})}
+  else if(a==='mkconfirm'){const e=find(d.d,d.id); if(!e) return; updateEvent(d.d,d.id,{mark:'',st:'confirmed'}); toast('確定にしました')}
+  else if(a==='mkadd'){const L=markList(); if(L.length>=40){toast('印は40個までです');return}
+    const used=new Set(L.map(x=>x.k)); let k; do{k='c'+Math.random().toString(36).slice(2,8)}while(used.has(k)||!/^[a-z][a-z0-9]*$/.test(k));
+    L.push({k,sym:'●',label:'新しい印',color:'#8a6d3b'}); saveMarks(L)}
+  else if(a==='mkdel'){const L=markList(), x=L.find(m=>m.k===d.k); if(!x) return;
+    const n=STORE.filter(e=>e.mark===x.k).length+SERIES.filter(e=>e.mark===x.k).length;
+    if(!confirm(`印「${x.label}」を削除しますか？`+(n?`\n付いている予定（${n}件）からは印が見えなくなります。`:''))) return; saveMarks(L.filter(m=>m!==x))}
+  else if(a==='mkup'||a==='mkdown'){const L=markList(), i=L.findIndex(m=>m.k===d.k), j=i+(a==='mkup'?-1:1); if(i<0||j<0||j>=L.length) return; [L[i],L[j]]=[L[j],L[i]]; saveMarks(L)}
+  else if(a==='mkreset'){if(confirm('印を最初の状態（名前・記号・色・並び）に戻しますか？\n追加した印は消えます。'))saveMarks(MKDEF.map(x=>Object.assign({},x)))}
   else if(a==='sel'&&!d.list&&b.closest('.mcell')){sel={d:d.d,id:null,list:d.d};render();openSide()}
   else if(a==='sel'){sel=d.list?{d:d.d,id:d.id,list:d.list}:{d:d.d,id:d.id};render();openSide()}
   else if(a==='avadd'){LISTRET=d.list||null;annivSheet(null,d.d)}
@@ -782,6 +814,14 @@ document.addEventListener('click',ev=>{
 document.addEventListener('change',ev=>{
   const c=ev.target.dataset.ch; if(!c) return;
   if(c==='st'){updateEvent(sel.d,sel.id,{st:ev.target.value})}
+  else if(c==='mk'){const L=markList(), x=L.find(m=>m.k===ev.target.dataset.k), f=ev.target.dataset.f; if(!x) return;
+    let v=f==='hidden'?!ev.target.checked:ev.target.value.trim();
+    if(f==='sym'&&(!v||[...v].length>2)){toast('記号は1〜2文字にしてください');ev.target.value=x.sym;return}
+    if(f==='label'&&(!v||v.length>20)){toast('名前は1〜20文字にしてください');ev.target.value=x.label;return}
+    if(f==='color'&&!/^#[0-9a-fA-F]{6}$/.test(v)) return;
+    x[f]=v; saveMarks(L,true);
+    const pv=document.getElementById('mkpv-'+x.k); if(pv){pv.textContent=x.sym;pv.style.setProperty('--mk',x.color)}
+    const row=ev.target.closest('.mkrow'); if(row) row.classList.toggle('off',!!x.hidden)}
   else if(c==='dtodo'){setTodo(ev.target.dataset.id,{done:ev.target.checked})}
   else if(c==='pkind'){const i=ev.target.form&&ev.target.form.querySelector('[name="name"]');if(i){const o=ev.target.value==='other';i.hidden=!o;i.disabled=!o;i.required=o;if(o)i.focus()}}
   else if(c==='sort'){S.sort=ev.target.value;render();saveSettings()}
@@ -795,6 +835,7 @@ document.addEventListener('click',ev=>{
   const y=ev.clientY-col.getBoundingClientRect().top, min=Math.max(0,Math.min(23*60+30,Math.floor(y/(40/60)/30)*30));
   S.cur=col.dataset.d; closeAll(); if(App.openEditor) App.openEditor(col.dataset.d,null,{s:f(min)});
 });
+function saveMarks(L,quiet){if(refuseOffline())return;S.marks=L;buildMK();if(!quiet)render();clearTimeout(saveMarks.h);saveMarks.h=setTimeout(()=>send(()=>Api.put('/settings/marks',{marks:S.marks})),quiet?600:0)}
 function saveSettings(){clearTimeout(saveSettings.h);saveSettings.h=setTimeout(()=>send(()=>Api.put('/settings',{depPrep:S.depPrep,arrPrep:S.arrPrep,buffer:S.buffer,sort:S.sort})),400)}
 document.addEventListener('submit',ev=>{
   const fm=ev.target.closest('[data-form]'); if(!fm) return; ev.preventDefault(); if(refuseOffline()) return;
@@ -903,7 +944,7 @@ function netBanner(){const n=QN(), el=$('offline');
 addEventListener('online',()=>{netBanner();if(OFFSTART){OFFSTART=false;return startApp().catch(err=>{if(err.status!==401&&err.status!==0)showLogin()})}poll()}); addEventListener('offline',netBanner); addEventListener('offlineq',netBanner);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){tick();poll()}});
 setInterval(tick,60000);
-window.App={afterEdit(){const d=LISTRET;LISTRET=null;if(d){sel={d,id:null,list:d};render();openSide()}},endM,tlab,MK,mkHtml,yahooUrl,PLC:()=>PLC,stOf,evOn,find,addEvent,updateEvent,deleteEvent,isSeries,seriesRule,askScope,preview,sheet,closeAll,toast,render:()=>render(),util:{m,f,esc,jd,addD},CAT,ST,openEditor:null,
+window.App={MKA,afterEdit(){const d=LISTRET;LISTRET=null;if(d){sel={d,id:null,list:d};render();openSide()}},endM,tlab,MK,mkHtml,yahooUrl,PLC:()=>PLC,stOf,evOn,find,addEvent,updateEvent,deleteEvent,isSeries,seriesRule,askScope,preview,sheet,closeAll,toast,render:()=>render(),util:{m,f,esc,jd,addD},CAT,ST,openEditor:null,
   get PLACES(){return PLACES}, get TODAY(){return TODAY}, get NOW(){return NOW},
   /* 機能スクリプト用（public/*.js）。ext.connect()/ext.stats() は画面HTMLを返す。ext.prefs は設定画面に足すセクションHTMLを返す関数の配列。
      ext.travel(r,d,toId) は詳細パネルの移動欄に足すHTML（r は calc() の結果。経路が無い区間では r.pick が null）。 */

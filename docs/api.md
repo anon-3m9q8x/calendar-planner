@@ -84,3 +84,11 @@ Settings { depPrep:int, arrPrep:int, buffer:int, sort:"fast"|"cheap"|"tr"|"walk"
 - `DELETE /anniversaries/:id` … 削除
 
 2月29日はうるう年以外は2月28日に表示する（クライアント側）。
+
+## 印（mark）
+
+- Event / Series / ex の `mark` は空文字（印なし）か、英小文字で始まる16文字以内のキー。
+  既定の印：`plan`（予定＝未決）・`star`・`heart`・`flag`・`check`・`alert`・`question`。
+- `PUT /settings/marks` … 印の一覧を保存する。`{ marks: [{ k, sym, label, color, hidden }] }`
+  （40個まで、sym は1〜2文字、label は1〜20文字、color は `#rrggbb`）。`/bootstrap` の `settings.marks` で返る。
+  空配列なら既定の一覧に戻る。

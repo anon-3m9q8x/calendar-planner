@@ -2,7 +2,7 @@ import express from 'express';
 import { Prisma } from '@prisma/client';
 import {
   prisma, HttpError, wrap, V, requireObject, parseIfMatch,
-  CATS, STS, MARKS, KINDS, MODES, SORTS, TZ, toUtc, dateOnly, fmtDate, fmtHm, addDays,
+  CATS, STS, MARKS, MARK_RE, KINDS, MODES, SORTS, TZ, toUtc, dateOnly, fmtDate, fmtHm, addDays,
 } from './util.js';
 
 export const DEFAULT_SETTINGS = { depPrep: 5, arrPrep: 5, buffer: 10, sort: 'fast' };
@@ -96,7 +96,7 @@ function validateEvent(b, cur) {
   v.bool(b, 'allDay');
   v.hm(b, 's'); v.hm(b, 'e');
   v.str(b, 't', { max: 200, required: req });
-  v.str(b, 'p', { max: 200 }); v.str(b, 'fp', { max: 200 }); v.url(b, 'url'); v.oneOf(b, 'mark', MARKS); v.trip(b, 'trip');
+  v.str(b, 'p', { max: 200 }); v.str(b, 'fp', { max: 200 }); v.url(b, 'url'); v.mark(b, 'mark'); v.trip(b, 'trip');
   v.oneOf(b, 'cat', CATS, { required: req });
   v.oneOf(b, 'st', STS);
   v.bool(b, 'fixed');
@@ -160,7 +160,7 @@ function validateSeries(b, cur) {
   const req = !cur;
   v.str(b, 't', { max: 200, required: req });
   v.bool(b, 'allDay'); v.hm(b, 's'); v.hm(b, 'e');
-  v.str(b, 'p', { max: 200 }); v.str(b, 'fp', { max: 200 }); v.url(b, 'url'); v.oneOf(b, 'mark', MARKS); v.trip(b, 'trip');
+  v.str(b, 'p', { max: 200 }); v.str(b, 'fp', { max: 200 }); v.url(b, 'url'); v.mark(b, 'mark'); v.trip(b, 'trip');
   v.oneOf(b, 'cat', CATS, { required: req });
   v.oneOf(b, 'st', STS);
   v.bool(b, 'fixed');
@@ -235,7 +235,7 @@ function validateException(b) {
     return { cancelled: true, override: {} };
   }
   for (const k of Object.keys(b)) if (!OVERRIDE_KEYS.includes(k)) v.err(k, 'この項目は指定できません');
-  v.str(b, 't', { max: 200 }); v.hm(b, 's'); v.hm(b, 'e'); v.str(b, 'p', { max: 200 }); v.str(b, 'fp', { max: 200 }); v.url(b, 'url'); v.oneOf(b, 'mark', MARKS); v.trip(b, 'trip');
+  v.str(b, 't', { max: 200 }); v.hm(b, 's'); v.hm(b, 'e'); v.str(b, 'p', { max: 200 }); v.str(b, 'fp', { max: 200 }); v.url(b, 'url'); v.mark(b, 'mark'); v.trip(b, 'trip');
   v.oneOf(b, 'cat', CATS); v.oneOf(b, 'st', STS); v.bool(b, 'fixed'); v.bool(b, 'allDay'); v.str(b, 'notes', { max: 5000 });
   if (!v.errors.s && !v.errors.e && typeof b.s === 'string' && typeof b.e === 'string' && b.s >= b.e) v.err('e', '終了時刻は開始時刻より後にしてください');
   v.throwIf();
@@ -360,6 +360,29 @@ router.put('/settings', wrap(async (req, res) => {
   const merged = Object.assign({}, (cur && cur.settings && typeof cur.settings === 'object') ? cur.settings : {}, s);
   await prisma.user.update({ where: { id: req.userId }, data: { settings: merged, changeSeq: { increment: 1 } } });
   res.json(s);
+}));
+
+// 印の一覧（名前・記号・色・非表示、独自の印の追加）。User.settings.marks に保存する
+router.put('/settings/marks', wrap(async (req, res) => {
+  const b = requireObject(req.body);
+  const list = b.marks;
+  const bad = (m) => { throw new HttpError(422, 'validation', m); };
+  if (!Array.isArray(list) || list.length > 40) bad('印は40個までです');
+  const seen = new Set();
+  const marks = list.map((x) => {
+    if (!x || typeof x !== 'object' || Array.isArray(x)) bad('印の形式が正しくありません');
+    const k = x.k, sym = typeof x.sym === 'string' ? x.sym.trim() : '', label = typeof x.label === 'string' ? x.label.trim() : '';
+    if (typeof k !== 'string' || !MARK_RE.test(k) || seen.has(k)) bad('印のキーが正しくありません');
+    seen.add(k);
+    if (!sym || [...sym].length > 2) bad('記号は1〜2文字にしてください');
+    if (!label || label.length > 20) bad('印の名前は1〜20文字にしてください');
+    if (typeof x.color !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(x.color)) bad('色の指定が正しくありません');
+    return { k, sym, label, color: x.color.toLowerCase(), hidden: !!x.hidden };
+  });
+  const cur = await prisma.user.findUnique({ where: { id: req.userId }, select: { settings: true } });
+  const merged = Object.assign({}, (cur && cur.settings && typeof cur.settings === 'object') ? cur.settings : {}, { marks });
+  await prisma.user.update({ where: { id: req.userId }, data: { settings: merged, changeSeq: { increment: 1 } } });
+  res.json({ marks });
 }));
 
 export default router;
