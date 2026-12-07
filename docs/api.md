@@ -91,4 +91,4 @@ Settings { depPrep:int, arrPrep:int, buffer:int, sort:"fast"|"cheap"|"tr"|"walk"
   既定の印：`plan`（予定＝未決）・`star`・`heart`・`flag`・`check`・`alert`・`question`。
 - `PUT /settings/marks` … 印の一覧を保存する。`{ marks: [{ k, sym, label, color, hidden }] }`
   （40個まで、sym は1〜2文字、label は1〜20文字、color は `#rrggbb`）。`/bootstrap` の `settings.marks` で返る。
-  空配列なら既定の一覧に戻る。
+  空配列は「印なし」。一度も保存していない（`settings.marks` がない）ときは既定の一覧を使う。
