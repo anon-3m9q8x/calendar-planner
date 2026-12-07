@@ -310,3 +310,18 @@ model WidgetToken {
   createdAt DateTime  @default(now()) @db.Timestamptz
   lastUsed  DateTime? @db.Timestamptz
 }
+
+// 記念日・誕生日（毎年同じ月日にカレンダーへ出す）
+model Anniversary {
+  id        String   @id @default(uuid()) @db.Uuid
+  ownerId   String   @db.Uuid
+  title     String
+  kind      String   @default("anniv") // birthday | anniv
+  month     Int
+  day       Int
+  year      Int?     // 起点の年（生まれた年・始まった年）。あれば「◯歳」「◯周年」を出す
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  @@index([ownerId])
+}

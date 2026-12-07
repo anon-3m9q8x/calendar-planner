@@ -64,15 +64,17 @@ const conflict = (current) => new HttpError(409, 'conflict', '他の変更と競
 // ---------- bootstrap / changes ----------
 router.get('/bootstrap', wrap(async (req, res) => {
   const ownerId = req.userId;
-  const [user, events, series, places, routes, daytodos] = await Promise.all([
+  const [user, events, series, places, routes, daytodos, annivs] = await Promise.all([
     prisma.user.findUnique({ where: { id: ownerId } }),
     prisma.event.findMany({ where: { ownerId, deletedAt: null }, orderBy: [{ date: 'asc' }, { startAt: 'asc' }] }),
     prisma.series.findMany({ where: { ownerId, deletedAt: null }, include: { exceptions: true }, orderBy: { createdAt: 'asc' } }),
     prisma.place.findMany({ where: { ownerId, deletedAt: null }, orderBy: { createdAt: 'asc' } }),
     prisma.route.findMany({ where: { ownerId, deletedAt: null }, orderBy: { createdAt: 'asc' } }),
     prisma.dayTodo.findMany({ where: { ownerId }, orderBy: [{ date: 'asc' }, { sort: 'asc' }, { createdAt: 'asc' }], take: 3000 }),
+    prisma.anniversary.findMany({ where: { ownerId }, orderBy: [{ month: 'asc' }, { day: 'asc' }, { createdAt: 'asc' }] }),
   ]);
   res.json({
+    annivs: annivs.map((a) => ({ id: a.id, title: a.title, kind: a.kind, mo: a.month, day: a.day, year: a.year })),
     daytodos: daytodos.map((t) => ({ id: t.id, d: fmtDate(t.date), title: t.title, done: t.done, sort: t.sort })),
     events: events.map(eventOut), series: series.map(seriesOut), places: places.map(placeOut), routes: routes.map(routeOut),
     settings: { ...DEFAULT_SETTINGS, ...(user.settings || {}) }, cursor: user.changeSeq,

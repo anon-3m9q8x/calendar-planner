@@ -64,3 +64,23 @@ Settings { depPrep:int, arrPrep:int, buffer:int, sort:"fast"|"cheap"|"tr"|"walk"
 |---|---|
 | GET /pub/widget | `Authorization: Bearer cpw_…`（または `?k=`）→ `{date, now, events, tomorrow, todos}`（日本時間の今日） |
 | GET /pub/widget.html?k=cpw_… | 同じ内容の小さな HTML（10分ごとに自動更新）。Web ページ表示型のウィジェットアプリ用 |
+
+## 記念日・誕生日（Anniversary）
+
+毎年同じ月日に表示する項目。`/bootstrap` の `annivs` にも全件入る。
+
+| 項目 | 型 | 説明 |
+|---|---|---|
+| id | string | |
+| title | string | 名前（100文字まで） |
+| kind | `birthday` \| `anniv` | 誕生日／記念日 |
+| mo | int | 月（1〜12） |
+| day | int | 日（1〜31。その月にない日は 422） |
+| year | int \| null | 始まりの年（生まれた年など）。あると「◯歳」「◯周年」を表示 |
+
+- `GET /anniversaries` … 全件（月日順）
+- `POST /anniversaries` … 作成（title・mo・day 必須）
+- `PATCH /anniversaries/:id` … 変更
+- `DELETE /anniversaries/:id` … 削除
+
+2月29日はうるう年以外は2月28日に表示する（クライアント側）。

@@ -307,3 +307,17 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
   body.side-off .side{display:none}
   body.side-off .bd-scene{width:calc(100% - 240px)}
 }
+/* 記念日・誕生日 */
+.av{display:inline-grid;place-items:center;min-width:1.35em;height:1.35em;margin-right:5px;border-radius:50%;font-style:normal;font-weight:700;font-size:.78em;line-height:1;vertical-align:.08em;color:#fff;background:var(--avc)}
+.av-birthday{--avc:#D4608A}.av-anniv{--avc:#B8862B}
+.mkb:has(input[value="birthday"]){--mk:#D4608A}.mkb:has(input[value="anniv"]){--mk:#B8862B}
+.av-n{display:inline-block;margin-left:6px;padding:0 7px;border-radius:999px;font-size:.8em;line-height:1.6;color:var(--fg);background:color-mix(in srgb,var(--avc,#D4608A) 18%,transparent);border:1px solid color-mix(in srgb,#D4608A 35%,transparent)}
+.me.av-me{font-weight:600}
+.me .av{margin-right:3px;font-size:.72em}
+.av-list{border-top:1px solid var(--fg);margin-bottom:14px}
+.av-list .dli{background:linear-gradient(90deg,color-mix(in srgb,#D4608A 9%,transparent),transparent 70%)}
+.dl-adds{display:flex;gap:8px;margin:0 0 14px}
+.dl-adds .dl-add{flex:1;margin:0}
+.dl-adds .dl-av{flex:none}
+.row.av-today{background:linear-gradient(90deg,color-mix(in srgb,#D4608A 14%,transparent),transparent 75%)}
+.tg-all .av-b{text-decoration:none}
