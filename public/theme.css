@@ -399,3 +399,10 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 .kv-tm{color:#3f7389}
 :root[data-theme="dark"] .ed-leg-h,:root[data-theme="dark"] .kv-tm{color:#8cc0d6}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ed-leg-h,:root:not([data-theme="light"]) .kv-tm{color:#8cc0d6}}
+/* 空き時間にかんたん登録 */
+.tg .b.k-gap{pointer-events:auto;cursor:pointer;text-align:left;font-family:inherit}
+.tg .b.k-gap:hover,.tg .b.k-gap:focus-visible{background:linear-gradient(90deg,color-mix(in srgb,#3d7a52 16%,transparent),transparent 85%)}
+.tg .b.k-gap:hover::after{content:"＋";position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:14px}
+.gap-add{justify-self:end;color:#3d7a52;border-color:color-mix(in srgb,#3d7a52 45%,transparent);min-height:30px}
+.dli.gap-dli{grid-template-columns:auto minmax(0,1fr) auto}
+.row.gap-row{align-items:center}
