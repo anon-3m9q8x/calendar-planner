@@ -98,3 +98,7 @@ Settings { depPrep:int, arrPrep:int, buffer:int, sort:"fast"|"cheap"|"tr"|"walk"
 Event / Series / ex に、前の移動の時間帯 `tbs`〜`tbe` と後の移動の時間帯 `tas`〜`tae`（"HH:MM"、空文字＝登録なし。開始と終了は両方必要で、開始＜終了）。
 以前の `tb` / `ta`（分）も読み取れる（時間帯が空のとき、開始の tb 分前〜開始、終了〜終了の ta 分後として扱う）。時間帯を保存するときは tb / ta を 0 にする。
 移動の時間帯がほかの予定にかかると、画面で警告を出す（クライアント側）。
+
+## 帰りの出発場所（rfp）
+
+Event / Series / ex に `rfp`（帰りの出発場所、200文字まで。空＝予定の場所 `p` から）。行きの出発場所は従来どおり `fp`。

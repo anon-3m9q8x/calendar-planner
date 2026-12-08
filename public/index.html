@@ -284,7 +284,7 @@ function setData(b){
 }
 function wipeData(){STORE=[];SERIES=[];PLC=[];RLIST=[];ROUTES={};PLACES=[];DTODO=[];ANV=[];CURSOR=null;LOADED=false;sel={d:TODAY,id:null};Q=Promise.resolve();PENDING=0;IDMAP={}}
 
-const FIELDS=['t','s','e','p','fp','url','mark','tb','ta','tbs','tbe','tas','tae','cat','st','fixed','allDay','notes'];
+const FIELDS=['t','s','e','p','fp','rfp','url','mark','tb','ta','tbs','tbe','tas','tae','cat','st','fixed','allDay','notes'];
 /* 予定の URL：http(s) だけを開く。一覧の行では ↗ を押すとすぐサイトへ飛ぶ */
 /* Yahoo!乗換案内の検索 URL（出発地・到着地・日付・到着時刻を入れた状態で開く）。登録した場所に住所があれば住所で検索 */
 const placeQ=n=>{const x=PLC.find(p=>p.name===n);return (x&&x.address)||n};
@@ -435,7 +435,7 @@ const trvIc=(e,d,W)=>{const ws=(W||trvWarns(d))[e.id];return ws?`<span class="tr
 /* 一覧に出す「移動」の行。予定と同じ並び（時刻順）に混ぜて表示する */
 function trvItems(d){const L=evOn(d).filter(live2);return L.flatMap(e=>trvWin(e).map(w=>({k:'trv',s:w.s,e:w.e,w,ev:e,bad:L.some(x=>x!==e&&m(x.s)<w.e&&endM(x)>w.s)})))}
 const trvLabel=t=>t.w.k==='b'?`移動 → ${esc(t.ev.t)}`:`移動（${esc(t.ev.t)}のあと）`;
-const trvWhere=t=>t.w.k==='b'?esc([t.ev.fp,t.ev.p].filter(Boolean).join(' → ')):esc(t.ev.p?t.ev.p+' から':'');
+const trvWhere=t=>t.w.k==='b'?esc([t.ev.fp,t.ev.p].filter(Boolean).join(' → ')):esc(t.ev.rfp||t.ev.p?(t.ev.rfp||t.ev.p)+' から':'');
 const trvRow=(t,d)=>`<button class="row trv-item ${t.bad?'trv-bad':''}" data-act="sel" data-d="${d}" data-id="${t.ev.id}" title="${esc(t.ev.t)}の${t.w.k==='b'?'前':'後'}の移動"><span>${f(t.s)}–${f(t.e)}</span><span><i class="trv-mk" aria-hidden="true">移</i>${trvLabel(t)}</span><span class="sub pl">${trvWhere(t)}</span><span class="r sub">${t.bad?'<b class="trv-bad-t">▲ 重なり</b>':dur(t.e-t.s)}</span></button>`;
 /* 予定と移動を時刻順に並べる（終日は先頭。同じ時刻なら予定を先に） */
 const withTrv=(es,d)=>withGaps(es.map(e=>({k:'ev',s:e.allDay||!e.s?-1:m(e.s),ev:e})).concat(trvItems(d).filter(t=>es.includes(t.ev))).sort((a,b)=>a.s-b.s||(a.k==='ev'?-1:1)));
@@ -682,7 +682,9 @@ function vSide(){
   const ta=tw?`<div class="trv-alert" role="alert"><b>▲ 移動時間が重なっています</b><ul>${tw.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`:'';
   return `<div class="phead"><h2><i class="dot ${e.cat}"></i>${esc(e.t)}</h2>${x}</div>${pc}${ta}
   ${okUrl(e.url)?`<a class="pill fill urlgo" href="${esc(e.url)}" target="_blank" rel="noopener noreferrer">サイトを開く ↗</a>`:''}
-  <section><dl class="kv"><dt>日時</dt><dd>${jd(sel.d)} ${tlab(e)}</dd>${e.fp?`<dt>出発場所</dt><dd>${esc(e.fp)}</dd>`:''}<dt>${e.fp?'到着場所':'場所'}</dt><dd>${esc(e.p||'—')}</dd>${tws.length?`<dt>移動時間</dt><dd>${tws.map(w=>`${w.k==='b'?'前':'後'} ${f(w.s)}〜${f(w.e)}（${dur(w.e-w.s)}）`).join('<br>')}</dd>`:''}<dt>カテゴリ</dt><dd>${CAT[e.cat]}</dd>
+  <section><dl class="kv"><dt>日時</dt><dd>${jd(sel.d)} ${tlab(e)}</dd><dt>場所</dt><dd>${esc(e.p||'—')}</dd>${(()=>{const wb=tws.find(w=>w.k==='b'),wa=tws.find(w=>w.k==='a'),tm=w=>w?`<span class="kv-tm">${f(w.s)}〜${f(w.e)}（${dur(w.e-w.s)}）</span>`:'';
+    return (e.fp||wb?`<dt>行き</dt><dd>${e.fp?`${esc(e.fp)} → ${esc(e.p||'予定の場所')}`:''}${e.fp&&wb?'<br>':''}${tm(wb)}</dd>`:'')+
+      (e.rfp||wa?`<dt>帰り</dt><dd>${e.rfp||wa?`${esc(e.rfp||e.p||'予定の場所')} から`:''}${wa?'<br>':''}${tm(wa)}</dd>`:'')})()}<dt>カテゴリ</dt><dd>${CAT[e.cat]}</dd>
   <dt>印</dt><dd><span class="mkpick" role="group" aria-label="印">${Object.keys(MK).concat(e.mark&&MKA[e.mark]&&!MK[e.mark]?[e.mark]:[]).map(k=>`<button class="mkb mk-${k}" style="--mk:${MKA[k][2]}" data-act="mark" data-k="${k}" aria-pressed="${e.mark===k}" title="${esc(MKA[k][1])}"><i class="mk mk-${k}" style="--mk:${MKA[k][2]}">${esc(MKA[k][0])}</i><span>${esc(MKA[k][1])}</span></button>`).join('')}</span></dd>
   <dt>状態</dt><dd>${stOf(e,sel.d)!==e.st?`<span class="acc">${ST[stOf(e,sel.d)]}</span><span class="sub">（時刻により自動）</span><br>`:''}${ed?`<select id="stSel" data-ch="st" aria-label="状態">${['tentative','confirmed','postponed','cancelled'].concat(['tentative','confirmed','postponed','cancelled'].includes(e.st)?[]:[e.st]).map(k=>`<option value="${k}" ${e.st===k?'selected':''}>${ST[k]}</option>`).join('')}</select>`:ST[stOf(e,sel.d)]}</dd>
   <dt>動かせるか</dt><dd>${e.fixed?'固定':'可動'}</dd>${rule?`<dt>繰り返し</dt><dd>毎週 ${rule.days.map(x=>WD[x]).join('・')}${rule.until?'（'+jd(rule.until)+'まで）':''}</dd>`:''}${e.notes?`<dt>メモ</dt><dd>${esc(e.notes)}</dd>`:''}</dl><div class="btns" style="margin-top:14px"><button class="pill sm" data-act="edit">編集</button></div>${tv}</section>`;

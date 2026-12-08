@@ -51,6 +51,7 @@ model Event {
   title     String
   place     String    @default("")
   fromPlace String    @default("")
+  returnFrom String   @default("") // 帰りの出発場所（空＝予定の場所から）
   url       String    @default("")
   mark      String    @default("")
   trip      Json?
@@ -82,6 +83,7 @@ model Series {
   tz         String            @default("Asia/Tokyo")
   place      String            @default("")
   fromPlace  String            @default("")
+  returnFrom String            @default("")
   url        String            @default("")
   mark       String            @default("")
   trip       Json?

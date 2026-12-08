@@ -389,3 +389,13 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tg .b.k-gap{color:#8fd0a3;border-left-color:#8fd0a3}}
 .tg-multi .b.k-gap{flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;font-size:10px;padding:0 3px;line-height:1.15}
 .tg-multi .b.k-gap span{max-width:100%}
+/* 編集画面：移動（行き・帰り） */
+.ed-move{border:1px solid var(--line);border-radius:10px;padding:10px 12px 12px;margin:4px 0 0;min-width:0}
+.ed-move legend{padding:0 6px;font-size:13px;color:var(--sub)}
+.ed-leg{display:grid;gap:6px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.ed-leg:last-of-type{border-bottom:0}
+.ed-leg-h{font-weight:700;font-size:13px;color:#3f7389}
+.ed-leg .ed-trv-row{margin-top:0}
+.kv-tm{color:#3f7389}
+:root[data-theme="dark"] .ed-leg-h,:root[data-theme="dark"] .kv-tm{color:#8cc0d6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ed-leg-h,:root:not([data-theme="light"]) .kv-tm{color:#8cc0d6}}

@@ -60,11 +60,11 @@
   function validTime(t) { return /^([01]\d|2[0-3]):[0-5]\d$/.test(t || ''); }
   function defaults(d) {
     var s = Math.min((Math.floor((App.NOW == null ? new Date().getHours() * 60 : App.NOW) / 60) + 1) * 60, 23 * 60), e = Math.min(s + 60, 23 * 60 + 59);
-    return { d: d, t: '', s: U().f(s), e: U().f(e), p: '', fp: '', url: '', mark: '', cat: 'life', st: 'tentative', fixed: false, allDay: false, open: false, tbs: '', tbe: '', tas: '', tae: '', notes: '', days: [], until: '' };
+    return { d: d, t: '', s: U().f(s), e: U().f(e), p: '', fp: '', rfp: '', url: '', mark: '', cat: 'life', st: 'tentative', fixed: false, allDay: false, open: false, tbs: '', tbe: '', tas: '', tae: '', notes: '', days: [], until: '' };
   }
   function fromEvent(ev, d) {
     var v = defaults(d);
-    v.t = ev.t || ''; v.p = ev.p || ''; v.fp = ev.fp || ''; v.url = ev.url || ''; v.mark = ev.mark || ''; v.cat = ev.cat || 'life'; v.st = ev.st || 'tentative';
+    v.t = ev.t || ''; v.p = ev.p || ''; v.fp = ev.fp || ''; v.rfp = ev.rfp || ''; v.url = ev.url || ''; v.mark = ev.mark || ''; v.cat = ev.cat || 'life'; v.st = ev.st || 'tentative';
     v.fixed = !!ev.fixed; v.allDay = !!ev.allDay; v.notes = ev.notes || '';
     // 移動の時間帯。以前の「分」だけの登録は、開始・終了の時刻から時間帯に直して表示する
     v.tbs = ev.tbs || ''; v.tbe = ev.tbe || ''; v.tas = ev.tas || ''; v.tae = ev.tae || '';
@@ -95,17 +95,22 @@
           '<div class="ed-f"><label for="ed-start">開始</label><input type="time" id="ed-start" value="' + esc(v.s) + '" aria-describedby="ed-err-time"></div>' +
           '<div class="ed-f"><label for="ed-end">終了</label><input type="time" id="ed-end" value="' + esc(v.open ? '' : v.e) + '" aria-describedby="ed-err-time"' + (v.open ? ' disabled' : '') + '></div>' +
           '</div><label class="ed-chk"><input type="checkbox" id="ed-open" data-ed="open"' + (v.open ? ' checked' : '') + '>終了時刻を決めない（「' + esc(v.s || '10:00') + '〜」のように開始だけ登録）</label>' +
-          '<div class="ed-trv">' +
-            trvRow('b', '前の移動（任意）', v.tbs, v.tbe) + trvRow('a', '後の移動（任意）', v.tas, v.tae) +
-          '</div><div class="sub ed-trv-note">移動する時間帯を「10:00〜11:00」のように入れます。空欄なら登録なし。ほかの予定と重なると警告を出します。</div>' +
-          '<div class="bad ed-err" id="ed-err-trv" role="alert"></div>' +
           '<div class="bad ed-err" id="ed-err-time" role="alert"></div></div>' +
-        '<div class="ed-2">' +
-          '<div class="ed-f"><label for="ed-from">出発場所</label>' +
-            '<input type="text" id="ed-from" list="ed-places" value="' + esc(v.fp) + '" autocomplete="off" placeholder="空欄＝直前の予定の場所"></div>' +
-          '<div class="ed-f"><label for="ed-place">到着場所（予定の場所）</label>' +
-            '<input type="text" id="ed-place" list="ed-places" value="' + esc(v.p) + '" autocomplete="off" placeholder="例：本社"></div>' +
-        '</div>' +
+        '<div class="ed-f"><label for="ed-place">場所（予定の場所）</label>' +
+          '<input type="text" id="ed-place" list="ed-places" value="' + esc(v.p) + '" autocomplete="off" placeholder="例：本社"></div>' +
+        /* 移動：行き・帰りそれぞれの出発場所と時間帯（どれも任意） */
+        '<fieldset class="ed-move"><legend>移動（任意）</legend>' +
+          '<div class="ed-leg"><div class="ed-leg-h">行き</div>' +
+            '<div class="ed-f"><label for="ed-from">出発場所</label>' +
+              '<input type="text" id="ed-from" list="ed-places" value="' + esc(v.fp) + '" autocomplete="off" placeholder="空欄＝直前の予定の場所"></div>' +
+            trvRow('b', '移動する時間帯', v.tbs, v.tbe, v.allDay) + '</div>' +
+          '<div class="ed-leg"><div class="ed-leg-h">帰り</div>' +
+            '<div class="ed-f"><label for="ed-rfrom">出発場所</label>' +
+              '<input type="text" id="ed-rfrom" list="ed-places" value="' + esc(v.rfp) + '" autocomplete="off" placeholder="空欄＝予定の場所から"></div>' +
+            trvRow('a', '移動する時間帯', v.tas, v.tae, v.allDay) + '</div>' +
+          '<div class="sub ed-trv-note">時間帯は「10:00〜11:00」のように入れます。空欄なら登録なし。ほかの予定と重なると警告を出します。</div>' +
+          '<div class="bad ed-err" id="ed-err-trv" role="alert"></div>' +
+        '</fieldset>' +
         '<datalist id="ed-places">' + (App.PLACES || []).map(function (p) { return '<option value="' + esc(p) + '"></option>'; }).join('') + '</datalist>' +
         '<div class="ed-2">' +
           '<div class="ed-f"><label for="ed-cat">カテゴリ</label><select id="ed-cat">' + opts(App.CAT || {}, v.cat) + '</select></div>' +
@@ -163,7 +168,7 @@
   function read() {
     var v = {
       t: $('ed-title').value.trim(), d: $('ed-date').value, allDay: $('ed-allday').checked,
-      s: $('ed-start').value, e: $('ed-end').value, p: $('ed-place').value.trim(), fp: $('ed-from').value.trim(), url: normUrl($('ed-url').value), mark: (document.querySelector('input[name="ed-mark"]:checked') || {}).value || '',
+      s: $('ed-start').value, e: $('ed-end').value, p: $('ed-place').value.trim(), fp: $('ed-from').value.trim(), rfp: $('ed-rfrom').value.trim(), url: normUrl($('ed-url').value), mark: (document.querySelector('input[name="ed-mark"]:checked') || {}).value || '',
       cat: $('ed-cat').value, st: $('ed-st').value, fixed: $('ed-fixed').value === '1',
       open: !!($('ed-open') && $('ed-open').checked), notes: $('ed-notes').value, days: [], until: '',
       tbs: $('ed-tbs').value, tbe: $('ed-tbe').value, tas: $('ed-tas').value, tae: $('ed-tae').value
@@ -176,8 +181,8 @@
     return v;
   }
   // 移動の時間帯の行：開始〜終了（時刻）と、消すボタン
-  function trvRow(k, label, a, b) {
-    return '<div class="ed-f ed-trv-row"><div class="ed-cap" id="ed-t' + k + '-cap">' + label + '</div><div class="ed-trv-in" role="group" aria-labelledby="ed-t' + k + '-cap">' +
+  function trvRow(k, label, a, b, hide) {
+    return '<div class="ed-f ed-trv-row"' + (hide ? ' hidden' : '') + '><div class="ed-cap" id="ed-t' + k + '-cap">' + label + '</div><div class="ed-trv-in" role="group" aria-labelledby="ed-t' + k + '-cap">' +
       '<input type="time" id="ed-t' + k + 's" value="' + esc(a) + '" aria-label="' + label + 'の開始" aria-describedby="ed-err-trv"><span aria-hidden="true">〜</span>' +
       '<input type="time" id="ed-t' + k + 'e" value="' + esc(b) + '" aria-label="' + label + 'の終了" aria-describedby="ed-err-trv">' +
       '<button type="button" class="pill sm" data-ed="trvclear" data-k="' + k + '" aria-label="' + label + 'を消す">消す</button></div></div>';
@@ -227,7 +232,7 @@
   }
   function patchOf(v) {
     var o = ED.base, p = {};
-    ['t', 'd', 'p', 'fp', 'url', 'mark', 'cat', 'st', 'fixed', 'allDay', 'notes'].forEach(function (k) { if (v[k] !== o[k]) p[k] = v[k]; });
+    ['t', 'd', 'p', 'fp', 'rfp', 'url', 'mark', 'cat', 'st', 'fixed', 'allDay', 'notes'].forEach(function (k) { if (v[k] !== o[k]) p[k] = v[k]; });
     var tv = v.allDay ? { tbs: '', tbe: '', tas: '', tae: '' } : v;
     if (['tbs', 'tbe', 'tas', 'tae'].some(function (k) { return tv[k] !== o[k]; })) {
       p.tbs = tv.tbs; p.tbe = tv.tbe; p.tas = tv.tas; p.tae = tv.tae; p.tb = 0; p.ta = 0; // 以前の「分」の登録は時間帯に置き換える
@@ -241,7 +246,7 @@
     var v = read();
     if (!validate(v)) { foot('main'); ED.okKey = null; return; }
     if (ED.isNew) {
-      var ev = { d: v.d, t: v.t, p: v.p, fp: v.fp, url: v.url, mark: v.mark, cat: v.cat, st: v.st, fixed: v.fixed, allDay: v.allDay, notes: v.notes, tbs: v.allDay ? '' : v.tbs, tbe: v.allDay ? '' : v.tbe, tas: v.allDay ? '' : v.tas, tae: v.allDay ? '' : v.tae };
+      var ev = { d: v.d, t: v.t, p: v.p, fp: v.fp, rfp: v.rfp, url: v.url, mark: v.mark, cat: v.cat, st: v.st, fixed: v.fixed, allDay: v.allDay, notes: v.notes, tbs: v.allDay ? '' : v.tbs, tbe: v.allDay ? '' : v.tbe, tas: v.allDay ? '' : v.tas, tae: v.allDay ? '' : v.tae };
       if (!v.allDay) { ev.s = v.s; ev.e = v.open ? null : v.e; }
       var cw = App.trvCheck ? App.trvCheck(ev, v.d, null) : [];
       if (v.days.length) App.addEvent(ev, { days: v.days.slice(), until: v.until || null });
@@ -338,6 +343,7 @@
     }
     if (t.dataset.ed === 'allday') {
       $('ed-timerow').hidden = t.checked;
+      [].forEach.call(document.querySelectorAll('#ed-form .ed-trv-row'), function (r) { r.hidden = t.checked; }); // 終日は移動の時間帯なし
       if (t.checked) setErr('time', '', ['ed-start', 'ed-end']);
     }
     // 日時・場所を変えたら、確認し直す
