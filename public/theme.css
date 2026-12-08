@@ -380,3 +380,12 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 .dli.gap-dli .dli-t{font-variant-numeric:tabular-nums;white-space:nowrap}
 :root[data-theme="dark"] .row.gap-row>span:last-child,:root[data-theme="dark"] .gap-t{color:#8fd0a3}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .row.gap-row>span:last-child,:root:not([data-theme="light"]) .gap-t{color:#8fd0a3}}
+/* 日・週表示の空き時間 */
+.tg .b.k-gap{left:4px;right:4px;z-index:0;pointer-events:none;border:0;border-left:2px dotted #3d7a52;border-radius:0;background:linear-gradient(90deg,color-mix(in srgb,#3d7a52 7%,transparent),transparent 80%);
+  display:flex;align-items:center;padding:0 6px;overflow:hidden;font-size:11px;line-height:1.2;color:#3d7a52;font-weight:600}
+.tg .b.k-gap span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+:root[data-theme="dark"] .tg .b.k-gap{color:#8fd0a3;border-left-color:#8fd0a3}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tg .b.k-gap{color:#8fd0a3;border-left-color:#8fd0a3}}
+.tg-multi .b.k-gap{flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;font-size:10px;padding:0 3px;line-height:1.15}
+.tg-multi .b.k-gap span{max-width:100%}
