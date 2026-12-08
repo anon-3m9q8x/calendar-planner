@@ -371,3 +371,12 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 .trv-bad .trv-mk,.trv-dli.trv-row .trv-mk{background:#d0472f}
 .trv-bad-t{color:#b2321f;font-weight:600}
 .dli.trv-dli .dli-main{padding:8px 0}
+/* 予定と予定の間の空き時間 */
+.row.gap-row,.dli.gap-dli{color:var(--sub);font-size:13px;border-bottom:1px dashed var(--line)}
+.row.gap-row{padding:6px 0}
+.row.gap-row>span:last-child,.gap-t{display:inline-flex;align-items:center;gap:6px;color:#3d7a52;font-weight:600}
+.row.gap-row>span:last-child::before,.gap-t::before{content:"";width:18px;border-top:2px dotted currentColor}
+.dli.gap-dli{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;padding:7px 0;align-items:center}
+.dli.gap-dli .dli-t{font-variant-numeric:tabular-nums;white-space:nowrap}
+:root[data-theme="dark"] .row.gap-row>span:last-child,:root[data-theme="dark"] .gap-t{color:#8fd0a3}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .row.gap-row>span:last-child,:root:not([data-theme="light"]) .gap-t{color:#8fd0a3}}
