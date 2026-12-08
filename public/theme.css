@@ -363,3 +363,11 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 .ed-trv-row{margin-top:8px}
 .ed-trv-in{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto;gap:6px;align-items:center}
 .ed-trv-in input{min-width:0;width:100%}
+/* 一覧の「移動」行 */
+.trv-mk{display:inline-grid;place-items:center;min-width:1.35em;height:1.35em;margin-right:6px;border-radius:4px;font-style:normal;font-weight:700;font-size:.75em;line-height:1;vertical-align:.08em;color:#fff;background:#5f8fa8}
+.row.trv-item,.dli.trv-dli{background:repeating-linear-gradient(135deg,color-mix(in srgb,#5f8fa8 9%,transparent) 0 6px,transparent 6px 12px);color:var(--sub)}
+.row.trv-item>span:first-child,.dli.trv-dli .dli-t{color:#3f7389}
+.row.trv-item.trv-bad,.dli.trv-dli.trv-row{background:repeating-linear-gradient(135deg,color-mix(in srgb,#d0472f 10%,transparent) 0 6px,transparent 6px 12px)}
+.trv-bad .trv-mk,.trv-dli.trv-row .trv-mk{background:#d0472f}
+.trv-bad-t{color:#b2321f;font-weight:600}
+.dli.trv-dli .dli-main{padding:8px 0}
