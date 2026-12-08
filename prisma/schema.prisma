@@ -54,6 +54,8 @@ model Event {
   url       String    @default("")
   mark      String    @default("")
   trip      Json?
+  travelBefore Int    @default(0) // 前の移動時間（分）。0＝登録なし
+  travelAfter  Int    @default(0) // 後の移動時間（分）
   cat       String
   status    String
   fixed     Boolean   @default(false)
@@ -79,6 +81,8 @@ model Series {
   url        String            @default("")
   mark       String            @default("")
   trip       Json?
+  travelBefore Int             @default(0)
+  travelAfter  Int             @default(0)
   cat        String
   status     String
   fixed      Boolean           @default(false)

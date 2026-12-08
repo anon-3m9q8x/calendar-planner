@@ -341,3 +341,22 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
   .mk-ord{grid-column:3/4}
   .mk-del{grid-column:4/5;justify-self:end}
 }
+/* 前後の移動時間 */
+.ed-trv{margin-top:10px}
+.ed-trv-note{font-size:12px;margin-top:4px}
+.tg .b.k-trv{left:6px;right:6px;z-index:1;border:0;border-radius:4px;font-size:11px;line-height:1.2;padding:2px 6px;text-align:left;color:#2f5f72;
+  background:repeating-linear-gradient(135deg,color-mix(in srgb,#5f8fa8 26%,transparent) 0 6px,color-mix(in srgb,#5f8fa8 10%,transparent) 6px 12px);box-shadow:inset 3px 0 0 #5f8fa8}
+.tg .b.k-trv.trv-bad{color:#9b2c1c;background:repeating-linear-gradient(135deg,color-mix(in srgb,#d0472f 30%,transparent) 0 6px,color-mix(in srgb,#d0472f 12%,transparent) 6px 12px);box-shadow:inset 3px 0 0 #d0472f}
+.tg .b.trv-warn{outline:2px solid #d0472f;outline-offset:-2px}
+.trv-ic{display:inline-grid;place-items:center;min-width:1.25em;height:1.25em;margin-right:4px;border-radius:4px;font-size:.75em;font-weight:700;color:#fff;background:#d0472f;vertical-align:.08em;font-style:normal}
+.me.trv-me{color:#9b2c1c}
+.me .trv-ic{margin-right:2px;font-size:.7em}
+.trv-sub{color:#3f7389}
+.trv-msg{color:#b2321f;font-size:12px;line-height:1.45}
+.row.trv-row,.dli.trv-row{background:linear-gradient(90deg,color-mix(in srgb,#d0472f 9%,transparent),transparent 70%)}
+.trv-alert{margin:0 0 14px;padding:10px 12px;border:1px solid #d0472f;border-left-width:4px;border-radius:8px;background:color-mix(in srgb,#d0472f 8%,transparent);color:#9b2c1c;font-size:14px}
+.trv-alert ul{margin:6px 0 0;padding-left:1.2em}
+:root[data-theme="dark"] .trv-alert,:root[data-theme="dark"] .trv-msg,:root[data-theme="dark"] .me.trv-me{color:#ff9a86}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .trv-alert,:root:not([data-theme="light"]) .trv-msg,:root:not([data-theme="light"]) .me.trv-me{color:#ff9a86}
+  :root:not([data-theme="light"]) .tg .b.k-trv{color:#a9d3e6}:root:not([data-theme="light"]) .trv-sub{color:#8cc0d6}}
+:root[data-theme="dark"] .tg .b.k-trv{color:#a9d3e6}:root[data-theme="dark"] .trv-sub{color:#8cc0d6}

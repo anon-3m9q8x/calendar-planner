@@ -60,12 +60,12 @@
   function validTime(t) { return /^([01]\d|2[0-3]):[0-5]\d$/.test(t || ''); }
   function defaults(d) {
     var s = Math.min((Math.floor((App.NOW == null ? new Date().getHours() * 60 : App.NOW) / 60) + 1) * 60, 23 * 60), e = Math.min(s + 60, 23 * 60 + 59);
-    return { d: d, t: '', s: U().f(s), e: U().f(e), p: '', fp: '', url: '', mark: '', cat: 'life', st: 'tentative', fixed: false, allDay: false, open: false, notes: '', days: [], until: '' };
+    return { d: d, t: '', s: U().f(s), e: U().f(e), p: '', fp: '', url: '', mark: '', cat: 'life', st: 'tentative', fixed: false, allDay: false, open: false, tb: 0, ta: 0, notes: '', days: [], until: '' };
   }
   function fromEvent(ev, d) {
     var v = defaults(d);
     v.t = ev.t || ''; v.p = ev.p || ''; v.fp = ev.fp || ''; v.url = ev.url || ''; v.mark = ev.mark || ''; v.cat = ev.cat || 'life'; v.st = ev.st || 'tentative';
-    v.fixed = !!ev.fixed; v.allDay = !!ev.allDay; v.notes = ev.notes || '';
+    v.fixed = !!ev.fixed; v.allDay = !!ev.allDay; v.notes = ev.notes || ''; v.tb = ev.tb || 0; v.ta = ev.ta || 0;
     if (!v.allDay && ev.s && ev.e) { v.s = ev.s; v.e = ev.e; }
     else if (!v.allDay && ev.s) { v.s = ev.s; v.e = ''; v.open = true; } // 終了時刻なし（「10:00〜」）
     return v;
@@ -91,6 +91,11 @@
           '<div class="ed-f"><label for="ed-start">開始</label><input type="time" id="ed-start" value="' + esc(v.s) + '" aria-describedby="ed-err-time"></div>' +
           '<div class="ed-f"><label for="ed-end">終了</label><input type="time" id="ed-end" value="' + esc(v.open ? '' : v.e) + '" aria-describedby="ed-err-time"' + (v.open ? ' disabled' : '') + '></div>' +
           '</div><label class="ed-chk"><input type="checkbox" id="ed-open" data-ed="open"' + (v.open ? ' checked' : '') + '>終了時刻を決めない（「' + esc(v.s || '10:00') + '〜」のように開始だけ登録）</label>' +
+          '<div class="ed-2 ed-trv">' +
+            '<div class="ed-f"><label for="ed-tb">前の移動時間（分・任意）</label><input type="number" id="ed-tb" inputmode="numeric" min="0" max="600" step="5" value="' + (v.tb || '') + '" placeholder="なし" aria-describedby="ed-err-trv"></div>' +
+            '<div class="ed-f"><label for="ed-ta">後の移動時間（分・任意）</label><input type="number" id="ed-ta" inputmode="numeric" min="0" max="600" step="5" value="' + (v.ta || '') + '" placeholder="なし" aria-describedby="ed-err-trv"></div>' +
+          '</div><div class="sub ed-trv-note">予定の前後に移動にかかる時間。ほかの予定と重なると警告を出します。</div>' +
+          '<div class="bad ed-err" id="ed-err-trv" role="alert"></div>' +
           '<div class="bad ed-err" id="ed-err-time" role="alert"></div></div>' +
         '<div class="ed-2">' +
           '<div class="ed-f"><label for="ed-from">出発場所</label>' +
@@ -157,7 +162,8 @@
       t: $('ed-title').value.trim(), d: $('ed-date').value, allDay: $('ed-allday').checked,
       s: $('ed-start').value, e: $('ed-end').value, p: $('ed-place').value.trim(), fp: $('ed-from').value.trim(), url: normUrl($('ed-url').value), mark: (document.querySelector('input[name="ed-mark"]:checked') || {}).value || '',
       cat: $('ed-cat').value, st: $('ed-st').value, fixed: $('ed-fixed').value === '1',
-      open: !!($('ed-open') && $('ed-open').checked), notes: $('ed-notes').value, days: [], until: ''
+      open: !!($('ed-open') && $('ed-open').checked), notes: $('ed-notes').value, days: [], until: '',
+      tb: trvNum($('ed-tb')), ta: trvNum($('ed-ta'))
     };
     if (v.open) v.e = '';
     if (ED.isNew) {
@@ -166,6 +172,8 @@
     }
     return v;
   }
+  // 移動時間の欄：空欄＝0。数字でなければ NaN（検証でエラー）
+  function trvNum(i) { var x = i ? String(i.value).trim() : ''; return x === '' ? 0 : Number(x); }
   // 「example.com」のように省略された URL は https:// を補う
   function normUrl(x) {
     x = String(x || '').trim(); if (!x) return '';
@@ -189,6 +197,8 @@
       else if (U().m(v.s) >= U().m(v.e)) e = '終了（' + v.e + '）が開始（' + v.s + '）より前か同じです。終了を開始より後の時刻にしてください。';
     }
     mark('time', e, ['ed-start', 'ed-end']);
+    var okT = function (x) { return Number.isInteger(x) && x >= 0 && x <= 600; };
+    mark('trv', v.allDay || (okT(v.tb) && okT(v.ta)) ? '' : '移動時間は 0〜600 の分（整数）で入れてください。不要なら空欄にしてください。', ['ed-tb', 'ed-ta']);
     mark('url', !v.url || /^https?:\/\/[^\s\/]+\.[^\s]*$|^https?:\/\/localhost/i.test(v.url) ? '' : 'URL の形式が正しくありません。https:// から始まるアドレスを入れてください。', ['ed-url']);
     if (ED.isNew) {
       e = '';
@@ -202,7 +212,7 @@
   }
   function patchOf(v) {
     var o = ED.base, p = {};
-    ['t', 'd', 'p', 'fp', 'url', 'mark', 'cat', 'st', 'fixed', 'allDay', 'notes'].forEach(function (k) { if (v[k] !== o[k]) p[k] = v[k]; });
+    ['t', 'd', 'p', 'fp', 'url', 'mark', 'cat', 'st', 'fixed', 'allDay', 'notes', 'tb', 'ta'].forEach(function (k) { if (v[k] !== o[k]) p[k] = v[k]; });
     if (!v.allDay && (o.allDay || v.s !== o.s || v.e !== o.e || v.open !== o.open)) { p.s = v.s; p.e = v.open ? null : v.e; }
     return p;
   }
@@ -212,21 +222,20 @@
     var v = read();
     if (!validate(v)) { foot('main'); ED.okKey = null; return; }
     if (ED.isNew) {
-      var ev = { d: v.d, t: v.t, p: v.p, fp: v.fp, url: v.url, mark: v.mark, cat: v.cat, st: v.st, fixed: v.fixed, allDay: v.allDay, notes: v.notes };
+      var ev = { d: v.d, t: v.t, p: v.p, fp: v.fp, url: v.url, mark: v.mark, cat: v.cat, st: v.st, fixed: v.fixed, allDay: v.allDay, notes: v.notes, tb: v.allDay ? 0 : v.tb, ta: v.allDay ? 0 : v.ta };
       if (!v.allDay) { ev.s = v.s; ev.e = v.open ? null : v.e; }
+      var cw = App.trvCheck ? App.trvCheck(ev, v.d, null) : [];
       if (v.days.length) App.addEvent(ev, { days: v.days.slice(), until: v.until || null });
       else App.addEvent(ev);
-      done(v.days.length ? '繰り返しの予定を作成しました' : '予定を作成しました');
+      done((v.days.length ? '繰り返しの予定を作成しました' : '予定を作成しました') + (cw.length ? '（▲ ' + cw[0] + '）' : ''));
       return;
     }
     var patch = patchOf(v);
     if (!Object.keys(patch).length) { done('変更はありません'); return; }
-    // 確認画面は挟まずに保存する。移動の警告が新しく出る場合だけ、保存後に件数を知らせる
-    var newWarn = 0;
-    if (moveKey(v) !== moveKey(ED.base)) {
-      try { var pv = App.preview(ED.d, ED.id, patch); newWarn = pv.after.filter(function (w) { return pv.before.indexOf(w) < 0; }).length; } catch (err) { newWarn = 0; }
-    }
-    var msg = newWarn ? '保存しました（移動の警告 ' + newWarn + '件。今日・1日プランで確認できます）' : '保存しました';
+    // 確認画面は挟まずに保存する。移動時間がほかの予定と重なるなら、保存後に知らせる
+    var after = Object.assign({}, ED.orig, patch); if (v.allDay) { after.tb = 0; after.ta = 0; }
+    var cw = App.trvCheck ? App.trvCheck(after, v.d, ED.id) : [];
+    var msg = cw.length ? '保存しました（▲ ' + cw[0] + '）' : '保存しました';
     var ed = ED;
     if (ed.series) {
       App.askScope('どの回まで変更しますか？').then(function (scope) {

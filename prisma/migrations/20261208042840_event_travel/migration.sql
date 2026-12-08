@@ -1,0 +1,7 @@
+-- AlterTable
+ALTER TABLE "Event" ADD COLUMN     "travelAfter" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN     "travelBefore" INTEGER NOT NULL DEFAULT 0;
+
+-- AlterTable
+ALTER TABLE "Series" ADD COLUMN     "travelAfter" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN     "travelBefore" INTEGER NOT NULL DEFAULT 0;

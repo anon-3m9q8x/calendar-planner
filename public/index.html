@@ -284,7 +284,7 @@ function setData(b){
 }
 function wipeData(){STORE=[];SERIES=[];PLC=[];RLIST=[];ROUTES={};PLACES=[];DTODO=[];ANV=[];CURSOR=null;LOADED=false;sel={d:TODAY,id:null};Q=Promise.resolve();PENDING=0;IDMAP={}}
 
-const FIELDS=['t','s','e','p','fp','url','mark','cat','st','fixed','allDay','notes'];
+const FIELDS=['t','s','e','p','fp','url','mark','tb','ta','cat','st','fixed','allDay','notes'];
 /* 予定の URL：http(s) だけを開く。一覧の行では ↗ を押すとすぐサイトへ飛ぶ */
 /* Yahoo!乗換案内の検索 URL（出発地・到着地・日付・到着時刻を入れた状態で開く）。登録した場所に住所があれば住所で検索 */
 const placeQ=n=>{const x=PLC.find(p=>p.name===n);return (x&&x.address)||n};
@@ -415,6 +415,23 @@ function warnings(d){
   }); return w;
 }
 
+/* ---------- 前後の移動時間（任意）。移動の時間帯がほかの予定にかかったら警告する ---------- */
+const live2=x=>!x.allDay&&x.s&&x.st!=='cancelled';
+function trvWin(e){if(!live2(e))return [];const s=m(e.s),en=endM(e),w=[];
+  if(e.tb>0)w.push({k:'b',s:Math.max(0,s-e.tb),e:s});if(e.ta>0)w.push({k:'a',s:en,e:Math.min(1440,en+e.ta)});return w}
+const trvTxt=w=>`${w.k==='b'?'前':'後'}の移動（${f(w.s)}–${f(w.e)}）`;
+/* その日の警告：id → [文]。移動する側にも、かかられた側にも出す */
+function trvWarns(d){const L=evOn(d).filter(live2), W={};const add=(id,t)=>{(W[id]=W[id]||[]).push(t)};
+  L.forEach(e=>trvWin(e).forEach(w=>L.forEach(x=>{if(x===e)return;const xs=m(x.s),xe=endM(x);
+    if(xs<w.e&&xe>w.s){add(e.id,`${trvTxt(w)}が「${x.t}」（${tlab(x)}）と重なっています`);add(x.id,`「${e.t}」の${trvTxt(w)}と重なっています`)}})));
+  return W}
+/* 保存前後の確認用：ev（未保存の値）をその日の予定と照らす。exclude＝自分の id */
+function trvCheck(ev,d,exclude){const e=Object.assign({},ev);if(!live2(e))return [];const L=evOn(d).filter(x=>live2(x)&&x.id!==exclude),out=[];
+  trvWin(e).forEach(w=>L.forEach(x=>{const xs=m(x.s),xe=endM(x);if(xs<w.e&&xe>w.s)out.push(`${trvTxt(w)}が「${x.t}」と重なっています`)}));
+  L.forEach(x=>trvWin(x).forEach(w=>{const s0=m(e.s),e0=endM(e);if(s0<w.e&&e0>w.s)out.push(`「${x.t}」の${trvTxt(w)}と重なっています`)}));return out}
+const trvIc=(e,d,W)=>{const ws=(W||trvWarns(d))[e.id];return ws?`<span class="trv-ic" title="${esc(ws.join('\n'))}" aria-label="警告：${esc(ws.join('。'))}">▲</span>`:''};
+const trvSub=e=>!e.allDay&&(e.tb>0||e.ta>0)?`移動 ${[e.tb>0?'前'+e.tb+'分':'',e.ta>0?'後'+e.ta+'分':''].filter(Boolean).join('・')}`:'';
+
 /* ---------- 記念日・誕生日（毎年同じ月日に出す。2/29 はうるう年以外 2/28） ---------- */
 const AVK={birthday:['誕','誕生日'],anniv:['記','記念日']};
 const leapY=y=>y%4===0&&(y%100!==0||y%400===0);
@@ -478,7 +495,7 @@ function delTodo(id){
 /* ---------- screens ---------- */
 const NAV=[['today','今日'],['calendar','カレンダー'],['connect','連携・候補'],['stats','分析'],['prefs','設定'],['help','使い方']];
 const head=(a,b)=>`<div class="sec-h"><span class="em">${a}</span><span class="sub">${b||''}</span></div>`;
-const evRow=(e,d,extra)=>`<button class="row ${sel.id===e.id&&sel.d===d?'sel':''} st-${stOf(e,d)}" data-act="sel" data-d="${d}" data-id="${e.id}"><span>${tlab(e)}</span><span><i class="dot ${e.cat}"></i>${mkHtml(e)}${esc(e.t)}${urlBtn(e)}${extra||''}</span><span class="sub pl">${esc(e.p||'')}</span><span class="r sub">${ST[stOf(e,d)]}</span></button>`;
+const evRow=(e,d,extra)=>`<button class="row ${trvWarns(d)[e.id]?'trv-row':''} ${sel.id===e.id&&sel.d===d?'sel':''} st-${stOf(e,d)}" data-act="sel" data-d="${d}" data-id="${e.id}"><span>${tlab(e)}</span><span>${trvIc(e,d)}<i class="dot ${e.cat}"></i>${mkHtml(e)}${esc(e.t)}${urlBtn(e)}${extra||''}</span><span class="sub pl">${esc(e.p||'')}${trvSub(e)?`<span class="trv-sub">${e.p?'・':''}${trvSub(e)}</span>`:''}</span><span class="r sub">${ST[stOf(e,d)]}</span></button>`;
 
 /* ---------- 日本の祝日（内閣府の規則を計算で求める。2000〜2099年） ---------- */
 const HOLC={};
@@ -543,9 +560,9 @@ function vCalendar(){
 }
 function monthBlock(y,mo){
   const f0=new Date(y,mo,1), Y=f0.getFullYear(), M=f0.getMonth(), n=new Date(Y,M+1,0).getDate(), off=f0.getDay();
-  return `<section class="mblk" data-m="${ds(f0)}"><h3 class="mh">${Y}年${M+1}月</h3><div class="mgrid">${'<div class="mcell blank" aria-hidden="true"></div>'.repeat(off)}${Array.from({length:n},(_,i)=>{const d=ds(new Date(Y,M,i+1)),es=evOn(d).filter(e=>e.st!=='cancelled'),av=annivOn(d),avn=Math.min(av.length,2),evn=3-avn,more=es.length-evn+av.length-avn;
+  return `<section class="mblk" data-m="${ds(f0)}"><h3 class="mh">${Y}年${M+1}月</h3><div class="mgrid">${'<div class="mcell blank" aria-hidden="true"></div>'.repeat(off)}${Array.from({length:n},(_,i)=>{const d=ds(new Date(Y,M,i+1)),es=evOn(d).filter(e=>e.st!=='cancelled'),MW=trvWarns(d),av=annivOn(d),avn=Math.min(av.length,2),evn=3-avn,more=es.length-evn+av.length-avn;
     /* 日付のマス・マス内の予定を押すと、その日の予定一覧（詳細欄／スマホは下のシート） */
-    return `<div class="mcell ${d===TODAY?'today':''} ${dayCls(d)}" data-act="newday" data-d="${d}"><button class="d" data-act="newday" data-d="${d}" aria-label="${jd(d)}${holiday(d)?' '+holiday(d):''}の予定一覧（${es.length}件）">${i+1}${holiday(d)?`<small class="hn">${holiday(d)}</small>`:''}${(k=>k?`<small class="tdc">☐${k}</small>`:'')(todosOn(d).filter(t=>!t.done).length)}</button>${av.slice(0,avn).map(a=>`<button class="me av-me" data-act="day" data-d="${d}">${avIcon(a)}${esc(a.title)}</button>`).join('')}${es.slice(0,evn).map(e=>`<button class="me" data-act="sel" data-d="${d}" data-id="${e.id}"><i class="dot ${e.cat}"></i>${mkHtml(e)}${e.allDay?'':e.s+' '}${esc(e.t)}</button>`).join('')}${more>0?`<button class="me sub" data-act="day" data-d="${d}">ほか${more}件</button>`:''}</div>`}).join('')}</div></section>`;
+    return `<div class="mcell ${d===TODAY?'today':''} ${dayCls(d)}" data-act="newday" data-d="${d}"><button class="d" data-act="newday" data-d="${d}" aria-label="${jd(d)}${holiday(d)?' '+holiday(d):''}の予定一覧（${es.length}件）">${i+1}${holiday(d)?`<small class="hn">${holiday(d)}</small>`:''}${(k=>k?`<small class="tdc">☐${k}</small>`:'')(todosOn(d).filter(t=>!t.done).length)}</button>${av.slice(0,avn).map(a=>`<button class="me av-me" data-act="day" data-d="${d}">${avIcon(a)}${esc(a.title)}</button>`).join('')}${es.slice(0,evn).map(e=>`<button class="me ${MW[e.id]?'trv-me':''}" data-act="sel" data-d="${d}" data-id="${e.id}">${MW[e.id]?'<span class="trv-ic">▲</span>':''}<i class="dot ${e.cat}"></i>${mkHtml(e)}${e.allDay?'':e.s+' '}${esc(e.t)}</button>`).join('')}${more>0?`<button class="me sub" data-act="day" data-d="${d}">ほか${more}件</button>`:''}</div>`}).join('')}</div></section>`;
 }
 /* 月スクロールの位置（どの月の先頭から何px か）。描き直しても同じ位置に戻す */
 let MS=null, MSBUSY=0;
@@ -570,9 +587,12 @@ function grid(days){
   <div class="tg-scroll" id="tgs"><div class="tg-body"><div class="hours">${Array.from({length:23},(_,i)=>`<span style="top:${(i+1)*40}px">${i+1}:00</span>`).join('')}</div>
   ${days.map(d=>{
     const der=blocks(d).filter(b=>b.k!=='free'&&b.k!=='event').map(b=>`<button class="b k-${b.k}" ${b.to?`data-act="sel" data-d="${d}" data-id="${b.to}"`:'tabindex="-1"'} style="top:${b.s*H}px;height:${(b.e-b.s)*H}px" title="${f(b.s)}–${f(b.e)} ${esc(b.t)}">${b.e-b.s>=20?(b.k==='move'?f(b.s)+' → '+esc(b.p.mode):esc(b.t)):''}</button>`).join('');
-    const evs=evOn(d).filter(e=>!e.allDay&&e.st!=='cancelled').map(e=>`<button class="b c-${e.cat} ${e.st==='tentative'&&stOf(e,d)==='tentative'?'tent':''} st-${stOf(e,d)} ${sel.id===e.id&&sel.d===d?'sel':''}" data-ev="1" ${e.e?'':'data-open="1"'} data-act="sel" data-d="${d}" data-id="${e.id}" style="top:${m(e.s)*H}px;height:${(endM(e)-m(e.s))*H}px" title="${tlab(e)} ${MK[e.mark]?MK[e.mark][0]+' ':''}${esc(e.t)}">${e.e?e.s:e.s+'〜'} ${mkHtml(e)}${esc(e.t)}</button>`).join('');
-    return `<div class="col" data-d="${d}">${der}${evs}${d===TODAY?`<div class="nowline" style="top:${NOW*H}px"></div>`:''}</div>`}).join('')}</div></div></div>
-  <p class="note">緑は移動、灰色は準備と余裕、点線は未確定または未計算。左端の色はカテゴリ。予定はドラッグで移動、下端をつまむと長さを変えられます（保存前に確認が出ます）。</p>`;
+    const W=trvWarns(d);
+    const trv=evOn(d).filter(live2).map(e=>trvWin(e).map(w=>{const bad=evOn(d).some(x=>x!==e&&live2(x)&&m(x.s)<w.e&&endM(x)>w.s);
+      return `<button class="b k-trv ${bad?'trv-bad':''}" tabindex="-1" data-act="sel" data-d="${d}" data-id="${e.id}" style="top:${w.s*H}px;height:${Math.max(4,(w.e-w.s)*H)}px" title="${esc(e.t)}の${trvTxt(w)}${bad?'：ほかの予定と重なっています':''}">${w.e-w.s>=20?`${bad?'▲ ':''}移動 ${w.e-w.s}分`:''}</button>`}).join('')).join('');
+    const evs=evOn(d).filter(e=>!e.allDay&&e.st!=='cancelled').map(e=>`<button class="b c-${e.cat} ${W[e.id]?'trv-warn':''} ${e.st==='tentative'&&stOf(e,d)==='tentative'?'tent':''} st-${stOf(e,d)} ${sel.id===e.id&&sel.d===d?'sel':''}" data-ev="1" ${e.e?'':'data-open="1"'} data-act="sel" data-d="${d}" data-id="${e.id}" style="top:${m(e.s)*H}px;height:${(endM(e)-m(e.s))*H}px" title="${tlab(e)} ${MK[e.mark]?MK[e.mark][0]+' ':''}${esc(e.t)}${W[e.id]?' ▲ '+esc(W[e.id].join(' / ')):''}">${W[e.id]?'<span class="trv-ic">▲</span>':''}${e.e?e.s:e.s+'〜'} ${mkHtml(e)}${esc(e.t)}</button>`).join('');
+    return `<div class="col" data-d="${d}">${der}${trv}${evs}${d===TODAY?`<div class="nowline" style="top:${NOW*H}px"></div>`:''}</div>`}).join('')}</div></div></div>
+  <p class="note">斜線は登録した前後の移動時間（ほかの予定と重なると赤、予定に ▲）。緑は移動、灰色は準備と余裕、点線は未確定または未計算。左端の色はカテゴリ。予定はドラッグで移動、下端をつまむと長さを変えられます（保存前に確認が出ます）。</p>`;
 }
 
 function vConnect(){
@@ -621,11 +641,11 @@ const MOB=()=>matchMedia('(max-width:720px)').matches;
 let LISTRET=null; /* 一覧から編集・追加を開いたとき、閉じたあと戻る日付 */
 /* 月表示：日付を押すとその日の予定一覧。行を押すと詳細、「編集」で編集画面 */
 function vDayList(d){
-  const es=evOn(d), x='<button class="pill sm x" data-act="close">閉じる</button>';
+  const es=evOn(d), W=trvWarns(d), x='<button class="pill sm x" data-act="close">閉じる</button>';
   return `<div class="phead"><h2>${jd(d)}${holiday(d)?` <span class="sub">${esc(holiday(d))}</span>`:''}</h2>${x}</div>
   <div class="dl-adds"><button class="pill fill dl-add" data-act="dladd" data-d="${d}">＋ この日に予定を追加</button><button class="pill dl-av" data-act="avadd" data-d="${d}" data-list="${d}">＋ 記念日</button></div>
   ${(av=>av.length?`<div class="dlist av-list">${av.map(a=>`<div class="dli av-row"><button class="dli-main" data-act="avedit" data-id="${esc(a.id)}" data-d="${d}" data-list="${d}"><span class="dli-t">毎年</span><span class="dli-b"><span class="dli-n">${avLabel(a,d)}</span></span><span class="sub dli-s">${AVK[a.kind]?AVK[a.kind][1]:''}</span></button><button class="pill sm" data-act="avedit" data-id="${esc(a.id)}" data-d="${d}" data-list="${d}">編集</button></div>`).join('')}</div>`:'')(annivOn(d))}
-  <div class="dlist">${es.length?es.map(e=>`<div class="dli st-${stOf(e,d)}"><button class="dli-main" data-act="sel" data-d="${d}" data-id="${e.id}" data-list="${d}"><span class="dli-t">${tlab(e)}</span><span class="dli-b"><span class="dli-n"><i class="dot ${e.cat}"></i>${mkHtml(e)}${esc(e.t)}</span>${e.p?`<span class="sub">${esc(e.p)}</span>`:''}</span><span class="sub dli-s">${ST[stOf(e,d)]}</span></button>${okUrl(e.url)?`<a class="pill sm" href="${esc(e.url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(e.t)} のサイトを開く">↗</a>`:''}${e.mark==='plan'&&MKA.plan?`<button class="pill sm fill" data-act="mkconfirm" data-d="${d}" data-id="${e.id}">確定</button>`:''}<button class="pill sm" data-act="dledit" data-d="${d}" data-id="${e.id}">編集</button></div>`).join(''):'<p class="sub dl-empty">この日の予定はありません。</p>'}</div>`;
+  <div class="dlist">${es.length?es.map(e=>`<div class="dli st-${stOf(e,d)} ${W[e.id]?'trv-row':''}"><button class="dli-main" data-act="sel" data-d="${d}" data-id="${e.id}" data-list="${d}"><span class="dli-t">${tlab(e)}</span><span class="dli-b"><span class="dli-n">${trvIc(e,d,W)}<i class="dot ${e.cat}"></i>${mkHtml(e)}${esc(e.t)}</span>${e.p||trvSub(e)?`<span class="sub">${esc(e.p||'')}${e.p&&trvSub(e)?'・':''}${trvSub(e)}</span>`:''}${W[e.id]?`<span class="trv-msg">▲ ${esc(W[e.id][0])}${W[e.id].length>1?` ほか${W[e.id].length-1}件`:''}</span>`:''}</span><span class="sub dli-s">${ST[stOf(e,d)]}</span></button>${okUrl(e.url)?`<a class="pill sm" href="${esc(e.url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(e.t)} のサイトを開く">↗</a>`:''}${e.mark==='plan'&&MKA.plan?`<button class="pill sm fill" data-act="mkconfirm" data-d="${d}" data-id="${e.id}">確定</button>`:''}<button class="pill sm" data-act="dledit" data-d="${d}" data-id="${e.id}">編集</button></div>`).join(''):'<p class="sub dl-empty">この日の予定はありません。</p>'}</div>`;
 }
 function vSide(){
   if(sel.list&&!sel.id) return vDayList(sel.list);
@@ -637,9 +657,11 @@ function vSide(){
   const tv=ya?`<div class="btns" style="margin-top:10px"><a class="pill sm" href="${esc(yahooUrl(ya.a,ya.b,sel.d,ya.min,4))}" target="_blank" rel="noopener noreferrer">経路を確認（Yahoo!乗換案内）↗</a><span class="sub">${esc(ya.a)} → ${esc(ya.b)}${ya.min!=null?'・'+f(ya.min)+' 着':''}</span></div>`:'';
 
   const pc=e.mark==='plan'&&MKA.plan?`<div class="plan-box"><span>${mkHtml(e)}まだ決まっていない予定です。</span><button class="pill sm fill" data-act="mkconfirm" data-d="${sel.d}" data-id="${e.id}">確定にする</button></div>`:'';
-  return `<div class="phead"><h2><i class="dot ${e.cat}"></i>${esc(e.t)}</h2>${x}</div>${pc}
+  const tw=trvWarns(sel.d)[e.id], tws=trvWin(e);
+  const ta=tw?`<div class="trv-alert" role="alert"><b>▲ 移動時間が重なっています</b><ul>${tw.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`:'';
+  return `<div class="phead"><h2><i class="dot ${e.cat}"></i>${esc(e.t)}</h2>${x}</div>${pc}${ta}
   ${okUrl(e.url)?`<a class="pill fill urlgo" href="${esc(e.url)}" target="_blank" rel="noopener noreferrer">サイトを開く ↗</a>`:''}
-  <section><dl class="kv"><dt>日時</dt><dd>${jd(sel.d)} ${tlab(e)}</dd>${e.fp?`<dt>出発場所</dt><dd>${esc(e.fp)}</dd>`:''}<dt>${e.fp?'到着場所':'場所'}</dt><dd>${esc(e.p||'—')}</dd><dt>カテゴリ</dt><dd>${CAT[e.cat]}</dd>
+  <section><dl class="kv"><dt>日時</dt><dd>${jd(sel.d)} ${tlab(e)}</dd>${e.fp?`<dt>出発場所</dt><dd>${esc(e.fp)}</dd>`:''}<dt>${e.fp?'到着場所':'場所'}</dt><dd>${esc(e.p||'—')}</dd>${tws.length?`<dt>移動時間</dt><dd>${tws.map(w=>`${w.k==='b'?'前':'後'} ${w.k==='b'?e.tb:e.ta}分（${f(w.s)}–${f(w.e)}）`).join('<br>')}</dd>`:''}<dt>カテゴリ</dt><dd>${CAT[e.cat]}</dd>
   <dt>印</dt><dd><span class="mkpick" role="group" aria-label="印">${Object.keys(MK).concat(e.mark&&MKA[e.mark]&&!MK[e.mark]?[e.mark]:[]).map(k=>`<button class="mkb mk-${k}" style="--mk:${MKA[k][2]}" data-act="mark" data-k="${k}" aria-pressed="${e.mark===k}" title="${esc(MKA[k][1])}"><i class="mk mk-${k}" style="--mk:${MKA[k][2]}">${esc(MKA[k][0])}</i><span>${esc(MKA[k][1])}</span></button>`).join('')}</span></dd>
   <dt>状態</dt><dd>${stOf(e,sel.d)!==e.st?`<span class="acc">${ST[stOf(e,sel.d)]}</span><span class="sub">（時刻により自動）</span><br>`:''}${ed?`<select id="stSel" data-ch="st" aria-label="状態">${['tentative','confirmed','postponed','cancelled'].concat(['tentative','confirmed','postponed','cancelled'].includes(e.st)?[]:[e.st]).map(k=>`<option value="${k}" ${e.st===k?'selected':''}>${ST[k]}</option>`).join('')}</select>`:ST[stOf(e,sel.d)]}</dd>
   <dt>動かせるか</dt><dd>${e.fixed?'固定':'可動'}</dd>${rule?`<dt>繰り返し</dt><dd>毎週 ${rule.days.map(x=>WD[x]).join('・')}${rule.until?'（'+jd(rule.until)+'まで）':''}</dd>`:''}${e.notes?`<dt>メモ</dt><dd>${esc(e.notes)}</dd>`:''}</dl><div class="btns" style="margin-top:14px"><button class="pill sm" data-act="edit">編集</button></div>${tv}</section>`;
@@ -944,7 +966,7 @@ function netBanner(){const n=QN(), el=$('offline');
 addEventListener('online',()=>{netBanner();if(OFFSTART){OFFSTART=false;return startApp().catch(err=>{if(err.status!==401&&err.status!==0)showLogin()})}poll()}); addEventListener('offline',netBanner); addEventListener('offlineq',netBanner);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){tick();poll()}});
 setInterval(tick,60000);
-window.App={MKA,afterEdit(){const d=LISTRET;LISTRET=null;if(d){sel={d,id:null,list:d};render();openSide()}},endM,tlab,MK,mkHtml,yahooUrl,PLC:()=>PLC,stOf,evOn,find,addEvent,updateEvent,deleteEvent,isSeries,seriesRule,askScope,preview,sheet,closeAll,toast,render:()=>render(),util:{m,f,esc,jd,addD},CAT,ST,openEditor:null,
+window.App={MKA,trvCheck,trvWarns,afterEdit(){const d=LISTRET;LISTRET=null;if(d){sel={d,id:null,list:d};render();openSide()}},endM,tlab,MK,mkHtml,yahooUrl,PLC:()=>PLC,stOf,evOn,find,addEvent,updateEvent,deleteEvent,isSeries,seriesRule,askScope,preview,sheet,closeAll,toast,render:()=>render(),util:{m,f,esc,jd,addD},CAT,ST,openEditor:null,
   get PLACES(){return PLACES}, get TODAY(){return TODAY}, get NOW(){return NOW},
   /* 機能スクリプト用（public/*.js）。ext.connect()/ext.stats() は画面HTMLを返す。ext.prefs は設定画面に足すセクションHTMLを返す関数の配列。
      ext.travel(r,d,toId) は詳細パネルの移動欄に足すHTML（r は calc() の結果。経路が無い区間では r.pick が null）。 */
