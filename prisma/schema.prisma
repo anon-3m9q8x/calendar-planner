@@ -52,6 +52,7 @@ model Event {
   place     String    @default("")
   fromPlace String    @default("")
   returnFrom String   @default("") // 帰りの出発場所（空＝予定の場所から）
+  inGap      Boolean  @default(false) // 空き時間に入れた予定（一覧で「空き時間○分：予定○○」と表示）
   url       String    @default("")
   mark      String    @default("")
   trip      Json?
@@ -84,6 +85,7 @@ model Series {
   place      String            @default("")
   fromPlace  String            @default("")
   returnFrom String            @default("")
+  inGap      Boolean           @default(false)
   url        String            @default("")
   mark       String            @default("")
   trip       Json?

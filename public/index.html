@@ -284,7 +284,7 @@ function setData(b){
 }
 function wipeData(){STORE=[];SERIES=[];PLC=[];RLIST=[];ROUTES={};PLACES=[];DTODO=[];ANV=[];CURSOR=null;LOADED=false;sel={d:TODAY,id:null};Q=Promise.resolve();PENDING=0;IDMAP={}}
 
-const FIELDS=['t','s','e','p','fp','rfp','url','mark','tb','ta','tbs','tbe','tas','tae','cat','st','fixed','allDay','notes'];
+const FIELDS=['t','s','e','p','fp','rfp','url','mark','tb','ta','tbs','tbe','tas','tae','cat','st','fixed','gp','allDay','notes'];
 /* 予定の URL：http(s) だけを開く。一覧の行では ↗ を押すとすぐサイトへ飛ぶ */
 /* Yahoo!乗換案内の検索 URL（出発地・到着地・日付・到着時刻を入れた状態で開く）。登録した場所に住所があれば住所で検索 */
 const placeQ=n=>{const x=PLC.find(p=>p.name===n);return (x&&x.address)||n};
@@ -440,14 +440,28 @@ const trvRow=(t,d)=>`<button class="row trv-item ${t.bad?'trv-bad':''}" data-act
 /* 予定と移動を時刻順に並べる（終日は先頭。同じ時刻なら予定を先に） */
 const withTrv=(es,d)=>withGaps(es.map(e=>({k:'ev',s:e.allDay||!e.s?-1:m(e.s),ev:e})).concat(trvItems(d).filter(t=>es.includes(t.ev))).sort((a,b)=>a.s-b.s||(a.k==='ev'?-1:1)));
 /* 時刻順に並んだ予定・移動の間に、空いている時間の行 {k:'gap',s,e} を入れる。取消・延期・終日は数えない */
-function withGaps(list){const gaps=[];let end=null;
-  list.forEach(x=>{const tm=x.k==='trv'||x.k==='move'||x.k==='na'?{s:x.s,e:x.e}:x.ev&&live(x.ev)&&!x.ev.allDay&&x.ev.s?{s:m(x.ev.s),e:endM(x.ev)}:null;
-    if(tm){if(end!=null&&tm.s>end)gaps.push({k:'gap',s:end,e:tm.s});end=end==null?tm.e:Math.max(end,tm.e)}});
+function withGaps(list){
+  /* 空き時間に入れた予定（gp）は空きを埋めず、その空きの行に「予定 ○○」としてまとめる */
+  const isG=x=>x.k==='ev'&&x.ev.gp&&live(x.ev)&&!x.ev.allDay&&x.ev.s;
+  const calc=L=>{const gs=[];let end=null;
+    L.forEach(x=>{const tm=x.k==='trv'||x.k==='move'||x.k==='na'?{s:x.s,e:x.e}:x.ev&&live(x.ev)&&!x.ev.allDay&&x.ev.s?{s:m(x.ev.s),e:endM(x.ev)}:null;
+      if(tm){if(end!=null&&tm.s>end)gs.push({k:'gap',s:end,e:tm.s,in:[]});end=end==null?tm.e:Math.max(end,tm.e)}});return gs};
+  let loose=[],gaps;
+  for(let n=0;n<4;n++){gaps=calc(list.filter(x=>!isG(x)||loose.includes(x)));
+    const L2=[];list.filter(x=>isG(x)&&!loose.includes(x)).forEach(x=>{const g=gaps.find(g=>m(x.ev.s)>=g.s&&endM(x.ev)<=g.e);g?g.in.push(x.ev):L2.push(x)});
+    if(!L2.length)break;loose=loose.concat(L2)}
+  gaps.forEach(g=>g.in.sort((a,b)=>m(a.s)-m(b.s)));
+  const inner=new Set(gaps.flatMap(g=>g.in));
   /* 取消などの行も時刻どおりの位置に来るよう、空きの行は開始時刻で差し込む（同じ時刻なら空きを先に） */
-  return list.map((x,i)=>({x,i})).concat(gaps.map(g=>({x:g,i:-1}))).sort((a,b)=>a.x.s-b.x.s||(a.i<0?-1:b.i<0?1:a.i-b.i)).map(o=>o.x)}
-const gapAdd=(g,d,list)=>`<button class="pill sm gap-add" data-act="gapadd" data-d="${d}" data-s="${g.s}" data-e="${g.e}" ${list?`data-list="${d}"`:''} aria-label="${f(g.s)}〜${f(g.e)}の空き時間に予定を追加">＋ 予定</button>`;
-const gapRow=(g,d)=>`<div class="row gap-row" style="grid-template-columns:104px minmax(0,1fr) auto"><span>${f(g.s)}–${f(g.e)}</span><span>空き ${dur(g.e-g.s)}</span>${gapAdd(g,d)}</div>`;
-const gapDli=(g,d)=>`<div class="dli gap-dli"><span class="dli-t">${f(g.s)}–${f(g.e)}</span><span class="gap-t">空き ${dur(g.e-g.s)}</span>${gapAdd(g,d,true)}</div>`;
+  return list.filter(x=>!(x.k==='ev'&&inner.has(x.ev))).map((x,i)=>({x,i})).concat(gaps.map(g=>({x:g,i:-1}))).sort((a,b)=>a.x.s-b.x.s||(a.i<0?-1:b.i<0?1:a.i-b.i)).map(o=>o.x)}
+/* 空きの中でまだ予定の入っていない最初の区間（予定を足すときの初期値） */
+function gapFree(g){let c=g.s;for(const e of g.in){const s=m(e.s);if(s>c)return{s:c,e:s};c=Math.max(c,endM(e))}return c<g.e?{s:c,e:g.e}:null}
+const gapLeft=g=>{let u=0,c=g.s;g.in.forEach(e=>{const s=Math.max(m(e.s),c),x=endM(e);if(x>s){u+=x-s;c=x}});return g.e-g.s-u};
+const gapIn=(g,d,list)=>g.in.length?g.in.map(e=>`<button class="gap-ev st-${stOf(e,d)}" data-act="sel" data-d="${d}" data-id="${e.id}" ${list?`data-list="${d}"`:''}>予定 ${esc(e.t)}<span class="sub">${e.s}–${e.e}</span></button>`).join(''):'';
+const gapTxt=(g,d,list)=>`<span class="gap-t">空き時間${dur(g.e-g.s)}${g.in.length&&gapLeft(g)>0?`<span class="sub">（残り${dur(gapLeft(g))}）</span>`:''}${g.in.length?'：':''}</span>${gapIn(g,d,list)}`;
+const gapAdd=(g,d,list)=>{const fr=gapFree(g);if(!fr)return'';g={s:fr.s,e:fr.e};return`<button class="pill sm gap-add" data-act="gapadd" data-d="${d}" data-s="${g.s}" data-e="${g.e}" ${list?`data-list="${d}"`:''} aria-label="${f(g.s)}〜${f(g.e)}の空き時間に予定を追加">＋ 予定</button>`};
+const gapRow=(g,d)=>`<div class="row gap-row" style="grid-template-columns:104px minmax(0,1fr) auto"><span>${f(g.s)}–${f(g.e)}</span><span class="gap-line">${gapTxt(g,d)}</span>${gapAdd(g,d)}</div>`;
+const gapDli=(g,d)=>`<div class="dli gap-dli"><span class="dli-t">${f(g.s)}–${f(g.e)}</span><span class="gap-line">${gapTxt(g,d,true)}</span>${gapAdd(g,d,true)}</div>`;
 /* 空き時間にかんたん登録：タイトルだけ入れれば、その空き時間（最初の1時間まで）で予定を作る。時刻は変えられる */
 function gapSheet(d,s0,e0){
   const e1=Math.min(e0,s0+60);
@@ -624,7 +638,7 @@ function grid(days){
       return `<button class="b k-trv ${bad?'trv-bad':''}" tabindex="-1" data-act="sel" data-d="${d}" data-id="${e.id}" style="top:${w.s*H}px;height:${Math.max(4,(w.e-w.s)*H)}px" title="${esc(e.t)}の${trvTxt(w)}${bad?'：ほかの予定と重なっています':''}">${w.e-w.s>=20?`${bad?'▲ ':''}移動 ${w.e-w.s}分`:''}</button>`}).join('')).join('');
     const evs=evOn(d).filter(e=>!e.allDay&&e.st!=='cancelled').map(e=>`<button class="b c-${e.cat} ${W[e.id]?'trv-warn':''} ${e.st==='tentative'&&stOf(e,d)==='tentative'?'tent':''} st-${stOf(e,d)} ${sel.id===e.id&&sel.d===d?'sel':''}" data-ev="1" ${e.e?'':'data-open="1"'} data-act="sel" data-d="${d}" data-id="${e.id}" style="top:${m(e.s)*H}px;height:${(endM(e)-m(e.s))*H}px" title="${tlab(e)} ${MK[e.mark]?MK[e.mark][0]+' ':''}${esc(e.t)}${W[e.id]?' ▲ '+esc(W[e.id].join(' / ')):''}">${W[e.id]?'<span class="trv-ic">▲</span>':''}${e.e?e.s:e.s+'〜'} ${mkHtml(e)}${esc(e.t)}</button>`).join('');
     /* 予定と予定の間の空き時間。押すとその空き時間にかんたん登録 */
-    const gap=withTrv(evOn(d),d).filter(x=>x.k==='gap').map(g=>`<button class="b k-gap" data-act="gapadd" data-d="${d}" data-s="${g.s}" data-e="${g.e}" style="top:${g.s*H}px;height:${(g.e-g.s)*H}px" title="空き ${dur(g.e-g.s)}（押すとこの空き時間に予定を追加）" aria-label="${f(g.s)}〜${f(g.e)} 空き ${dur(g.e-g.s)}。予定を追加">${(h=>{const x=g.e-g.s, parts=[x>=60?Math.floor(x/60)+'時間':'',x%60?x%60+'分':''].filter(Boolean).map(t=>`<span>${t}</span>`);
+    const gap=withTrv(evOn(d),d).filter(x=>x.k==='gap').map(g=>`<button class="b k-gap" data-act="gapadd" data-d="${d}" data-s="${(gapFree(g)||g).s}" data-e="${(gapFree(g)||g).e}" style="top:${g.s*H}px;height:${(g.e-g.s)*H}px" title="空き ${dur(g.e-g.s)}（押すとこの空き時間に予定を追加）" aria-label="${f(g.s)}〜${f(g.e)} 空き ${dur(g.e-g.s)}。予定を追加">${(h=>{const x=g.e-g.s, parts=[x>=60?Math.floor(x/60)+'時間':'',x%60?x%60+'分':''].filter(Boolean).map(t=>`<span>${t}</span>`);
       /* 週表示は列が細いので「1時間」「30分」を縦に積む。高さが足りなければ「空き」を省く */
       return days.length>1?(h>=14*(parts.length+1)?'<span>空き</span>'+parts.join(''):h>=14*parts.length?parts.join(''):h>=14?parts[0]:''):h>=18?`<span>空き ${dur(x)}</span>`:''})((g.e-g.s)*H)}</button>`).join('');
     return `<div class="col" data-d="${d}">${gap}${der}${trv}${evs}${d===TODAY?`<div class="nowline" style="top:${NOW*H}px"></div>`:''}</div>`}).join('')}</div></div></div>
@@ -835,7 +849,7 @@ document.addEventListener('click',ev=>{
   else if(a==='gapadd'){LISTRET=d.list||null;gapSheet(d.d,+d.s,+d.e)}
   else if(a==='gapclose'){closeAll();App.afterEdit()}
   else if(a==='gapmore'){const fm=b.closest('form'), v=Object.fromEntries(new FormData(fm)), dd=fm.dataset.d;
-    if(App.openEditor){App.openEditor(dd,null,{s:v.s});setTimeout(()=>{const set=(id,x)=>{const i=$(id);if(i&&x)i.value=x};set('ed-title',(v.t||'').trim());set('ed-end',v.e)},0)}}
+    if(App.openEditor){App.openEditor(dd,null,{s:v.s,gp:true});setTimeout(()=>{const set=(id,x)=>{const i=$(id);if(i&&x)i.value=x};set('ed-title',(v.t||'').trim());set('ed-end',v.e)},0)}}
   else if(a==='avadd'){LISTRET=d.list||null;annivSheet(null,d.d)}
   else if(a==='avedit'){LISTRET=d.list||null;annivSheet(d.id,d.d)}
   else if(a==='avclose'){closeAll();App.afterEdit()}
@@ -908,7 +922,7 @@ document.addEventListener('submit',ev=>{
     const t=(v.t||'').trim(), err=$('gq-err'), dd=fm.dataset.d;
     const bad=!t?'予定の名前を入れてください。':!/^\d\d:\d\d$/.test(v.s||'')||!/^\d\d:\d\d$/.test(v.e||'')?'開始と終了の時刻を入れてください。':m(v.s)>=m(v.e)?'終了を開始より後にしてください。':'';
     if(bad){if(err)err.textContent='▲ '+bad;return}
-    const ev={d:dd,t,s:v.s,e:v.e,cat:'life',st:'confirmed'}, cw=trvCheck(ev,dd,null);
+    const ev={d:dd,t,s:v.s,e:v.e,cat:'life',st:'confirmed',gp:true}, cw=trvCheck(ev,dd,null);
     addEvent(ev); closeAll(); toast('予定を追加しました'+(cw.length?'（▲ '+cw[0]+'）':'')); App.afterEdit(); return}
   if(fm.dataset.form==='anniv'){
     const t=(v.title||'').trim(), mo=+v.mo, day=+v.day, yr=num(v.year), err=$('av-err');

@@ -65,7 +65,7 @@
   function fromEvent(ev, d) {
     var v = defaults(d);
     v.t = ev.t || ''; v.p = ev.p || ''; v.fp = ev.fp || ''; v.rfp = ev.rfp || ''; v.url = ev.url || ''; v.mark = ev.mark || ''; v.cat = ev.cat || 'life'; v.st = ev.st || 'tentative';
-    v.fixed = !!ev.fixed; v.allDay = !!ev.allDay; v.notes = ev.notes || '';
+    v.fixed = !!ev.fixed; v.gp = !!ev.gp; v.allDay = !!ev.allDay; v.notes = ev.notes || '';
     // 移動の時間帯。以前の「分」だけの登録は、開始・終了の時刻から時間帯に直して表示する
     v.tbs = ev.tbs || ''; v.tbe = ev.tbe || ''; v.tas = ev.tas || ''; v.tae = ev.tae || '';
     if (!v.tbs && ev.tb > 0 && ev.s) { var bs = U().m(ev.s); v.tbs = U().f(Math.max(0, bs - ev.tb)); v.tbe = ev.s; }
@@ -119,6 +119,7 @@
         '<div class="ed-f"><label for="ed-fixed">時間の扱い</label><select id="ed-fixed">' +
           '<option value="0"' + (v.fixed ? '' : ' selected') + '>可動（都合で動かしてよい）</option>' +
           '<option value="1"' + (v.fixed ? ' selected' : '') + '>固定（動かさない）</option></select></div>' +
+        (v.gp ? '<div class="ed-f"><label for="ed-gp">一覧での表示</label><select id="ed-gp"><option value="1" selected>空き時間の予定（空き時間○分：予定○○）</option><option value="0">ふつうの予定</option></select></div>' : '') +
         '<div class="ed-f" role="radiogroup" aria-labelledby="ed-mk-cap"><div class="ed-cap" id="ed-mk-cap">印</div><div class="mkpick">' +
           [['', '', 'なし', '']].concat(Object.keys(App.MK || {}).concat(v.mark && App.MKA && App.MKA[v.mark] && !(App.MK || {})[v.mark] ? [v.mark] : []).map(function (k) { var m = App.MKA[k]; return [k, m[0], m[1], m[2]]; })).map(function (x) {
             var st = x[3] ? ' style="--mk:' + x[3] + '"' : '';
@@ -169,7 +170,7 @@
     var v = {
       t: $('ed-title').value.trim(), d: $('ed-date').value, allDay: $('ed-allday').checked,
       s: $('ed-start').value, e: $('ed-end').value, p: $('ed-place').value.trim(), fp: $('ed-from').value.trim(), rfp: $('ed-rfrom').value.trim(), url: normUrl($('ed-url').value), mark: (document.querySelector('input[name="ed-mark"]:checked') || {}).value || '',
-      cat: $('ed-cat').value, st: $('ed-st').value, fixed: $('ed-fixed').value === '1',
+      cat: $('ed-cat').value, st: $('ed-st').value, fixed: $('ed-fixed').value === '1', gp: $('ed-gp') ? $('ed-gp').value === '1' : false,
       open: !!($('ed-open') && $('ed-open').checked), notes: $('ed-notes').value, days: [], until: '',
       tbs: $('ed-tbs').value, tbe: $('ed-tbe').value, tas: $('ed-tas').value, tae: $('ed-tae').value
     };
@@ -232,7 +233,7 @@
   }
   function patchOf(v) {
     var o = ED.base, p = {};
-    ['t', 'd', 'p', 'fp', 'rfp', 'url', 'mark', 'cat', 'st', 'fixed', 'allDay', 'notes'].forEach(function (k) { if (v[k] !== o[k]) p[k] = v[k]; });
+    ['t', 'd', 'p', 'fp', 'rfp', 'url', 'mark', 'cat', 'st', 'fixed', 'gp', 'allDay', 'notes'].forEach(function (k) { if (v[k] !== o[k]) p[k] = v[k]; });
     var tv = v.allDay ? { tbs: '', tbe: '', tas: '', tae: '' } : v;
     if (['tbs', 'tbe', 'tas', 'tae'].some(function (k) { return tv[k] !== o[k]; })) {
       p.tbs = tv.tbs; p.tbe = tv.tbe; p.tas = tv.tas; p.tae = tv.tae; p.tb = 0; p.ta = 0; // 以前の「分」の登録は時間帯に置き換える
@@ -246,7 +247,7 @@
     var v = read();
     if (!validate(v)) { foot('main'); ED.okKey = null; return; }
     if (ED.isNew) {
-      var ev = { d: v.d, t: v.t, p: v.p, fp: v.fp, rfp: v.rfp, url: v.url, mark: v.mark, cat: v.cat, st: v.st, fixed: v.fixed, allDay: v.allDay, notes: v.notes, tbs: v.allDay ? '' : v.tbs, tbe: v.allDay ? '' : v.tbe, tas: v.allDay ? '' : v.tas, tae: v.allDay ? '' : v.tae };
+      var ev = { d: v.d, t: v.t, p: v.p, fp: v.fp, rfp: v.rfp, url: v.url, mark: v.mark, cat: v.cat, st: v.st, fixed: v.fixed, gp: !!v.gp, allDay: v.allDay, notes: v.notes, tbs: v.allDay ? '' : v.tbs, tbe: v.allDay ? '' : v.tbe, tas: v.allDay ? '' : v.tas, tae: v.allDay ? '' : v.tae };
       if (!v.allDay) { ev.s = v.s; ev.e = v.open ? null : v.e; }
       var cw = App.trvCheck ? App.trvCheck(ev, v.d, null) : [];
       if (v.days.length) App.addEvent(ev, { days: v.days.slice(), until: v.until || null });
@@ -302,6 +303,7 @@
       var v0 = defaults(d);
       // 時間帯をタップして作るときは、その時刻から1時間を初期値にする
       if (opt && validTime(opt.s)) { var sm = U().m(opt.s); v0.s = opt.s; v0.e = U().f(Math.min(sm + 60, 23 * 60 + 59)); }
+      if (opt && opt.gp) v0.gp = true; // 空き時間から開いたときは空き時間の予定として登録
       render(v0);
       var t = $('ed-title'); if (t) t.focus();
       return;

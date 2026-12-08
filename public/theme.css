@@ -406,3 +406,14 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 .gap-add{justify-self:end;color:#3d7a52;border-color:color-mix(in srgb,#3d7a52 45%,transparent);min-height:30px}
 .dli.gap-dli{grid-template-columns:auto minmax(0,1fr) auto}
 .row.gap-row{align-items:center}
+
+/* 空き時間に入れた予定：「空き時間3時間：予定 昼ごはん」 */
+.gap-line{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;min-width:0}
+.gap-line .gap-t .sub{font-weight:400;margin-left:2px}
+.gap-ev{font:inherit;font-size:13px;color:var(--fg);background:color-mix(in srgb,#3d7a52 12%,transparent);border:1px solid color-mix(in srgb,#3d7a52 35%,transparent);border-radius:6px;padding:2px 7px;cursor:pointer;display:inline-flex;gap:6px;align-items:baseline;text-align:left}
+.gap-ev .sub{font-size:11px;font-variant-numeric:tabular-nums}
+.gap-ev:hover{background:color-mix(in srgb,#3d7a52 22%,transparent)}
+.gap-ev.st-tentative{border-style:dashed}.gap-ev.st-cancelled{text-decoration:line-through;opacity:.6}
+.row.gap-row>span.gap-line{color:inherit}.row.gap-row>span.gap-line::before{content:none}
+.gap-line>.gap-t{display:inline;flex-basis:100%}
+.gap-line>.gap-t::before{display:inline-block;vertical-align:middle;margin-right:6px}
