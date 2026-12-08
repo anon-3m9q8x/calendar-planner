@@ -87,6 +87,17 @@ export class V {
     const v = obj[f];
     if (typeof v !== 'string' || (v && !MARK_RE.test(v))) this.err(f, '印の指定が正しくありません');
   }
+  // 前後の移動の時間帯 tbs〜tbe / tas〜tae。どちらも "HH:MM" か空文字。片方だけ・開始≧終了はエラー
+  trvRange(obj) {
+    for (const [a, b, l] of [['tbs', 'tbe', '前の移動'], ['tas', 'tae', '後の移動']]) {
+      for (const k of [a, b]) if (k in obj && !(obj[k] === '' || isHm(obj[k]))) this.err(k, `${l}の時刻は HH:MM か空にしてください`);
+      if (a in obj || b in obj) {
+        const x = obj[a] || '', y = obj[b] || '';
+        if (!!x !== !!y) this.err(a, `${l}は開始と終了を両方入れてください`);
+        else if (x && y && isHm(x) && isHm(y) && x >= y) this.err(b, `${l}の終了は開始より後にしてください`);
+      }
+    }
+  }
   bool(obj, f, { required } = {}) {
     if (!(f in obj)) { if (required) this.err(f, '必須項目です'); return; }
     if (typeof obj[f] !== 'boolean') this.err(f, 'true か false で指定してください');

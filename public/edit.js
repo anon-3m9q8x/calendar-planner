@@ -60,12 +60,16 @@
   function validTime(t) { return /^([01]\d|2[0-3]):[0-5]\d$/.test(t || ''); }
   function defaults(d) {
     var s = Math.min((Math.floor((App.NOW == null ? new Date().getHours() * 60 : App.NOW) / 60) + 1) * 60, 23 * 60), e = Math.min(s + 60, 23 * 60 + 59);
-    return { d: d, t: '', s: U().f(s), e: U().f(e), p: '', fp: '', url: '', mark: '', cat: 'life', st: 'tentative', fixed: false, allDay: false, open: false, tb: 0, ta: 0, notes: '', days: [], until: '' };
+    return { d: d, t: '', s: U().f(s), e: U().f(e), p: '', fp: '', url: '', mark: '', cat: 'life', st: 'tentative', fixed: false, allDay: false, open: false, tbs: '', tbe: '', tas: '', tae: '', notes: '', days: [], until: '' };
   }
   function fromEvent(ev, d) {
     var v = defaults(d);
     v.t = ev.t || ''; v.p = ev.p || ''; v.fp = ev.fp || ''; v.url = ev.url || ''; v.mark = ev.mark || ''; v.cat = ev.cat || 'life'; v.st = ev.st || 'tentative';
-    v.fixed = !!ev.fixed; v.allDay = !!ev.allDay; v.notes = ev.notes || ''; v.tb = ev.tb || 0; v.ta = ev.ta || 0;
+    v.fixed = !!ev.fixed; v.allDay = !!ev.allDay; v.notes = ev.notes || '';
+    // 移動の時間帯。以前の「分」だけの登録は、開始・終了の時刻から時間帯に直して表示する
+    v.tbs = ev.tbs || ''; v.tbe = ev.tbe || ''; v.tas = ev.tas || ''; v.tae = ev.tae || '';
+    if (!v.tbs && ev.tb > 0 && ev.s) { var bs = U().m(ev.s); v.tbs = U().f(Math.max(0, bs - ev.tb)); v.tbe = ev.s; }
+    if (!v.tas && ev.ta > 0 && ev.s) { var ae = ev.e ? U().m(ev.e) : U().m(ev.s) + 60; v.tas = U().f(Math.min(1439, ae)); v.tae = U().f(Math.min(1439, ae + ev.ta)); }
     if (!v.allDay && ev.s && ev.e) { v.s = ev.s; v.e = ev.e; }
     else if (!v.allDay && ev.s) { v.s = ev.s; v.e = ''; v.open = true; } // 終了時刻なし（「10:00〜」）
     return v;
@@ -91,10 +95,9 @@
           '<div class="ed-f"><label for="ed-start">開始</label><input type="time" id="ed-start" value="' + esc(v.s) + '" aria-describedby="ed-err-time"></div>' +
           '<div class="ed-f"><label for="ed-end">終了</label><input type="time" id="ed-end" value="' + esc(v.open ? '' : v.e) + '" aria-describedby="ed-err-time"' + (v.open ? ' disabled' : '') + '></div>' +
           '</div><label class="ed-chk"><input type="checkbox" id="ed-open" data-ed="open"' + (v.open ? ' checked' : '') + '>終了時刻を決めない（「' + esc(v.s || '10:00') + '〜」のように開始だけ登録）</label>' +
-          '<div class="ed-2 ed-trv">' +
-            '<div class="ed-f"><label for="ed-tb">前の移動時間（分・任意）</label><input type="number" id="ed-tb" inputmode="numeric" min="0" max="600" step="5" value="' + (v.tb || '') + '" placeholder="なし" aria-describedby="ed-err-trv"></div>' +
-            '<div class="ed-f"><label for="ed-ta">後の移動時間（分・任意）</label><input type="number" id="ed-ta" inputmode="numeric" min="0" max="600" step="5" value="' + (v.ta || '') + '" placeholder="なし" aria-describedby="ed-err-trv"></div>' +
-          '</div><div class="sub ed-trv-note">予定の前後に移動にかかる時間。ほかの予定と重なると警告を出します。</div>' +
+          '<div class="ed-trv">' +
+            trvRow('b', '前の移動（任意）', v.tbs, v.tbe) + trvRow('a', '後の移動（任意）', v.tas, v.tae) +
+          '</div><div class="sub ed-trv-note">移動する時間帯を「10:00〜11:00」のように入れます。空欄なら登録なし。ほかの予定と重なると警告を出します。</div>' +
           '<div class="bad ed-err" id="ed-err-trv" role="alert"></div>' +
           '<div class="bad ed-err" id="ed-err-time" role="alert"></div></div>' +
         '<div class="ed-2">' +
@@ -163,7 +166,7 @@
       s: $('ed-start').value, e: $('ed-end').value, p: $('ed-place').value.trim(), fp: $('ed-from').value.trim(), url: normUrl($('ed-url').value), mark: (document.querySelector('input[name="ed-mark"]:checked') || {}).value || '',
       cat: $('ed-cat').value, st: $('ed-st').value, fixed: $('ed-fixed').value === '1',
       open: !!($('ed-open') && $('ed-open').checked), notes: $('ed-notes').value, days: [], until: '',
-      tb: trvNum($('ed-tb')), ta: trvNum($('ed-ta'))
+      tbs: $('ed-tbs').value, tbe: $('ed-tbe').value, tas: $('ed-tas').value, tae: $('ed-tae').value
     };
     if (v.open) v.e = '';
     if (ED.isNew) {
@@ -172,8 +175,13 @@
     }
     return v;
   }
-  // 移動時間の欄：空欄＝0。数字でなければ NaN（検証でエラー）
-  function trvNum(i) { var x = i ? String(i.value).trim() : ''; return x === '' ? 0 : Number(x); }
+  // 移動の時間帯の行：開始〜終了（時刻）と、消すボタン
+  function trvRow(k, label, a, b) {
+    return '<div class="ed-f ed-trv-row"><div class="ed-cap" id="ed-t' + k + '-cap">' + label + '</div><div class="ed-trv-in" role="group" aria-labelledby="ed-t' + k + '-cap">' +
+      '<input type="time" id="ed-t' + k + 's" value="' + esc(a) + '" aria-label="' + label + 'の開始" aria-describedby="ed-err-trv"><span aria-hidden="true">〜</span>' +
+      '<input type="time" id="ed-t' + k + 'e" value="' + esc(b) + '" aria-label="' + label + 'の終了" aria-describedby="ed-err-trv">' +
+      '<button type="button" class="pill sm" data-ed="trvclear" data-k="' + k + '" aria-label="' + label + 'を消す">消す</button></div></div>';
+  }
   // 「example.com」のように省略された URL は https:// を補う
   function normUrl(x) {
     x = String(x || '').trim(); if (!x) return '';
@@ -197,8 +205,15 @@
       else if (U().m(v.s) >= U().m(v.e)) e = '終了（' + v.e + '）が開始（' + v.s + '）より前か同じです。終了を開始より後の時刻にしてください。';
     }
     mark('time', e, ['ed-start', 'ed-end']);
-    var okT = function (x) { return Number.isInteger(x) && x >= 0 && x <= 600; };
-    mark('trv', v.allDay || (okT(v.tb) && okT(v.ta)) ? '' : '移動時間は 0〜600 の分（整数）で入れてください。不要なら空欄にしてください。', ['ed-tb', 'ed-ta']);
+    e = '';
+    if (!v.allDay) [['tbs', 'tbe', '前の移動'], ['tas', 'tae', '後の移動']].forEach(function (x) {
+      var a = v[x[0]], b = v[x[1]];
+      if (e) return;
+      if (!!a !== !!b) e = x[2] + 'は開始と終了を両方入れてください。不要なら「消す」で空にしてください。';
+      else if (a && (!validTime(a) || !validTime(b))) e = x[2] + 'の時刻が正しくありません。';
+      else if (a && U().m(a) >= U().m(b)) e = x[2] + 'の終了（' + b + '）を開始（' + a + '）より後にしてください。';
+    });
+    mark('trv', e, ['ed-tbs', 'ed-tbe', 'ed-tas', 'ed-tae']);
     mark('url', !v.url || /^https?:\/\/[^\s\/]+\.[^\s]*$|^https?:\/\/localhost/i.test(v.url) ? '' : 'URL の形式が正しくありません。https:// から始まるアドレスを入れてください。', ['ed-url']);
     if (ED.isNew) {
       e = '';
@@ -212,7 +227,11 @@
   }
   function patchOf(v) {
     var o = ED.base, p = {};
-    ['t', 'd', 'p', 'fp', 'url', 'mark', 'cat', 'st', 'fixed', 'allDay', 'notes', 'tb', 'ta'].forEach(function (k) { if (v[k] !== o[k]) p[k] = v[k]; });
+    ['t', 'd', 'p', 'fp', 'url', 'mark', 'cat', 'st', 'fixed', 'allDay', 'notes'].forEach(function (k) { if (v[k] !== o[k]) p[k] = v[k]; });
+    var tv = v.allDay ? { tbs: '', tbe: '', tas: '', tae: '' } : v;
+    if (['tbs', 'tbe', 'tas', 'tae'].some(function (k) { return tv[k] !== o[k]; })) {
+      p.tbs = tv.tbs; p.tbe = tv.tbe; p.tas = tv.tas; p.tae = tv.tae; p.tb = 0; p.ta = 0; // 以前の「分」の登録は時間帯に置き換える
+    }
     if (!v.allDay && (o.allDay || v.s !== o.s || v.e !== o.e || v.open !== o.open)) { p.s = v.s; p.e = v.open ? null : v.e; }
     return p;
   }
@@ -222,7 +241,7 @@
     var v = read();
     if (!validate(v)) { foot('main'); ED.okKey = null; return; }
     if (ED.isNew) {
-      var ev = { d: v.d, t: v.t, p: v.p, fp: v.fp, url: v.url, mark: v.mark, cat: v.cat, st: v.st, fixed: v.fixed, allDay: v.allDay, notes: v.notes, tb: v.allDay ? 0 : v.tb, ta: v.allDay ? 0 : v.ta };
+      var ev = { d: v.d, t: v.t, p: v.p, fp: v.fp, url: v.url, mark: v.mark, cat: v.cat, st: v.st, fixed: v.fixed, allDay: v.allDay, notes: v.notes, tbs: v.allDay ? '' : v.tbs, tbe: v.allDay ? '' : v.tbe, tas: v.allDay ? '' : v.tas, tae: v.allDay ? '' : v.tae };
       if (!v.allDay) { ev.s = v.s; ev.e = v.open ? null : v.e; }
       var cw = App.trvCheck ? App.trvCheck(ev, v.d, null) : [];
       if (v.days.length) App.addEvent(ev, { days: v.days.slice(), until: v.until || null });
@@ -233,7 +252,7 @@
     var patch = patchOf(v);
     if (!Object.keys(patch).length) { done('変更はありません'); return; }
     // 確認画面は挟まずに保存する。移動時間がほかの予定と重なるなら、保存後に知らせる
-    var after = Object.assign({}, ED.orig, patch); if (v.allDay) { after.tb = 0; after.ta = 0; }
+    var after = Object.assign({}, ED.orig, patch);
     var cw = App.trvCheck ? App.trvCheck(after, v.d, ED.id) : [];
     var msg = cw.length ? '保存しました（▲ ' + cw[0] + '）' : '保存しました';
     var ed = ED;
@@ -303,6 +322,7 @@
     if (a === 'save') save();
     else if (a === 'del') foot('del');
     else if (a === 'del-yes') del();
+    else if (a === 'trvclear') { ['s', 'e'].forEach(function (x) { var i = $('ed-t' + b.dataset.k + x); if (i) i.value = ''; }); setErr('trv', ''); }
     else if (a === 'back') { ED.okKey = null; foot('main'); }
   });
   // 保存ボタンを押した瞬間に入力欄のフォーカスが外れ、その変更で画面が描き直されてクリックが失われるのを防ぐ

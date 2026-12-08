@@ -56,6 +56,10 @@ model Event {
   trip      Json?
   travelBefore Int    @default(0) // 前の移動時間（分）。0＝登録なし
   travelAfter  Int    @default(0) // 後の移動時間（分）
+  travelBeforeFrom String @default("") // 前の移動の時間帯（"HH:MM"〜"HH:MM"）。空＝登録なし
+  travelBeforeTo   String @default("")
+  travelAfterFrom  String @default("") // 後の移動の時間帯
+  travelAfterTo    String @default("")
   cat       String
   status    String
   fixed     Boolean   @default(false)
@@ -83,6 +87,10 @@ model Series {
   trip       Json?
   travelBefore Int             @default(0)
   travelAfter  Int             @default(0)
+  travelBeforeFrom String       @default("")
+  travelBeforeTo   String       @default("")
+  travelAfterFrom  String       @default("")
+  travelAfterTo    String       @default("")
   cat        String
   status     String
   fixed      Boolean           @default(false)

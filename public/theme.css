@@ -360,3 +360,6 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .trv-alert,:root:not([data-theme="light"]) .trv-msg,:root:not([data-theme="light"]) .me.trv-me{color:#ff9a86}
   :root:not([data-theme="light"]) .tg .b.k-trv{color:#a9d3e6}:root:not([data-theme="light"]) .trv-sub{color:#8cc0d6}}
 :root[data-theme="dark"] .tg .b.k-trv{color:#a9d3e6}:root[data-theme="dark"] .trv-sub{color:#8cc0d6}
+.ed-trv-row{margin-top:8px}
+.ed-trv-in{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto;gap:6px;align-items:center}
+.ed-trv-in input{min-width:0;width:100%}

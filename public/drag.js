@@ -219,6 +219,14 @@
   function confirmChange(p) {
     var app = A(); if (!app) return;
     var patch = p.open ? { d: p.nd, s: toF(p.ns) } : { d: p.nd, s: toF(p.ns), e: toF(p.ne) };
+    // 移動の時間帯も一緒にずらす（前の移動は開始のずれ、後の移動は終了のずれの分）
+    var ev = p.ev || {};
+    [['tbs', 'tbe', p.ns - p.s], ['tas', 'tae', p.open ? p.ns - p.s : p.ne - p.e]].forEach(function (x) {
+      var a = ev[x[0]], b = ev[x[1]], dd = x[2];
+      if (!a || !b || !dd) return;
+      var na = toM(a) + dd, nb = toM(b) + dd;
+      if (na >= 0 && nb <= 1439) { patch[x[0]] = toF(na); patch[x[1]] = toF(nb); }
+    });
     var warn = [];
     try { var pv = app.preview(p.d, p.id, patch); warn = (pv && pv.after) || []; } catch (_) {}
     pending = { d: p.d, id: p.id, patch: patch, title: p.ev.t || '' };

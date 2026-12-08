@@ -284,7 +284,7 @@ function setData(b){
 }
 function wipeData(){STORE=[];SERIES=[];PLC=[];RLIST=[];ROUTES={};PLACES=[];DTODO=[];ANV=[];CURSOR=null;LOADED=false;sel={d:TODAY,id:null};Q=Promise.resolve();PENDING=0;IDMAP={}}
 
-const FIELDS=['t','s','e','p','fp','url','mark','tb','ta','cat','st','fixed','allDay','notes'];
+const FIELDS=['t','s','e','p','fp','url','mark','tb','ta','tbs','tbe','tas','tae','cat','st','fixed','allDay','notes'];
 /* 予定の URL：http(s) だけを開く。一覧の行では ↗ を押すとすぐサイトへ飛ぶ */
 /* Yahoo!乗換案内の検索 URL（出発地・到着地・日付・到着時刻を入れた状態で開く）。登録した場所に住所があれば住所で検索 */
 const placeQ=n=>{const x=PLC.find(p=>p.name===n);return (x&&x.address)||n};
@@ -417,8 +417,10 @@ function warnings(d){
 
 /* ---------- 前後の移動時間（任意）。移動の時間帯がほかの予定にかかったら警告する ---------- */
 const live2=x=>!x.allDay&&x.s&&x.st!=='cancelled';
+/* 移動の時間帯 [{k:'b'|'a', s, e}]（分）。時刻で登録（tbs〜tbe / tas〜tae）。以前の「分」だけの登録（tb / ta）は開始・終了から求める */
 function trvWin(e){if(!live2(e))return [];const s=m(e.s),en=endM(e),w=[];
-  if(e.tb>0)w.push({k:'b',s:Math.max(0,s-e.tb),e:s});if(e.ta>0)w.push({k:'a',s:en,e:Math.min(1440,en+e.ta)});return w}
+  if(e.tbs&&e.tbe)w.push({k:'b',s:m(e.tbs),e:m(e.tbe)});else if(e.tb>0)w.push({k:'b',s:Math.max(0,s-e.tb),e:s});
+  if(e.tas&&e.tae)w.push({k:'a',s:m(e.tas),e:m(e.tae)});else if(e.ta>0)w.push({k:'a',s:en,e:Math.min(1440,en+e.ta)});return w.filter(x=>x.e>x.s)}
 const trvTxt=w=>`${w.k==='b'?'前':'後'}の移動（${f(w.s)}–${f(w.e)}）`;
 /* その日の警告：id → [文]。移動する側にも、かかられた側にも出す */
 function trvWarns(d){const L=evOn(d).filter(live2), W={};const add=(id,t)=>{(W[id]=W[id]||[]).push(t)};
@@ -430,7 +432,7 @@ function trvCheck(ev,d,exclude){const e=Object.assign({},ev);if(!live2(e))return
   trvWin(e).forEach(w=>L.forEach(x=>{const xs=m(x.s),xe=endM(x);if(xs<w.e&&xe>w.s)out.push(`${trvTxt(w)}が「${x.t}」と重なっています`)}));
   L.forEach(x=>trvWin(x).forEach(w=>{const s0=m(e.s),e0=endM(e);if(s0<w.e&&e0>w.s)out.push(`「${x.t}」の${trvTxt(w)}と重なっています`)}));return out}
 const trvIc=(e,d,W)=>{const ws=(W||trvWarns(d))[e.id];return ws?`<span class="trv-ic" title="${esc(ws.join('\n'))}" aria-label="警告：${esc(ws.join('。'))}">▲</span>`:''};
-const trvSub=e=>!e.allDay&&(e.tb>0||e.ta>0)?`移動 ${[e.tb>0?'前'+e.tb+'分':'',e.ta>0?'後'+e.ta+'分':''].filter(Boolean).join('・')}`:'';
+const trvSub=e=>{const w=trvWin(e);return w.length?'移動 '+w.map(x=>`${x.k==='b'?'前':'後'}${f(x.s)}〜${f(x.e)}`).join('・'):''};
 
 /* ---------- 記念日・誕生日（毎年同じ月日に出す。2/29 はうるう年以外 2/28） ---------- */
 const AVK={birthday:['誕','誕生日'],anniv:['記','記念日']};
@@ -661,7 +663,7 @@ function vSide(){
   const ta=tw?`<div class="trv-alert" role="alert"><b>▲ 移動時間が重なっています</b><ul>${tw.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`:'';
   return `<div class="phead"><h2><i class="dot ${e.cat}"></i>${esc(e.t)}</h2>${x}</div>${pc}${ta}
   ${okUrl(e.url)?`<a class="pill fill urlgo" href="${esc(e.url)}" target="_blank" rel="noopener noreferrer">サイトを開く ↗</a>`:''}
-  <section><dl class="kv"><dt>日時</dt><dd>${jd(sel.d)} ${tlab(e)}</dd>${e.fp?`<dt>出発場所</dt><dd>${esc(e.fp)}</dd>`:''}<dt>${e.fp?'到着場所':'場所'}</dt><dd>${esc(e.p||'—')}</dd>${tws.length?`<dt>移動時間</dt><dd>${tws.map(w=>`${w.k==='b'?'前':'後'} ${w.k==='b'?e.tb:e.ta}分（${f(w.s)}–${f(w.e)}）`).join('<br>')}</dd>`:''}<dt>カテゴリ</dt><dd>${CAT[e.cat]}</dd>
+  <section><dl class="kv"><dt>日時</dt><dd>${jd(sel.d)} ${tlab(e)}</dd>${e.fp?`<dt>出発場所</dt><dd>${esc(e.fp)}</dd>`:''}<dt>${e.fp?'到着場所':'場所'}</dt><dd>${esc(e.p||'—')}</dd>${tws.length?`<dt>移動時間</dt><dd>${tws.map(w=>`${w.k==='b'?'前':'後'} ${f(w.s)}〜${f(w.e)}（${dur(w.e-w.s)}）`).join('<br>')}</dd>`:''}<dt>カテゴリ</dt><dd>${CAT[e.cat]}</dd>
   <dt>印</dt><dd><span class="mkpick" role="group" aria-label="印">${Object.keys(MK).concat(e.mark&&MKA[e.mark]&&!MK[e.mark]?[e.mark]:[]).map(k=>`<button class="mkb mk-${k}" style="--mk:${MKA[k][2]}" data-act="mark" data-k="${k}" aria-pressed="${e.mark===k}" title="${esc(MKA[k][1])}"><i class="mk mk-${k}" style="--mk:${MKA[k][2]}">${esc(MKA[k][0])}</i><span>${esc(MKA[k][1])}</span></button>`).join('')}</span></dd>
   <dt>状態</dt><dd>${stOf(e,sel.d)!==e.st?`<span class="acc">${ST[stOf(e,sel.d)]}</span><span class="sub">（時刻により自動）</span><br>`:''}${ed?`<select id="stSel" data-ch="st" aria-label="状態">${['tentative','confirmed','postponed','cancelled'].concat(['tentative','confirmed','postponed','cancelled'].includes(e.st)?[]:[e.st]).map(k=>`<option value="${k}" ${e.st===k?'selected':''}>${ST[k]}</option>`).join('')}</select>`:ST[stOf(e,sel.d)]}</dd>
   <dt>動かせるか</dt><dd>${e.fixed?'固定':'可動'}</dd>${rule?`<dt>繰り返し</dt><dd>毎週 ${rule.days.map(x=>WD[x]).join('・')}${rule.until?'（'+jd(rule.until)+'まで）':''}</dd>`:''}${e.notes?`<dt>メモ</dt><dd>${esc(e.notes)}</dd>`:''}</dl><div class="btns" style="margin-top:14px"><button class="pill sm" data-act="edit">編集</button></div>${tv}</section>`;
