@@ -540,8 +540,8 @@ function delTodo(id){
 
 /* ---------- screens ---------- */
 const NAV=[['today','今日'],['calendar','カレンダー'],['connect','連携・候補'],['stats','分析'],['prefs','設定'],['help','使い方']];
-/* メニューのツリー：「連携・候補」「分析」「設定」は親項目「ツール」の下に展開してまとめる */
-const NAVG={id:'tools',label:'ツール',kids:['connect','stats','prefs']};
+/* メニューのツリー：「連携・候補」「分析」「設定」「使い方」は親項目「ツール」の下に展開してまとめる */
+const NAVG={id:'tools',label:'ツール',kids:['connect','stats','prefs','help']};
 let NAVOPEN=null; /* null＝現在の画面がツール内なら開く */
 const navOpen=()=>NAVOPEN==null?NAVG.kids.includes(route):NAVOPEN;
 const navBtn=(n,cls)=>`<button class="${cls||''}" data-act="nav" data-r="${n[0]}" ${route===n[0]?'aria-current="page"':''}><span>${n[1]}</span></button>`;
