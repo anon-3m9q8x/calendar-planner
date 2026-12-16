@@ -417,3 +417,38 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 .row.gap-row>span.gap-line{color:inherit}.row.gap-row>span.gap-line::before{content:none}
 .gap-line>.gap-t{display:inline;flex-basis:100%}
 .gap-line>.gap-t::before{display:inline-block;vertical-align:middle;margin-right:6px}
+
+/* ---------- メニューのツリー（ツール ▸ 連携・候補 / 分析 / 設定） ---------- */
+.nav .nav-par{display:flex;justify-content:space-between;align-items:center;width:100%;padding:9px 20px 9px 0;color:var(--sub);min-height:40px}
+.nav .nav-par:hover,.nav .nav-grp.has-cur>.nav-par{color:var(--fg)}
+.nav .nav-car{font-style:normal;font-size:12px}
+.nav .nav-sub{list-style:none;margin:0 0 4px 6px;padding:0 0 0 12px;border-left:1px solid var(--line);display:flex;flex-direction:column}
+.nav .nav-sub li button{min-height:36px;padding:7px 20px 7px 0;font-size:.95em}
+.menu-tree .menu-par{border-bottom:1px solid var(--line)}
+.menu-tree .menu-kid{padding-left:18px;border-left:2px solid var(--line)}
+
+/* ---------- 実際の予定を強調し、移動・空き時間は控えめに ---------- */
+.row.ev-row>span:nth-child(2){font-weight:700;color:var(--fg)}
+.row.ev-row>span:first-child{font-weight:600;color:var(--fg)}
+.row.ev-row{border-left:3px solid var(--fg);padding-left:9px}
+.row.ev-row.st-cancelled,.row.ev-row.st-postponed{border-left-color:var(--line)}
+.dli.ev-dli .dli-n{font-weight:700}
+.row.trv-item,.dli.trv-dli,.row.mv{font-size:12px;opacity:.72;padding-top:4px;padding-bottom:4px}
+.row.trv-item.trv-bad,.dli.trv-dli.trv-row{opacity:1}
+.row.gap-row,.dli.gap-dli{font-size:12px;opacity:.7}
+.row.gap-row>span:last-child,.gap-t{font-weight:500}
+.tg .b[data-ev]{z-index:2;font-weight:700;border-left-width:4px;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.tg .b.k-trv:not(.trv-bad){opacity:.55}
+.tg .b.k-gap{opacity:.6}
+.tg .b.k-move,.tg .b.k-prep,.tg .b.k-wait,.tg .b.k-na{opacity:.6}
+
+/* ---------- 終日の予定は別枠 ---------- */
+.ad-box{margin:0 0 10px;padding:4px 10px 6px;border:1px solid var(--line);border-radius:6px;background:var(--accent-soft)}
+.ad-box .ad-h{font-size:12px;font-weight:700;color:var(--sub);letter-spacing:.08em;padding:2px 0}
+.ad-box .row:last-child{border-bottom:0}
+.ad-box .row.ev-row{border-left:0;padding-left:0}
+.rows .ad-box{margin:6px 0}
+.dl-ad{margin-top:10px}
+.ad-box .row.ev-row>span:first-child{visibility:hidden}
+.tg-all{background:var(--accent-soft)}
+.tg-all > div > button{font-weight:700}

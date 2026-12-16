@@ -256,9 +256,9 @@ const endM=e=>e.e?m(e.e):Math.min(1440,m(e.s)+OPEN);
 const tlab=e=>e.allDay?'終日':e.e?e.s+'–'+e.e:e.s+'〜';
 const ST={tentative:'◌ 未確定',confirmed:'● 確定',active:'▶ 進行中',done:'✓ 完了',postponed:'⏸ 延期',cancelled:'✕ 取消'};
 /* 表示上の状態：未確定・確定の予定は、開始時刻になると「進行中」、終了時刻を過ぎると「完了」になる（保存値は変えない）。
-   終日の予定はその日のあいだ進行中、翌日以降は完了。延期・取消や手で選んだ状態はそのまま。 */
+   終日の予定は進行（進行中・完了）を出さず、保存した状態のまま表示する。延期・取消や手で選んだ状態はそのまま。 */
 const stOf=(e,d)=>{const s=e.st||'tentative'; if(s!=='tentative'&&s!=='confirmed') return s;
-  if(d<TODAY) return 'done'; if(d>TODAY) return s; if(e.allDay) return 'active';
+  if(e.allDay) return s; if(d<TODAY) return 'done'; if(d>TODAY) return s;
   return e.e&&NOW>=m(e.e)?'done':NOW>=m(e.s)?'active':s}; /* 終了なしは、その日のあいだ進行中 */
 const KIND={sleep:'睡眠',event:'予定',move:'移動',prep:'準備',wait:'待機・余裕',free:'自由時間',na:'移動 未計算'};
 const PKIND={home:'自宅',work:'職場',station:'駅',facility:'施設',other:'その他'};
@@ -540,9 +540,22 @@ function delTodo(id){
 
 /* ---------- screens ---------- */
 const NAV=[['today','今日'],['calendar','カレンダー'],['connect','連携・候補'],['stats','分析'],['prefs','設定'],['help','使い方']];
+/* メニューのツリー：「連携・候補」「分析」「設定」は親項目「ツール」の下に展開してまとめる */
+const NAVG={id:'tools',label:'ツール',kids:['connect','stats','prefs']};
+let NAVOPEN=null; /* null＝現在の画面がツール内なら開く */
+const navOpen=()=>NAVOPEN==null?NAVG.kids.includes(route):NAVOPEN;
+const navBtn=(n,cls)=>`<button class="${cls||''}" data-act="nav" data-r="${n[0]}" ${route===n[0]?'aria-current="page"':''}><span>${n[1]}</span></button>`;
+function navTree(){
+  const open=navOpen(), inG=NAVG.kids.includes(route);
+  return NAV.filter(n=>!NAVG.kids.includes(n[0])||n[0]===NAVG.kids[0]).map(n=>n[0]!==NAVG.kids[0]?`<li>${navBtn(n)}</li>`:
+    `<li class="nav-grp ${inG?'has-cur':''}"><button class="nav-par" data-act="navgrp" aria-expanded="${open}" aria-controls="navTools"><span>${NAVG.label}</span><i class="nav-car" aria-hidden="true">${open?'▾':'▸'}</i></button>
+      <ul class="nav-sub" id="navTools" role="group" ${open?'':'hidden'}>${NAVG.kids.map(k=>`<li>${navBtn(NAV.find(x=>x[0]===k),'nav-kid')}</li>`).join('')}</ul></li>`).join('');
+}
 const head=(a,b)=>`<div class="sec-h"><span class="em">${a}</span><span class="sub">${b||''}</span></div>`;
-const evRow=(e,d,extra)=>`<button class="row ${trvWarns(d)[e.id]?'trv-row':''} ${sel.id===e.id&&sel.d===d?'sel':''} st-${stOf(e,d)}" data-act="sel" data-d="${d}" data-id="${e.id}"><span>${tlab(e)}</span><span>${trvIc(e,d)}<i class="dot ${e.cat}"></i>${mkHtml(e)}${esc(e.t)}${urlBtn(e)}${extra||''}</span><span class="sub pl">${esc(e.p||'')}</span><span class="r sub">${ST[stOf(e,d)]}</span></button>`;
+const evRow=(e,d,extra)=>`<button class="row ev-row ${e.allDay?'ad-ev':''} ${trvWarns(d)[e.id]?'trv-row':''} ${sel.id===e.id&&sel.d===d?'sel':''} st-${stOf(e,d)}" data-act="sel" data-d="${d}" data-id="${e.id}"><span>${tlab(e)}</span><span>${trvIc(e,d)}<i class="dot ${e.cat}"></i>${mkHtml(e)}${esc(e.t)}${urlBtn(e)}${extra||''}</span><span class="sub pl">${esc(e.p||'')}</span><span class="r sub">${ST[stOf(e,d)]}</span></button>`;
 
+/* 終日の予定は時間付きの予定と分けた枠に出す */
+const adBox=(es,d,row)=>es.length?`<div class="ad-box" role="group" aria-label="終日の予定"><div class="ad-h">終日</div>${es.map(e=>row(e,d)).join('')}</div>`:'';
 /* ---------- 日本の祝日（内閣府の規則を計算で求める。2000〜2099年） ---------- */
 const HOLC={};
 function holidaysOf(y){
@@ -575,9 +588,9 @@ function vToday(){
   else if(nextEv) stmt=`次は ${nextEv.s} の${esc(nextEv.t)}。`;
   return `<div class="himekuri">${padHtml(TODAY)}<p class="stmt"><span class="hm-now">${f(NOW)}<small>現在</small></span>${stmt}</p></div>
   ${(n=>n.length?`<section>${head('記念日','今日から30日以内')}<div class="rows">${n.map(x=>`<button class="row av-row ${x.k===0?'av-today':''}" data-act="avedit" data-id="${esc(x.a.id)}" data-d="${x.d}" style="grid-template-columns:104px minmax(0,1fr) auto"><span>${x.k===0?'<b class="acc">今日</b>':jd(x.d).replace(/^\d+年/,'')}</span><span>${avLabel(x.a,x.d)}</span><span class="r sub">${x.k===0?'':'あと'+x.k+'日'}</span></button>`).join('')}</div></section>`:'')(annivNext(30))}
-  <section>${head('今日の予定',evOn(TODAY).filter(live).length+'件')}<div class="rows">${evOn(TODAY).length?'':'<div class="row dim" style="grid-template-columns:1fr"><span>今日の予定はありません。「＋ 追加」から登録できます。</span></div>'}${
+  <section>${head('今日の予定',evOn(TODAY).filter(live).length+'件')}${adBox(evOn(TODAY).filter(e=>live(e)&&e.allDay),TODAY,evRow)}<div class="rows">${evOn(TODAY).length?'':'<div class="row dim" style="grid-template-columns:1fr"><span>今日の予定はありません。「＋ 追加」から登録できます。</span></div>'}${
     /* 予定・登録した移動・空き時間を時刻順に並べる */
-    withGaps(evOn(TODAY).filter(live).map(e=>({k:'ev',s:e.allDay?-1:m(e.s),ev:e})).concat(trvItems(TODAY).filter(t=>live(t.ev))).concat(bl.filter(b=>b.k==='move'||b.k==='na')).sort((x,y)=>x.s-y.s||(x.k==='ev'?-1:1))).map(b=>b.k==='ev'?evRow(b.ev,TODAY):b.k==='trv'?trvRow(b,TODAY):b.k==='gap'?gapRow(b,TODAY):
+    withGaps(evOn(TODAY).filter(e=>live(e)&&!e.allDay).map(e=>({k:'ev',s:m(e.s),ev:e})).concat(trvItems(TODAY).filter(t=>live(t.ev))).concat(bl.filter(b=>b.k==='move'||b.k==='na')).sort((x,y)=>x.s-y.s||(x.k==='ev'?-1:1))).map(b=>b.k==='ev'?evRow(b.ev,TODAY):b.k==='trv'?trvRow(b,TODAY):b.k==='gap'?gapRow(b,TODAY):
       `<button class="row ${b.k==='move'?'mv':'warn'}" data-act="sel" data-d="${TODAY}" data-id="${b.to}"><span>${f(b.s)}–${f(b.e)}</span><span>→ ${esc(b.t)}</span><span class="pl">${b.p?(b.p.tr?'乗換'+b.p.tr+'回':'乗換なし'):''}</span><span class="r">${b.k==='move'?dur(b.e-b.s):'未判定'}</span></button>`).join('')}</div></section>
   ${todoBox(null,'TODO')}`;
 }
@@ -598,7 +611,7 @@ function vCalendar(){
       return `<button class="ym" data-act="month" data-d="${ds(new Date(x.getFullYear(),mo,1))}"><b>${mo+1}月</b>${'<span></span>'.repeat(off)}${Array.from({length:n},(_,i)=>{const d=ds(new Date(x.getFullYear(),mo,i+1)), has=evOn(d).some(e=>e.cat!=='work');return `<span class="${d===TODAY?'today':''} ${has?'has':''} ${dayCls(d)}">${i+1}</span>`}).join('')}</button>`}).join('')}</div><p class="note">太字は勤務以外の予定がある日。</p>`;
   } else {
     title=jd(c)+' から14日間';
-    body=`<div class="rows" style="border-top:1px solid var(--fg)">${Array.from({length:14},(_,i)=>{const d=addD(c,i),es=evOn(d),av=annivOn(d);return es.length||av.length?`<div class="row" style="grid-template-columns:1fr"><span class="lbl ${d===TODAY?'acc':''}">${jd(d)}${d===TODAY?'　今日':''}</span></div>`+av.map(a=>`<button class="row av-row" data-act="avedit" data-id="${esc(a.id)}" data-d="${d}"><span>毎年</span><span>${avLabel(a,d)}</span><span class="sub pl"></span><span class="r sub">${AVK[a.kind]?AVK[a.kind][1]:''}</span></button>`).join('')+withTrv(es,d).map(x=>x.k==='ev'?evRow(x.ev,d):x.k==='gap'?gapRow(x,d):trvRow(x,d)).join(''):''}).join('')||'<div class="row dim" style="grid-template-columns:1fr"><span>この14日間に予定はありません。「＋ 追加」から登録できます。</span></div>'}</div>`;
+    body=`<div class="rows" style="border-top:1px solid var(--fg)">${Array.from({length:14},(_,i)=>{const d=addD(c,i),es=evOn(d),av=annivOn(d);return es.length||av.length?`<div class="row" style="grid-template-columns:1fr"><span class="lbl ${d===TODAY?'acc':''}">${jd(d)}${d===TODAY?'　今日':''}</span></div>`+av.map(a=>`<button class="row av-row" data-act="avedit" data-id="${esc(a.id)}" data-d="${d}"><span>毎年</span><span>${avLabel(a,d)}</span><span class="sub pl"></span><span class="r sub">${AVK[a.kind]?AVK[a.kind][1]:''}</span></button>`).join('')+adBox(es.filter(e=>e.allDay),d,evRow)+withTrv(es.filter(e=>!e.allDay),d).map(x=>x.k==='ev'?evRow(x.ev,d):x.k==='gap'?gapRow(x,d):trvRow(x,d)).join(''):''}).join('')||'<div class="row dim" style="grid-template-columns:1fr"><span>この14日間に予定はありません。「＋ 追加」から登録できます。</span></div>'}</div>`;
   }
   const VS=[['month','月'],['day','日'],['week','週'],['year','年'],['agenda','一覧']];
   return `<div class="cal-bar"><div class="btns"><button class="pill sm" data-act="step" data-n="-1" aria-label="前へ">←</button><button class="pill sm" data-act="step" data-n="0">今日</button><button class="pill sm" data-act="step" data-n="1" aria-label="次へ">→</button><span class="em" id="calTitle">${title}</span></div>
@@ -692,10 +705,11 @@ let LISTRET=null; /* 一覧から編集・追加を開いたとき、閉じた�
 /* 月表示：日付を押すとその日の予定一覧。行を押すと詳細、「編集」で編集画面 */
 function vDayList(d){
   const es=evOn(d), W=trvWarns(d), x='<button class="pill sm x" data-act="close">閉じる</button>';
+  const dli=e=>`<div class="dli ev-dli ${e.allDay?'ad-ev':''} st-${stOf(e,d)} ${W[e.id]?'trv-row':''}"><button class="dli-main" data-act="sel" data-d="${d}" data-id="${e.id}" data-list="${d}"><span class="dli-t">${tlab(e)}</span><span class="dli-b"><span class="dli-n">${trvIc(e,d,W)}<i class="dot ${e.cat}"></i>${mkHtml(e)}${esc(e.t)}</span>${e.p?`<span class="sub">${esc(e.p)}</span>`:''}${W[e.id]?`<span class="trv-msg">▲ ${esc(W[e.id][0])}${W[e.id].length>1?` ほか${W[e.id].length-1}件`:''}</span>`:''}</span><span class="sub dli-s">${ST[stOf(e,d)]}</span></button>${okUrl(e.url)?`<a class="pill sm" href="${esc(e.url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(e.t)} のサイトを開く">↗</a>`:''}${e.mark==='plan'&&MKA.plan?`<button class="pill sm fill" data-act="mkconfirm" data-d="${d}" data-id="${e.id}">確定</button>`:''}<button class="pill sm" data-act="dledit" data-d="${d}" data-id="${e.id}">編集</button></div>`;
   return `<div class="phead"><h2>${jd(d)}${holiday(d)?` <span class="sub">${esc(holiday(d))}</span>`:''}</h2>${x}</div>
   <div class="dl-adds"><button class="pill fill dl-add" data-act="dladd" data-d="${d}">＋ この日に予定を追加</button><button class="pill dl-av" data-act="avadd" data-d="${d}" data-list="${d}">＋ 記念日</button></div>
   ${(av=>av.length?`<div class="dlist av-list">${av.map(a=>`<div class="dli av-row"><button class="dli-main" data-act="avedit" data-id="${esc(a.id)}" data-d="${d}" data-list="${d}"><span class="dli-t">毎年</span><span class="dli-b"><span class="dli-n">${avLabel(a,d)}</span></span><span class="sub dli-s">${AVK[a.kind]?AVK[a.kind][1]:''}</span></button><button class="pill sm" data-act="avedit" data-id="${esc(a.id)}" data-d="${d}" data-list="${d}">編集</button></div>`).join('')}</div>`:'')(annivOn(d))}
-  <div class="dlist">${es.length?withTrv(es,d).map(x=>x.k==='gap'?gapDli(x,d):x.k==='trv'?`<div class="dli trv-dli ${x.bad?'trv-row':''}"><button class="dli-main" data-act="sel" data-d="${d}" data-id="${x.ev.id}" data-list="${d}"><span class="dli-t">${f(x.s)}–${f(x.e)}</span><span class="dli-b"><span class="dli-n"><i class="trv-mk" aria-hidden="true">移</i>${trvLabel(x)}</span>${trvWhere(x)?`<span class="sub">${trvWhere(x)}</span>`:''}${x.bad?'<span class="trv-msg">▲ ほかの予定と重なっています</span>':''}</span><span class="sub dli-s">${dur(x.e-x.s)}</span></button></div>`:(e=>`<div class="dli st-${stOf(e,d)} ${W[e.id]?'trv-row':''}"><button class="dli-main" data-act="sel" data-d="${d}" data-id="${e.id}" data-list="${d}"><span class="dli-t">${tlab(e)}</span><span class="dli-b"><span class="dli-n">${trvIc(e,d,W)}<i class="dot ${e.cat}"></i>${mkHtml(e)}${esc(e.t)}</span>${e.p?`<span class="sub">${esc(e.p)}</span>`:''}${W[e.id]?`<span class="trv-msg">▲ ${esc(W[e.id][0])}${W[e.id].length>1?` ほか${W[e.id].length-1}件`:''}</span>`:''}</span><span class="sub dli-s">${ST[stOf(e,d)]}</span></button>${okUrl(e.url)?`<a class="pill sm" href="${esc(e.url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(e.t)} のサイトを開く">↗</a>`:''}${e.mark==='plan'&&MKA.plan?`<button class="pill sm fill" data-act="mkconfirm" data-d="${d}" data-id="${e.id}">確定</button>`:''}<button class="pill sm" data-act="dledit" data-d="${d}" data-id="${e.id}">編集</button></div>`)(x.ev)).join(''):'<p class="sub dl-empty">この日の予定はありません。</p>'}</div>`;
+  ${(ad=>ad.length?`<div class="ad-box dl-ad" role="group" aria-label="終日の予定"><div class="ad-h">終日</div><div class="dlist">${ad.map(dli).join('')}</div></div>`:'')(es.filter(e=>e.allDay))}<div class="dlist">${es.length?withTrv(es.filter(e=>!e.allDay),d).map(x=>x.k==='gap'?gapDli(x,d):x.k==='trv'?`<div class="dli trv-dli ${x.bad?'trv-row':''}"><button class="dli-main" data-act="sel" data-d="${d}" data-id="${x.ev.id}" data-list="${d}"><span class="dli-t">${f(x.s)}–${f(x.e)}</span><span class="dli-b"><span class="dli-n"><i class="trv-mk" aria-hidden="true">移</i>${trvLabel(x)}</span>${trvWhere(x)?`<span class="sub">${trvWhere(x)}</span>`:''}${x.bad?'<span class="trv-msg">▲ ほかの予定と重なっています</span>':''}</span><span class="sub dli-s">${dur(x.e-x.s)}</span></button></div>`:dli(x.ev)).join(''):'<p class="sub dl-empty">この日の予定はありません。</p>'}</div>`;
 }
 function vSide(){
   if(sel.list&&!sel.id) return vDayList(sel.list);
@@ -762,7 +776,7 @@ function render(anim){
   RENDERING=true; try{renderNow(anim)}finally{RENDERING=false}
 }
 function renderNow(anim){
-  $('navlist').innerHTML=NAV.map(n=>`<li><button data-act="nav" data-r="${n[0]}" ${route===n[0]?'aria-current="page"':''}><span>${n[1]}</span></button></li>`).join('');
+  $('navlist').innerHTML=navTree();
   /* 下部メニュー：今日 / 月 / 日 / 週 / 年 / その他。月はメニューから開くので常に今月 */
   const cv=v=>route==='calendar'&&S.view===v?'aria-current="page"':'';
   $('bnav').innerHTML=`<button data-act="nav" data-r="today" ${route==='today'?'aria-current="page"':''}>今日</button><button data-act="nav" data-r="calendar" ${route==='calendar'&&['month','agenda'].includes(S.view)?'aria-current="page"':''}>月</button>`+
@@ -830,6 +844,7 @@ function parse(){
 }
 document.addEventListener('click',ev=>{
   const b=ev.target.closest('[data-act]'); if(!b) return; const a=b.dataset.act, d=b.dataset;
+  if(a==='navgrp'){NAVOPEN=!navOpen();$('navlist').innerHTML=navTree();const pb=document.querySelector('#navlist .nav-par');if(pb)pb.focus();return}
   if(a==='nav'){route=d.r; if(route==='calendar'){S.view='month';S.cur=TODAY;MS=null} /* メニューから開くカレンダーは常に今月の月表示 */closeAll();try{location.hash=route}catch(e){} render(true);$('main').scrollTop=0}
   else if(a==='openurl'){ev.preventDefault();ev.stopPropagation();const u=okUrl(d.url);if(u)window.open(u,'_blank','noopener')}
   else if(a==='mark'){const e=find(sel.d,sel.id); if(!e) return; const k=e.mark===d.k?'':d.k;
@@ -875,7 +890,7 @@ document.addEventListener('click',ev=>{
   else if(a==='add')addSheet();
   else if(a==='parse')parse();
   else if(a==='addok'){if(!addEvent(Object.assign({d:d.d},draft)))return;closeAll();S.cur=d.d;S.view='day';route='calendar';render(true);toast('未確定の予定として追加しました')}
-  else if(a==='menu')sheet(`<div class="phead"><h2>その他</h2><button class="pill sm" data-act="close">閉じる</button></div><div class="rows">${NAV.slice(2).map(n=>`<button class="row" style="grid-template-columns:1fr;min-height:44px" data-act="nav" data-r="${n[0]}"><span>${n[1]}</span></button>`).join('')}<button class="row" style="grid-template-columns:1fr;min-height:44px" data-act="logout"><span>ログアウト</span></button></div>`);
+  else if(a==='menu')sheet(`<div class="phead"><h2>その他</h2><button class="pill sm" data-act="close">閉じる</button></div><div class="rows menu-tree"><div class="row menu-par" style="grid-template-columns:1fr;min-height:40px"><span class="lbl">▾ ${NAVG.label}</span></div>${NAV.slice(2).map(n=>`<button class="row ${NAVG.kids.includes(n[0])?'menu-kid':''}" style="grid-template-columns:1fr;min-height:44px" data-act="nav" data-r="${n[0]}"><span>${n[1]}</span></button>`).join('')}<button class="row" style="grid-template-columns:1fr;min-height:44px" data-act="logout"><span>ログアウト</span></button></div>`);
   else if(a==='help'){if(App.ext.helpSheet)App.ext.helpSheet(d.r)}
   else if(a==='dtdel'){delTodo(d.id)}
   else if(a==='mapnext'){const nx=blocks(TODAY).find(b=>b.k==='move'&&b.s>NOW);if(!nx){toast('この後の移動はありません');return}sel={d:TODAY,id:nx.to};render();openSide()}
