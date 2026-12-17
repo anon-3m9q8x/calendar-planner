@@ -481,3 +481,10 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 .ad-box .row.ev-row>span:first-child{visibility:hidden}
 .tg-all{background:var(--accent-soft)}
 .tg-all > div > button{font-weight:700}
+/* 設定：「最近の通知」は見出しを押して開閉 */
+.nf-recent>summary{list-style:none;cursor:pointer;margin-top:18px}
+.nf-recent>summary::-webkit-details-marker{display:none}
+.nf-recent>summary .sec-h .em::before{content:"▸";display:inline-block;width:1.1em;transition:transform .2s;color:var(--sub)}
+.nf-recent[open]>summary .sec-h .em::before{transform:rotate(90deg)}
+.nf-recent>summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.nf-recent>summary .sec-h .em::before{transition:none}}

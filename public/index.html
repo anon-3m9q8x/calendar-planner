@@ -661,14 +661,11 @@ function vStats(){
 }
 function vHelp(){return App.ext.help?App.ext.help():'<p class="stmt">説明を読み込めませんでした。</p>'}
 function vPrefs(){
-  const n=(k,l)=>`<div class="row" style="grid-template-columns:minmax(0,1fr) auto"><label for="p-${k}">${l}</label><span><input type="number" id="p-${k}" data-ch="set" data-k="${k}" min="0" max="60" value="${S[k]}"> 分</span></div>`;
-  const pl=PLC.map(x=>`<div class="row" style="grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto"><span>${esc(x.name)}${x.isHome&&x.name!==PKIND.home?'<span class="sub">（自宅）</span>':''}</span><span class="sub">${x.name===PKIND[x.kind]?'':(PKIND[x.kind]||'')}${x.address?(x.name===PKIND[x.kind]?'':'・')+esc(x.address):''}</span><button class="pill sm" data-act="delPlace" data-id="${esc(x.id)}" aria-label="${esc(x.name)}を削除">削除</button></div>`).join('')||'<div class="row dim" style="grid-template-columns:1fr"><span>場所はまだありません。下の欄で種類を選んで追加してください。</span></div>';
-  const opt=PLACES.map(x=>`<option value="${esc(x)}"></option>`).join('');
-  return `<p class="stmt">設定。<span class="sub">準備と余裕の時間を変えると、今日の移動判定がすぐに再計算されます。</span></p>
-  <section>${head('準備・余裕（全体の初期値）','予定個別 ＞ 場所 ＞ カテゴリ ＞ 全体')}<div class="rows">${n('depPrep','出発準備')}${n('arrPrep','現地準備')}${n('buffer','到着余裕')}</div></section>
-  <section>${head('登録した場所',PLC.length+'件')}<div class="rows">${pl}</div>
-    <form class="fgrid" data-form="place"><select name="kind" data-ch="pkind" aria-label="場所の種類">${Object.keys(PKIND).map(k=>`<option value="${k}">${PKIND[k]}</option>`).join('')}</select><input name="name" maxlength="80" placeholder="名前（例：駒込駅、実家）" aria-label="場所の名前" hidden disabled><input name="address" maxlength="200" placeholder="住所（任意）" aria-label="住所"><button class="pill sm fill">場所を追加</button></form>
-    <p class="note">種類を選ぶと、その名前（自宅・職場など）で登録します。名前を自分で付けたいときは「その他」を選んでください。</p></section>
+  const disp=`<section>${head('表示','')}<div class="rows"><div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span>テーマ</span><button class="pill sm" data-act="theme" id="themeBtn2"></button></div></div></section>`;
+  /* アカウント：Google アカウントの連携（offline.js）とログアウトをひとつにまとめる */
+  const gacct=(()=>{try{return App.ext.gAcct?App.ext.gAcct():''}catch(e){console.error(e);return ''}})();
+  return `<p class="stmt">設定。</p>
+  ${disp}
 
   <section id="marks">${head('印',markList().filter(x=>!x.hidden).length+'個を表示')}<div class="mkedit">${markList().length?'':'<div class="row dim" style="grid-template-columns:1fr"><span>印はありません。「＋ 印を追加」か「最初の状態に戻す」で作れます。</span></div>'}${markList().map((x,i,L)=>`<div class="mkrow ${x.hidden?'off':''}">
       <i class="mk" id="mkpv-${x.k}" style="--mk:${x.color}">${esc(x.sym)}</i>
@@ -688,8 +685,7 @@ function vPrefs(){
     <p class="note">誕生日や記念日を登録すると、毎年同じ日にカレンダーと「今日」に表示します。カレンダーの日付を押した一覧の「＋ 記念日」からも登録できます。</p></section>
 
   ${App.ext.prefs.map(fn=>{try{return fn()}catch(e){console.error(e);return ''}}).join('')}
-  <section>${head('表示','')}<div class="rows"><div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span>テーマ</span><button class="pill sm" data-act="theme" id="themeBtn2"></button></div></div></section>
-  <section>${head('アカウント','')}<div class="rows"><div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span>この端末からログアウトします。</span><button class="pill sm" data-act="logout">ログアウト</button></div></div></section>`;
+  <section>${head('アカウント','')}<div class="rows">${gacct}<div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span>この端末からログアウト</span><button class="pill sm" data-act="logout">ログアウト</button></div></div></section>`;
 }
 
 /* ---------- detail pane ---------- */

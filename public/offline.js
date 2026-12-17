@@ -120,16 +120,17 @@
     Api.get('/auth/google/status', { noAuthRedirect: true }).then(function (s) { G = s; }, function (e) { G = { error: e.message }; })
       .then(function () { gLoading = false; if (window.App && App.route === 'prefs') App.render(); });
   }
-  if (window.App && App.ext && App.ext.prefs) App.ext.prefs.push(function () {
+  /* 設定の「アカウント」欄に入る行（Google アカウントの連携状態）。欄の見出しは index.html 側 */
+  if (window.App && App.ext) App.ext.gAcct = (function () {
     var esc = App.util.esc, body;
     if (!G) { loadG(); body = '<p class="sub">確認しています…</p>'; }
     else if (G.error) body = '<p class="bad">✕ ' + esc(G.error) + '</p>';
     else if (!G.enabled) body = '<p class="sub">— Google ログインはサーバーで未設定です（GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET）。</p>';
-    else if (G.linked) body = '<div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span class="ok">✓ 連携中: ' + esc(G.email || 'Google アカウント') + '</span>' +
+    else if (G.linked) body = '<div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span class="ok">Google アカウント ✓ 連携中: ' + esc(G.email || '') + '</span>' +
       '<button class="pill sm" data-gacct="unlink">連携を解除</button></div>';
-    else body = '<div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span>未連携。連携すると Google アカウントでもログインできます。</span>' +
+    else body = '<div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span>Google アカウント：未連携<br><span class="sub">連携すると Google アカウントでもログインできます。</span></span>' +
       '<button class="pill sm" data-gacct="link">連携する</button></div>';
-    return '<section>' + App.head('Google アカウント', '') + '<div class="rows">' + body + '</div></section>';
+    return body.indexOf('<div class="row"') === 0 ? body : '<div class="row" style="grid-template-columns:1fr"><span>Google アカウント</span>' + body + '</div>';
   });
   document.addEventListener('click', function (ev) {
     var b = ev.target.closest && ev.target.closest('[data-gacct]'); if (!b) return;

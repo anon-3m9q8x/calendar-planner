@@ -93,9 +93,11 @@
       '<div class="rows">' + chk('enabled', '通知を使う') + num('startBefore', '予定の開始') + num('departBefore', '出発') + num('boardBefore', '乗車（参考）') +
       tm('morning', '朝のまとめ') + tm('evening', '翌日のまとめ') + tm('quietFrom', '静音 開始') + tm('quietTo', '静音 終了') + chk('hideDetails', 'ロック画面で詳細を隠す（タイトルを「予定の通知」にする）') + '</div>' +
       '<div class="btns"><button class="pill fill" data-notify="save">通知設定を保存</button></div>' +
-      App.head('最近の通知', unread ? '未読 ' + unread + '件' : 'すべて既読') + '<div class="rows">' + items + '</div></section>';
+      '<details class="nf-recent"' + (st.recentOpen ? ' open' : '') + ' data-nf-recent><summary>' + App.head('最近の通知', (unread ? '未読 ' + unread + '件' : 'すべて既読') + '・' + st.list.length + '件') + '</summary><div class="rows">' + items + '</div></details></section>';
   });
 
+  // 「最近の通知」の開閉を覚えておく（画面を描き直しても閉じない）
+  document.addEventListener('toggle', function (e) { if (e.target && e.target.matches && e.target.matches('[data-nf-recent]')) st.recentOpen = e.target.open; }, true);
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-notify]'); if (!t) return;
     var a = t.getAttribute('data-notify');
