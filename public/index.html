@@ -673,14 +673,11 @@ function vPrefs(){
       <label class="mk-show"><input type="checkbox" data-ch="mk" data-k="${x.k}" data-f="hidden" ${x.hidden?'':'checked'}>表示</label>
       <span class="mk-ord"><button class="pill sm" data-act="mkup" data-k="${x.k}" ${i===0?'disabled':''} aria-label="${esc(x.label)}を上へ">↑</button><button class="pill sm" data-act="mkdown" data-k="${x.k}" ${i===L.length-1?'disabled':''} aria-label="${esc(x.label)}を下へ">↓</button></span>
       <button class="pill sm mk-del" data-act="mkdel" data-k="${x.k}" aria-label="印「${esc(x.label)}」を削除">削除</button>
-      ${x.k==='plan'?'<span class="note mk-note">まだ決まっていない予定に付ける印。詳細や日付の一覧の「確定にする」で外れて、状態が確定になります。</span>':''}
     </div>`).join('')}</div>
-    <div class="btns" style="margin-top:10px"><button class="pill sm fill" data-act="mkadd">＋ 印を追加</button><button class="pill sm" data-act="mkreset">最初の状態に戻す</button></div>
-    <p class="note">記号（1〜2文字）・名前・色を変えられます。「表示」を外した印は、予定に付けるときの選択肢から消えます（付いている予定には出たままです）。「削除」した印は、付いていた予定からも見えなくなります。消した最初の印は「最初の状態に戻す」で戻せます。</p></section>
+    <div class="btns" style="margin-top:10px"><button class="pill sm fill" data-act="mkadd">＋ 印を追加</button><button class="pill sm" data-act="mkreset">最初の状態に戻す</button></div></section>
 
   <section>${head('記念日・誕生日',ANV.length+'件')}<div class="rows">${ANV.map(a=>`<button class="row av-row" data-act="avedit" data-id="${esc(a.id)}" style="grid-template-columns:72px minmax(0,1fr) auto"><span>${a.mo}月${a.day}日</span><span>${avLabel(a,ds(new Date(pd(TODAY).getFullYear()+((a.mo*100+a.day)<(pd(TODAY).getMonth()+1)*100+pd(TODAY).getDate()?1:0),a.mo-1,1)))}${a.year?`<span class="sub">（${a.year}年〜）</span>`:''}</span><span class="r sub">編集</span></button>`).join('')||'<div class="row dim" style="grid-template-columns:1fr"><span>記念日はまだありません。</span></div>'}</div>
-    <div class="btns" style="margin-top:10px"><button class="pill sm fill" data-act="avadd" data-d="${TODAY}">＋ 記念日を追加</button></div>
-    <p class="note">誕生日や記念日を登録すると、毎年同じ日にカレンダーと「今日」に表示します。カレンダーの日付を押した一覧の「＋ 記念日」からも登録できます。</p></section>
+    <div class="btns" style="margin-top:10px"><button class="pill sm fill" data-act="avadd" data-d="${TODAY}">＋ 記念日を追加</button></div></section>
 
   ${App.ext.prefs.map(fn=>{try{return fn()}catch(e){console.error(e);return ''}}).join('')}
   <section>${head('アカウント','')}<div class="rows">${gacct}<div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span>この端末からログアウト</span><button class="pill sm" data-act="logout">ログアウト</button></div></div></section>`;

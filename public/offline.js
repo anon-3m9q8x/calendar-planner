@@ -128,7 +128,7 @@
     else if (!G.enabled) body = '<p class="sub">— Google ログインはサーバーで未設定です（GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET）。</p>';
     else if (G.linked) body = '<div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span class="ok">Google アカウント ✓ 連携中: ' + esc(G.email || '') + '</span>' +
       '<button class="pill sm" data-gacct="unlink">連携を解除</button></div>';
-    else body = '<div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span>Google アカウント：未連携<br><span class="sub">連携すると Google アカウントでもログインできます。</span></span>' +
+    else body = '<div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span>Google アカウント：未連携</span>' +
       '<button class="pill sm" data-gacct="link">連携する</button></div>';
     return body.indexOf('<div class="row"') === 0 ? body : '<div class="row" style="grid-template-columns:1fr"><span>Google アカウント</span>' + body + '</div>';
   });

@@ -23,11 +23,11 @@
       st.first = false;
     }).catch(function () { /* 401・オフラインは無視 */ });
   }
-  function permText() {
-    if (!supported) return isIOS && !standalone ? '× この端末では通知できません。iPhone/iPad はホーム画面に追加したアプリから開くと通知を使えます。いまはアプリ内通知のみです。' : '× このブラウザは通知に対応していません。アプリ内通知のみです。';
-    if (Notification.permission === 'denied') return '× 通知が拒否されています。ブラウザの設定で許可するまで、アプリ内通知のみです。';
-    if (Notification.permission === 'granted') return '✓ この端末で通知を許可済みです。';
-    return '— まだ許可していません。「この端末で通知を受け取る」を押してください。';
+  function permText() { // 状態だけを短く出す（説明文は出さない）
+    if (!supported) return isIOS && !standalone ? '× この端末では通知できません（アプリ内通知のみ）' : '× このブラウザは通知に未対応（アプリ内通知のみ）';
+    if (Notification.permission === 'denied') return '× 通知は拒否されています';
+    if (Notification.permission === 'granted') return '✓ この端末で通知を許可済み';
+    return '— この端末ではまだ通知を許可していません';
   }
   function enable() {
     if (!st.cfg || !st.cfg.vapidPublicKey) return App.toast('サーバーの Web Push が未設定です。アプリ内通知のみ使えます。');
@@ -87,8 +87,6 @@
     var unread = st.list.filter(function (n) { return !n.read; }).length;
     return '<section data-notify-sec>' + App.head('通知', push ? 'Web Push 利用可' : 'Web Push 未設定（アプリ内通知のみ）') +
       '<p class="note">' + esc(permText()) + '</p>' +
-      (isIOS ? '<p class="note">iPhone/iPad では、Safari の共有メニューから「ホーム画面に追加」したアプリで開いたときだけ通知を受け取れます。</p>' : '') +
-      '<p class="note sub">通知を使えない・拒否した端末では、アプリを開いている間のアプリ内通知だけになります。Web Push は届く時刻を厳密には保証しません。</p>' +
       '<div class="btns"><button class="pill fill" data-notify="enable"' + (push && supported ? '' : ' disabled') + '>この端末で通知を受け取る</button><button class="pill" data-notify="disable">この端末の通知を止める</button><button class="pill" data-notify="test">テスト通知</button></div>' +
       '<div class="rows">' + chk('enabled', '通知を使う') + num('startBefore', '予定の開始') + num('departBefore', '出発') + num('boardBefore', '乗車（参考）') +
       tm('morning', '朝のまとめ') + tm('evening', '翌日のまとめ') + tm('quietFrom', '静音 開始') + tm('quietTo', '静音 終了') + chk('hideDetails', 'ロック画面で詳細を隠す（タイトルを「予定の通知」にする）') + '</div>' +
