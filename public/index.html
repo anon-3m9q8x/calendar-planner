@@ -776,7 +776,7 @@ function renderNow(anim){
   msRestore();
   $('side').innerHTML=vSide();
   $('navDay').textContent=pd(TODAY).getDate(); $('main').dataset.month=pd(route==='calendar'?S.cur:TODAY).getMonth()+1;
-  $('themeBtn').textContent=themeLabel(); if($('themeBtn2')) $('themeBtn2').textContent=themeLabel();
+  $('themeBtn').textContent=themeLabel(); if($('themeBtn2')) $('themeBtn2').textContent=themeLabel(); if($('themeBtn3')) $('themeBtn3').textContent=themeLabel();
 }
 function toast(t){$('toastHost').innerHTML=`<div class="toast">${esc(t)}</div>`;clearTimeout(toast.h);toast.h=setTimeout(()=>$('toastHost').innerHTML='',2400)}
 let scopeRes=null;
@@ -876,7 +876,7 @@ document.addEventListener('click',ev=>{
   else if(a==='add')addSheet();
   else if(a==='parse')parse();
   else if(a==='addok'){if(!addEvent(Object.assign({d:d.d},draft)))return;closeAll();S.cur=d.d;S.view='day';route='calendar';render(true);toast('未確定の予定として追加しました')}
-  else if(a==='menu')sheet(`<div class="phead"><h2>その他</h2><button class="pill sm" data-act="close">閉じる</button></div><div class="rows">${NAV.filter(n=>MENU.slice(2).includes(n[0])).map(n=>`<button class="row" style="grid-template-columns:1fr;min-height:44px" data-act="nav" data-r="${n[0]}"><span>${n[1]}</span></button>`).join('')}<button class="row" style="grid-template-columns:1fr;min-height:44px" data-act="logout"><span>ログアウト</span></button></div>`);
+  else if(a==='menu')sheet(`<div class="phead"><h2>その他</h2><button class="pill sm" data-act="close">閉じる</button></div><div class="rows"><button class="row" style="grid-template-columns:1fr auto;min-height:44px" data-act="theme" aria-label="テーマを切り替える"><span id="themeBtn3">${themeLabel()}</span><span class="sub">切り替え</span></button>${NAV.filter(n=>MENU.slice(2).includes(n[0])).map(n=>`<button class="row" style="grid-template-columns:1fr;min-height:44px" data-act="nav" data-r="${n[0]}"><span>${n[1]}</span></button>`).join('')}<button class="row" style="grid-template-columns:1fr;min-height:44px" data-act="logout"><span>ログアウト</span></button></div>`);
   else if(a==='help'){if(App.ext.helpSheet)App.ext.helpSheet(d.r)}
   else if(a==='dtdel'){delTodo(d.id)}
   else if(a==='mapnext'){const nx=blocks(TODAY).find(b=>b.k==='move'&&b.s>NOW);if(!nx){toast('この後の移動はありません');return}sel={d:TODAY,id:nx.to};render();openSide()}
