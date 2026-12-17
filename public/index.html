@@ -540,17 +540,10 @@ function delTodo(id){
 
 /* ---------- screens ---------- */
 const NAV=[['today','今日'],['calendar','カレンダー'],['connect','連携・候補'],['stats','分析'],['prefs','設定'],['help','使い方']];
-/* メニューのツリー：「連携・候補」「分析」「設定」「使い方」は親項目「ツール」の下に展開してまとめる */
-const NAVG={id:'tools',label:'ツール',kids:['connect','stats','prefs','help']};
-let NAVOPEN=null; /* null＝現在の画面がツール内なら開く */
-const navOpen=()=>NAVOPEN==null?NAVG.kids.includes(route):NAVOPEN;
+/* メニューに出す画面（連携・候補／分析／使い方はメニューから外した） */
+const MENU=['today','calendar','prefs'];
 const navBtn=(n,cls)=>`<button class="${cls||''}" data-act="nav" data-r="${n[0]}" ${route===n[0]?'aria-current="page"':''}><span>${n[1]}</span></button>`;
-function navTree(){
-  const open=navOpen(), inG=NAVG.kids.includes(route);
-  return NAV.filter(n=>!NAVG.kids.includes(n[0])||n[0]===NAVG.kids[0]).map(n=>n[0]!==NAVG.kids[0]?`<li>${navBtn(n)}</li>`:
-    `<li class="nav-grp ${inG?'has-cur':''}"><button class="nav-par" data-act="navgrp" aria-expanded="${open}" aria-controls="navTools"><span>${NAVG.label}</span><i class="nav-car" aria-hidden="true">${open?'▾':'▸'}</i></button>
-      <ul class="nav-sub" id="navTools" role="group" ${open?'':'hidden'}>${NAVG.kids.map(k=>`<li>${navBtn(NAV.find(x=>x[0]===k),'nav-kid')}</li>`).join('')}</ul></li>`).join('');
-}
+function navTree(){return NAV.filter(n=>MENU.includes(n[0])).map(n=>`<li>${navBtn(n)}</li>`).join('')}
 const head=(a,b)=>`<div class="sec-h"><span class="em">${a}</span><span class="sub">${b||''}</span></div>`;
 const evRow=(e,d,extra)=>`<button class="row ev-row ${e.allDay?'ad-ev':''} ${trvWarns(d)[e.id]?'trv-row':''} ${sel.id===e.id&&sel.d===d?'sel':''} st-${stOf(e,d)}" data-act="sel" data-d="${d}" data-id="${e.id}"><span>${tlab(e)}</span><span>${trvIc(e,d)}<i class="dot ${e.cat}"></i>${mkHtml(e)}${esc(e.t)}${urlBtn(e)}${extra||''}</span><span class="sub pl">${esc(e.p||'')}</span><span class="r sub">${ST[stOf(e,d)]}</span></button>`;
 
@@ -781,8 +774,8 @@ function renderNow(anim){
   const cv=v=>route==='calendar'&&S.view===v?'aria-current="page"':'';
   $('bnav').innerHTML=`<button data-act="nav" data-r="today" ${route==='today'?'aria-current="page"':''}>今日</button><button data-act="nav" data-r="calendar" ${route==='calendar'&&['month','agenda'].includes(S.view)?'aria-current="page"':''}>月</button>`+
     [['day','日'],['week','週'],['year','年']].map(x=>`<button data-act="cview" data-v="${x[0]}" ${cv(x[0])}>${x[1]}</button>`).join('')+
-    `<button data-act="menu" ${['connect','stats','prefs','help'].includes(route)?'aria-current="page"':''}>その他</button>`;
-  const top=`<div class="top"><span class="em">${NAV.find(n=>n[0]===route)[1]}</span>${route==='help'?'':`<button class="pill sm" data-act="help" data-r="${route}" aria-label="この画面の使い方">？ 使い方</button>`}</div>`;
+    `<button data-act="menu" ${route==='prefs'?'aria-current="page"':''}>その他</button>`;
+  const top=`<div class="top"><span class="em">${NAV.find(n=>n[0]===route)[1]}</span></div>`;
   const keep=$('tgs')?$('tgs').scrollTop:null;
   $('main').innerHTML=`<div class="${anim?'fade':''}">${top}${{today:vToday,calendar:vCalendar,connect:vConnect,stats:vStats,prefs:vPrefs,help:vHelp}[route]()}</div>`;
   if($('tgs')) $('tgs').scrollTop=keep!=null&&!anim?keep:6.5*40;
@@ -844,7 +837,6 @@ function parse(){
 }
 document.addEventListener('click',ev=>{
   const b=ev.target.closest('[data-act]'); if(!b) return; const a=b.dataset.act, d=b.dataset;
-  if(a==='navgrp'){NAVOPEN=!navOpen();$('navlist').innerHTML=navTree();const pb=document.querySelector('#navlist .nav-par');if(pb)pb.focus();return}
   if(a==='nav'){route=d.r; if(route==='calendar'){S.view='month';S.cur=TODAY;MS=null} /* メニューから開くカレンダーは常に今月の月表示 */closeAll();try{location.hash=route}catch(e){} render(true);$('main').scrollTop=0}
   else if(a==='openurl'){ev.preventDefault();ev.stopPropagation();const u=okUrl(d.url);if(u)window.open(u,'_blank','noopener')}
   else if(a==='mark'){const e=find(sel.d,sel.id); if(!e) return; const k=e.mark===d.k?'':d.k;
@@ -890,7 +882,7 @@ document.addEventListener('click',ev=>{
   else if(a==='add')addSheet();
   else if(a==='parse')parse();
   else if(a==='addok'){if(!addEvent(Object.assign({d:d.d},draft)))return;closeAll();S.cur=d.d;S.view='day';route='calendar';render(true);toast('未確定の予定として追加しました')}
-  else if(a==='menu')sheet(`<div class="phead"><h2>その他</h2><button class="pill sm" data-act="close">閉じる</button></div><div class="rows menu-tree"><div class="row menu-par" style="grid-template-columns:1fr;min-height:40px"><span class="lbl">▾ ${NAVG.label}</span></div>${NAV.slice(2).map(n=>`<button class="row ${NAVG.kids.includes(n[0])?'menu-kid':''}" style="grid-template-columns:1fr;min-height:44px" data-act="nav" data-r="${n[0]}"><span>${n[1]}</span></button>`).join('')}<button class="row" style="grid-template-columns:1fr;min-height:44px" data-act="logout"><span>ログアウト</span></button></div>`);
+  else if(a==='menu')sheet(`<div class="phead"><h2>その他</h2><button class="pill sm" data-act="close">閉じる</button></div><div class="rows">${NAV.filter(n=>MENU.slice(2).includes(n[0])).map(n=>`<button class="row" style="grid-template-columns:1fr;min-height:44px" data-act="nav" data-r="${n[0]}"><span>${n[1]}</span></button>`).join('')}<button class="row" style="grid-template-columns:1fr;min-height:44px" data-act="logout"><span>ログアウト</span></button></div>`);
   else if(a==='help'){if(App.ext.helpSheet)App.ext.helpSheet(d.r)}
   else if(a==='dtdel'){delTodo(d.id)}
   else if(a==='mapnext'){const nx=blocks(TODAY).find(b=>b.k==='move'&&b.s>NOW);if(!nx){toast('この後の移動はありません');return}sel={d:TODAY,id:nx.to};render();openSide()}
@@ -958,10 +950,10 @@ document.addEventListener('submit',ev=>{
     if(body.a===body.b) return toast('2つの地点は別の場所にしてください');
     send(()=>Api.post('/routes',body,{idem:true}).then(()=>{toast('移動枠を追加しました');return reload()}))}
 });
-function fromHash(){const h=location.hash.slice(1);if(NAV.some(n=>n[0]===h)&&h!==route){route=h;if(h==='calendar'){S.view='month';S.cur=TODAY;MS=null}render(true)}}
+function fromHash(){const h=location.hash.slice(1);if(MENU.includes(h)&&h!==route){route=h;if(h==='calendar'){S.view='month';S.cur=TODAY;MS=null}render(true)}}
 addEventListener('hashchange',fromHash);
 try{const t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}
-{const h=location.hash.slice(1);if(NAV.some(n=>n[0]===h))route=h}
+{const h=location.hash.slice(1);if(MENU.includes(h))route=h}
 /* ---------- 読み込み・同期・ログイン ---------- */
 let pointerDown=false, POLL=null, AUTH=null;
 addEventListener('pointerdown',()=>{pointerDown=true},true);

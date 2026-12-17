@@ -455,14 +455,6 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 .gap-line>.gap-t{display:inline;flex-basis:100%}
 .gap-line>.gap-t::before{display:inline-block;vertical-align:middle;margin-right:6px}
 
-/* ---------- メニューのツリー（ツール ▸ 連携・候補 / 分析 / 設定） ---------- */
-.nav .nav-par{display:flex;justify-content:space-between;align-items:center;width:100%;padding:9px 20px 9px 0;color:var(--sub);min-height:40px}
-.nav .nav-par:hover,.nav .nav-grp.has-cur>.nav-par{color:var(--fg)}
-.nav .nav-car{font-style:normal;font-size:12px}
-.nav .nav-sub{list-style:none;margin:0 0 4px 6px;padding:0 0 0 12px;border-left:1px solid var(--line);display:flex;flex-direction:column}
-.nav .nav-sub li button{min-height:36px;padding:7px 20px 7px 0;font-size:.95em}
-.menu-tree .menu-par{border-bottom:1px solid var(--line)}
-.menu-tree .menu-kid{padding-left:18px;border-left:2px solid var(--line)}
 
 /* ---------- 実際の予定を強調し、移動・空き時間は控えめに ---------- */
 .row.ev-row>span:nth-child(2){font-weight:700;color:var(--fg)}
