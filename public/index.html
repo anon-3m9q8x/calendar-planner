@@ -661,11 +661,9 @@ function vStats(){
 }
 function vHelp(){return App.ext.help?App.ext.help():'<p class="stmt">説明を読み込めませんでした。</p>'}
 function vPrefs(){
-  const disp=`<section>${head('表示','')}<div class="rows"><div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span>テーマ</span><button class="pill sm" data-act="theme" id="themeBtn2"></button></div></div></section>`;
   /* アカウント：Google アカウントの連携（offline.js）とログアウトをひとつにまとめる */
   const gacct=(()=>{try{return App.ext.gAcct?App.ext.gAcct():''}catch(e){console.error(e);return ''}})();
   return `<p class="stmt">設定。</p>
-  ${disp}
 
   <section id="marks">${head('印',markList().filter(x=>!x.hidden).length+'個を表示')}<div class="mkedit">${markList().length?'':'<div class="row dim" style="grid-template-columns:1fr"><span>印はありません。「＋ 印を追加」か「最初の状態に戻す」で作れます。</span></div>'}${markList().map((x,i,L)=>`<div class="mkrow ${x.hidden?'off':''}">
       <i class="mk" id="mkpv-${x.k}" style="--mk:${x.color}">${esc(x.sym)}</i>
