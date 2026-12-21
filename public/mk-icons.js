@@ -9,7 +9,7 @@
     { name: '暮らし', items: [['home', '家', '#5aa84a'], ['shop', '買い物', '#5aa84a'], ['meal', '食事', '#ef9a2e']] },
     { name: '健康・からだ', items: [['checkup', '健診・診察', '#33b8b0'], ['hospital', '病院・通院', '#4f86d9']] },
     { name: 'おでかけ・移動', items: [['train', '電車', '#2fb5c4'], ['travel', '旅行・出張', '#2fb5c4']] },
-    { name: '趣味・行事', items: [['movie', '映画', '#8c6fe0'], ['game', 'ゲーム', '#7a5bd0'], ['live', 'カラオケ・ライブ', '#8c6fe0'], ['birthday', '誕生日', '#f0b43c']] }
+    { name: '趣味・行事', items: [['hobby', '趣味', '#8c6fe0'], ['movie', '映画', '#8c6fe0'], ['game', 'ゲーム', '#7a5bd0'], ['live', 'カラオケ・ライブ', '#8c6fe0'], ['birthday', '誕生日', '#f0b43c']] }
   ];
   // 以前の線画アイコンのキー → いまの絵（近いものが無いキーは記号の文字で表示）
   var ALIAS = { biztrip: 'travel', cook: 'meal', meeting: 'work', call: 'work', mail: 'work', present: 'work',
