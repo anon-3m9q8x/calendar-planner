@@ -927,8 +927,7 @@ function mkSheet(mode,k){
   const L=markList(), x=mode==='edit'?L.find(m=>m.k===k):null; if(mode==='edit'&&!x) return;
   const has=new Set(L.map(m=>m.ic).filter(Boolean));
   const top=x?`<h2>印「${esc(x.label)}」のデザイン</h2>
-    <div class="mks-now"><i class="mk mks-pv" style="--mk:${x.color}">${mkIc(x.ic,x.sym)}</i><span class="sub">アイコンを押すと、すぐに変わります。</span></div>
-    <div class="lbl">アイコン</div><div class="btns" style="margin:0 0 6px"><button type="button" class="pill sm" data-act="mkpickic" data-mode="edit" data-k="${x.k}" data-ic="" aria-pressed="${!x.ic}">アイコンなし（記号の文字「${esc(x.sym)}」）</button></div>`
+    <div class="mks-now"><i class="mk mks-pv" style="--mk:${x.color}">${mkIc(x.ic,x.sym)}</i><span class="sub">アイコンを押すと、すぐに変わります。</span></div>`
     :`<h2>印を追加</h2><p class="sub" style="margin:0 0 10px">予定の種類を選ぶと、名前とアイコンが入った印ができます。追加した後で名前は変えられます。</p>`;
   const sc=document.querySelector('#sheetHost .sheet'), keep=sc&&mode==='edit'?sc.scrollTop:0;
   sheet(top+'<div class="mks-gs">'+MKI.groups.map(g=>`<div class="mks-g"><div class="lbl">${esc(g.name)}</div><div class="mks-grid">${g.items.map(it=>{const on=x?x.ic===it[0]:has.has(it[0]);
