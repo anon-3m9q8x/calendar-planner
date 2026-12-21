@@ -6,6 +6,7 @@ import { PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 import pg from 'pg';
 import { setPrismaFactory, withPrisma } from './util.js';
+import { serveStatic } from './static.js';
 
 setPrismaFactory(() => {
   const pool = new pg.Pool({ connectionString: env.HYPERDRIVE.connectionString, max: 3 });
@@ -18,7 +19,11 @@ app.listen(PORT);
 const http = httpServerHandler({ port: PORT });
 
 export default {
-  fetch: (req, e, ctx) => http.fetch(req, e, ctx),
+  fetch(req, e, ctx) {
+    const p = new URL(req.url).pathname;
+    if (p === '/healthz' || p === '/api' || p.startsWith('/api/')) return http.fetch(req, e, ctx);
+    return serveStatic(req, e.STATIC);
+  },
   // 1分ごとの定期処理（通知など）
   async scheduled(_controller, _env, ctx) {
     ctx.waitUntil(withPrisma(async () => { for (const fn of cronJobs) await fn(); })

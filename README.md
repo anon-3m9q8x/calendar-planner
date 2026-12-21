@@ -5,7 +5,7 @@
 ## 構成
 - `server/` Express ＋ Prisma ＋ PostgreSQL。API は `/api/v1`（契約は `docs/api.md`）。`app.js` 本体、`worker.js` Cloudflare Workers の入口、`index.js` Node（ローカル）の入口
 - `public/` 画面（バニラJS、PWA）。`index.html` 本体、`api.js` 通信とパスキー、`edit.js` 編集フォーム、`drag.js` ドラッグ操作、`sw.js` アプリ殻のキャッシュ
-- 本番: Cloudflare Workers（`calendar-planner`、静的ファイルは Workers の静的アセット、通知の定期処理は Cron Trigger 毎分）＋ Neon の PostgreSQL（Hyperdrive 経由）。手順は `docs/cloudflare.md`
+- 本番: Cloudflare Workers（`calendar-planner`、静的ファイルは Workers KV、通知の定期処理は Cron Trigger 毎分）＋ Render の PostgreSQL（`calendar-planner-db`、Hyperdrive 経由）。手順は `docs/cloudflare.md`
 
 ## 実装済み
 - パスキーでのログイン（本人専用。初回登録にはサーバーの `SETUP_TOKEN` が必要）、Google ログイン（環境変数を設定し、設定画面で連携したアカウントのみ）

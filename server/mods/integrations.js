@@ -13,21 +13,26 @@ const WH_TYPES = { 'event.created': 'create', 'event.updated': 'update', 'event.
 const SKEW = 300; // 秒
 
 // ---- 署名鍵の暗号化（AES-256-GCM, 鍵 = SHA-256(APP_SECRET)）----
-let APP_SECRET = process.env.APP_SECRET;
-if (!APP_SECRET) {
-  APP_SECRET = crypto.randomBytes(32).toString('hex');
-  console.warn(JSON.stringify({ msg: 'APP_SECRET 未設定: 一時的な鍵を生成しました。再起動すると既存の Webhook 署名鍵は復号できません（本番では必須）' }));
-}
-const KEY = crypto.createHash('sha256').update(APP_SECRET).digest();
+// 鍵は最初に使うときに作る（Workers では読み込み時に乱数を作れないため）
+let KEY_ = null;
+const keyOf = () => {
+  if (KEY_) return KEY_;
+  let sec = process.env.APP_SECRET;
+  if (!sec) {
+    sec = crypto.randomBytes(32).toString('hex');
+    console.warn(JSON.stringify({ msg: 'APP_SECRET 未設定: 一時的な鍵を生成しました。再起動すると既存の Webhook 署名鍵は復号できません（本番では必須）' }));
+  }
+  return (KEY_ = crypto.createHash('sha256').update(sec).digest());
+};
 const enc = (plain) => {
   const iv = crypto.randomBytes(12);
-  const c = crypto.createCipheriv('aes-256-gcm', KEY, iv);
+  const c = crypto.createCipheriv('aes-256-gcm', keyOf(), iv);
   const ct = Buffer.concat([c.update(plain, 'utf8'), c.final()]);
   return Buffer.concat([iv, c.getAuthTag(), ct]).toString('base64');
 };
 const dec = (s) => {
   const b = Buffer.from(s, 'base64');
-  const d = crypto.createDecipheriv('aes-256-gcm', KEY, b.subarray(0, 12));
+  const d = crypto.createDecipheriv('aes-256-gcm', keyOf(), b.subarray(0, 12));
   d.setAuthTag(b.subarray(12, 28));
   return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString('utf8');
 };

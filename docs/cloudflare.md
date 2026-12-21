@@ -1,9 +1,12 @@
 # Cloudflare Workers での公開
 
+公開 URL: https://calendar-planner.calplanner-0315.workers.dev
+
 ## 構成
 - Worker `calendar-planner`（`wrangler.jsonc`）。入口は `server/worker.js`。Express を Node 互換の HTTP サーバー（`cloudflare:node` の `httpServerHandler`）として動かす
-- 静的ファイル（`public/`）は Workers の静的アセットで配信。`/api/*` と `/healthz` だけ Worker が処理し、それ以外で見つからないパスは `index.html`（SPA）。セキュリティヘッダとキャッシュ指定は `public/_headers`
-- DB は Neon の PostgreSQL。Worker からは Hyperdrive（バインディング `HYPERDRIVE`）経由で、リクエストごとに接続して閉じる（`server/util.js` の `prisma` がリクエストごとのクライアントに振り分ける）
+- `/api/*` と `/healthz` は Express、それ以外は静的ファイル。静的ファイル（`public/`）は Workers KV（binding `STATIC`）に置き、`server/static.js` が返す（見つからないパスは `index.html`＝SPA。セキュリティヘッダもここで付ける）
+  - Workers の「静的アセット」機能を使わないのは、この開発環境からはアセットのアップロード（専用の一時トークンを使う）ができないため
+- DB は Render の PostgreSQL（`calendar-planner-db`）。Worker からは Hyperdrive（binding `HYPERDRIVE`）経由で、リクエストごとに接続して閉じる（`server/util.js` の `prisma` がリクエストごとのクライアントに振り分ける）。Render 側の DB の接続許可リストは 0.0.0.0/0（Hyperdrive の接続元 IP は固定されないため）
 - 通知の定期処理は Cron Trigger（毎分）で `scheduled()` から呼ぶ
 - WebAuthn のチャレンジと Google ログインの state は、サーバーのメモリではなく暗号化した短命 Cookie（`seal`/`unseal`、鍵は `APP_SECRET`）に持たせる
 
@@ -14,12 +17,11 @@
 ## デプロイ
 ```bash
 npm ci
-DATABASE_URL=<Neon の直結 URL> npm run migrate   # スキーマ変更があるとき
-npm run deploy
+DATABASE_URL=<DB の外部接続 URL> npm run migrate   # スキーマ変更があるときだけ
+npm run deploy   # prisma generate → public/ を KV に上げる → wrangler deploy
 ```
 
-## Render からの移行（2026-12）
-1. Neon にプロジェクトを作り、`prisma migrate deploy` でテーブルを作る
-2. `scripts/copy-db.cjs` で Render の DB から全テーブルをコピー（Render 側で one-off job として実行）
-3. Hyperdrive を作って `wrangler.jsonc` に ID を書き、シークレットを入れてデプロイ
-4. URL が変わるため、パスキーは新しい URL で登録し直す（`SETUP_TOKEN`）。Google ログインを使う場合は Google Cloud のリダイレクト URI に `<新しい URL>/api/v1/pub/google/callback` を追加する
+## 注意
+- URL が変わったため、パスキーは新しい URL（RP ID）で登録し直す。旧 URL のパスキーは使えない
+- Google ログインを使う場合は、Google Cloud の OAuth クライアントのリダイレクト URI に `https://calendar-planner.calplanner-0315.workers.dev/api/v1/pub/google/callback` を追加する
+- DB を Render 以外（Neon など）に移すときは、`scripts/copy-db.cjs` で全テーブルをコピーできる

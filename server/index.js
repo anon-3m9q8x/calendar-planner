@@ -16,7 +16,6 @@ const outer = express();
 outer.disable('x-powered-by');
 outer.use(app);
 // ---- 静的配信 + SPA フォールバック（/api 以外の GET のみ）----
-outer.use((req, res, next) => (req.path === '/_headers' ? res.status(404).end() : next()));
 outer.use(express.static(PUBLIC_DIR, {
   setHeaders: (res, p) => {
     if (p.endsWith('sw.js')) { res.set('Cache-Control', 'no-cache'); res.set('Service-Worker-Allowed', '/'); }

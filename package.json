@@ -9,10 +9,11 @@
   "scripts": {
     "start": "node server/index.js",
     "dev": "node --watch server/index.js",
-    "dev:worker": "prisma generate && wrangler dev",
+    "dev:worker": "prisma generate && node scripts/upload-static.mjs --local && wrangler dev",
     "build": "prisma generate",
     "migrate": "prisma migrate deploy",
-    "deploy": "prisma generate && wrangler deploy"
+    "deploy": "prisma generate && node scripts/upload-static.mjs && wrangler deploy",
+    "upload-static": "node scripts/upload-static.mjs"
   },
   "dependencies": {
     "@prisma/adapter-pg": "5.22.0",
