@@ -2,7 +2,7 @@
    機能・情報は index.html 側のまま。ここでは配色・書体・背景・細部だけを上書きする。
    色: 生成り(地) / 墨(文字) / 朱(今日・現在・主操作) / 若竹(移動) / 山吹(TODO・注意) */
 :root{
-  --bg:#F4ECDD; --surface:#FBF7EE; --fg:#23201C; --sub:#6E665B; --line:#DDD1BC; --mute:#EDE3D0;
+  --bg:#F4ECDD; --surface:#FBF7EE; --fg:#16130F; --sub:#4A433A; --line:#DDD1BC; --mute:#EDE3D0;
   --accent:#C8401F; --accent-soft:#F6D9CC; --warn:#9A5B00; --bad:#B3261E; --ok:#2F7A57;
   --move:#2F7A57; --move-soft:#D6E8DB; --todo:#E3A52B; --todo-soft:#F6E2B5;
   --c-work:#3E5C9A; --c-study:#7A4E9E; --c-life:#2F7A57; --c-meal:#C9861C; --c-fun:#C8401F;
@@ -11,13 +11,13 @@
   --paper-light:radial-gradient(120% 80% at 0% 0%,#FFF8EA 0%,transparent 55%),radial-gradient(90% 70% at 100% 100%,#EAD9BC 0%,transparent 60%);
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#1D1A16; --surface:#26221D; --fg:#EFE6D6; --sub:#B3A794; --line:#3A342C; --mute:#2E2923;
+  --bg:#1D1A16; --surface:#26221D; --fg:#FFF9EF; --sub:#DDD2C0; --line:#3A342C; --mute:#2E2923;
   --accent:#F0714F; --accent-soft:#4A2A20; --warn:#F0BE55; --bad:#FF8A80; --ok:#6CC596;
   --move:#5DB58A; --move-soft:#1F3A2C; --todo:#F0BE55; --todo-soft:#43361A;
   --c-work:#8AA6E0; --c-study:#B897DA; --c-life:#6CC596; --c-meal:#F0BE55; --c-fun:#F0714F;
   --paper-light:radial-gradient(120% 80% at 0% 0%,#2C2620 0%,transparent 55%),radial-gradient(90% 70% at 100% 100%,#14110E 0%,transparent 60%)}}
 :root[data-theme="dark"]{
-  --bg:#1D1A16; --surface:#26221D; --fg:#EFE6D6; --sub:#B3A794; --line:#3A342C; --mute:#2E2923;
+  --bg:#1D1A16; --surface:#26221D; --fg:#FFF9EF; --sub:#DDD2C0; --line:#3A342C; --mute:#2E2923;
   --accent:#F0714F; --accent-soft:#4A2A20; --warn:#F0BE55; --bad:#FF8A80; --ok:#6CC596;
   --move:#5DB58A; --move-soft:#1F3A2C; --todo:#F0BE55; --todo-soft:#43361A;
   --c-work:#8AA6E0; --c-study:#B897DA; --c-life:#6CC596; --c-meal:#F0BE55; --c-fun:#F0714F;
@@ -66,8 +66,8 @@ body[data-season="winter"]{--bd-img:url("/bg/winter.webp");--bd-pos:50% 50%}
   :root:not([data-theme="light"]) body[data-season="spring"]{--bd-pos:62% 50%}:root:not([data-theme="light"]) body[data-season="summer"]{--bd-pos:68% 40%}
   :root:not([data-theme="light"]) body[data-season="autumn"]{--bd-pos:28% 50%}:root:not([data-theme="light"]) body[data-season="winter"]{--bd-pos:36% 50%}}
 /* 中：文字の下の幕。上と下は絵を残し、予定の並ぶ帯は少し濃く */
-.bd-veil{background:linear-gradient(to bottom,rgba(250,246,238,.30) 0%,rgba(250,246,238,.50) 22%,rgba(250,246,238,.50) 70%,rgba(250,246,238,.22) 100%)}
-@media (max-width:720px){.bd-veil{background:linear-gradient(to bottom,rgba(250,246,238,.55),rgba(250,246,238,.62) 60%,rgba(250,246,238,.35))}}
+.bd-veil{background:linear-gradient(to bottom,rgba(250,246,238,.42) 0%,rgba(250,246,238,.62) 22%,rgba(250,246,238,.62) 70%,rgba(250,246,238,.32) 100%)}
+@media (max-width:720px){.bd-veil{background:linear-gradient(to bottom,rgba(250,246,238,.66),rgba(250,246,238,.72) 60%,rgba(250,246,238,.45))}}
 /* 中：舞う花びら・もみじ・雪（ゆっくり。動きを減らす設定では止めて散らしておく） */
 .bd-fall{overflow:hidden;contain:strict}
 .bd-fall i{position:absolute;top:0;display:block;will-change:transform;backface-visibility:hidden;background:center/contain no-repeat;animation:bd-fall var(--dur) linear var(--delay) infinite}
@@ -82,10 +82,10 @@ body[data-season="winter"]{--bd-img:url("/bg/winter.webp");--bd-pos:50% 50%}
 .bd-fiber{background:radial-gradient(120% 90% at 50% 40%,transparent 60%,rgba(40,30,20,.16) 100%)}
 /* 夜（ダーク）：同じ絵を暗くして使う */
 :root[data-theme="dark"] .bd-fall i{opacity:.85}
-:root[data-theme="dark"] .bd-veil{background:linear-gradient(to bottom,rgba(14,16,24,.18),rgba(14,16,24,.42) 25%,rgba(14,16,24,.42) 70%,rgba(14,16,24,.15))}
+:root[data-theme="dark"] .bd-veil{background:linear-gradient(to bottom,rgba(10,12,20,.30),rgba(10,12,20,.55) 25%,rgba(10,12,20,.55) 70%,rgba(10,12,20,.28))}
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]) .bd-fall i{opacity:.85}
-  :root:not([data-theme="light"]) .bd-veil{background:linear-gradient(to bottom,rgba(14,16,24,.18),rgba(14,16,24,.42) 25%,rgba(14,16,24,.42) 70%,rgba(14,16,24,.15))}
+  :root:not([data-theme="light"]) .bd-veil{background:linear-gradient(to bottom,rgba(10,12,20,.30),rgba(10,12,20,.55) 25%,rgba(10,12,20,.55) 70%,rgba(10,12,20,.28))}
 }
 :root[data-theme="dark"] .bd-fiber{opacity:.35}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bd-fiber{opacity:.35}}
@@ -390,7 +390,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 /* 予定と予定の間の空き時間 */
 .row.gap-row,.dli.gap-dli{color:var(--sub);font-size:13px;border-bottom:1px dashed var(--line)}
 .row.gap-row{padding:6px 0}
-.row.gap-row>span:last-child,.gap-t{display:inline-flex;align-items:center;gap:6px;color:#3d7a52;font-weight:600}
+.row.gap-row>span:last-child,.gap-t{display:inline-flex;align-items:center;gap:6px;color:#24603a;font-weight:600}
 .row.gap-row>span:last-child::before,.gap-t::before{content:"";width:18px;border-top:2px dotted currentColor}
 .dli.gap-dli{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;padding:7px 0;align-items:center}
 .dli.gap-dli .dli-t{font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -419,7 +419,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 .tg .b.k-gap{pointer-events:auto;cursor:pointer;text-align:left;font-family:inherit}
 .tg .b.k-gap:hover,.tg .b.k-gap:focus-visible{background:linear-gradient(90deg,color-mix(in srgb,#3d7a52 16%,transparent),transparent 85%)}
 .tg .b.k-gap:hover::after{content:"＋";position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:14px}
-.gap-add{justify-self:end;color:#3d7a52;border-color:color-mix(in srgb,#3d7a52 45%,transparent);min-height:30px}
+.gap-add{justify-self:end;color:#24603a;border-color:color-mix(in srgb,#3d7a52 45%,transparent);min-height:30px}
 .dli.gap-dli{grid-template-columns:auto minmax(0,1fr) auto}
 .row.gap-row{align-items:center}
 
@@ -515,3 +515,20 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
   .mks-gs .mks-grid{display:flex;flex-wrap:wrap;gap:6px}
   .mks-gs .mks-b{width:96px}
 }
+
+/* 背景写真の上の文字を読みやすく：文字のまわりに薄いふち取り */
+#main{--halo:rgba(250,246,238,.95);text-shadow:0 0 2px var(--halo),0 0 6px var(--halo)}
+:root[data-theme="dark"] #main{--halo:rgba(8,10,16,.9)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #main{--halo:rgba(8,10,16,.9)}}
+#main .pill.fill,#main .seg button[aria-pressed="true"],#main .mk,#main input,#main textarea,#main select{text-shadow:none}
+.mcell.out{opacity:.75}
+/* 薄すぎた文字を濃く */
+.row.st-done>span:not(.r){opacity:.82}
+.dli.st-cancelled .dli-n,.dli.st-done .dli-n{opacity:.82}
+.row.gap-row,.dli.gap-dli{opacity:1}
+.row.mv{opacity:.92}
+.sub{opacity:.9}
+.mgrid .wd{color:var(--fg);font-weight:600}
+:root[data-theme="dark"] .gap-add,:root[data-theme="dark"] .gap-t{color:#8fd6a6}
+:root[data-theme="dark"] .gap-add{border-color:rgba(143,214,166,.6)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .gap-add,:root:not([data-theme="light"]) .gap-t{color:#8fd6a6}:root:not([data-theme="light"]) .gap-add{border-color:rgba(143,214,166,.6)}}
