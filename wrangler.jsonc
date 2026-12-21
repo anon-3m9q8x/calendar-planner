@@ -9,6 +9,10 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "calendar", "database_id": "D1_ID", "migrations_dir": "migrations" }
   ],
+  // 移行用（一時的）: Render の DB への接続。D1 へのコピーが終わったら削除する
+  "hyperdrive": [
+    { "binding": "HYPERDRIVE", "id": "95a3e4ca45914f29866ef54f1d420f5d", "localConnectionString": "postgresql://postgres:postgres@localhost:5432/calendar" }
+  ],
   "triggers": { "crons": ["* * * * *"] },
   "vars": {
     "NODE_ENV": "production"

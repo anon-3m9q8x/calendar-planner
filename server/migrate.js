@@ -1,5 +1,6 @@
-// 移行用の一時 Worker: Render の PostgreSQL（Hyperdrive 経由）から D1 へ全データをコピーする。
-// POST /run（ヘッダ x-migrate-key = MIGRATE_KEY）で実行。移行が終わったら Worker ごと削除する。
+// 移行用（一時的）: Render の PostgreSQL（Hyperdrive 経由）から D1 へ全データをコピーする。
+// server/worker.js の POST /_migrate（ヘッダ x-migrate-key = シークレット MIGRATE_KEY）から呼ぶ。
+// 移行が終わったら、このファイル・/_migrate・HYPERDRIVE バインディング・MIGRATE_KEY を削除する。
 // パスキー（Credential）とセッション（Session）は、URL が変わって使えないためコピーしない。
 import { PrismaClient, Prisma } from '@prisma/client';
 import { PrismaD1 } from '@prisma/adapter-d1';
@@ -10,9 +11,8 @@ import MODELS from './migrate-models.json';
 const SKIP = new Set(['Credential', 'Session']);
 const ORDER = ['User', 'Series']; // 外部キーの参照先を先に
 
-export default {
-  async fetch(req, env) {
-    if (req.method !== 'POST' || req.headers.get('x-migrate-key') !== env.MIGRATE_KEY) return new Response('forbidden', { status: 403 });
+export async function migrateFromPostgres(env) {
+  {
     const db = new PrismaClient({ adapter: new PrismaD1(env.DB) });
     const src = new pg.Client({ connectionString: env.HYPERDRIVE.connectionString });
     await src.connect();
@@ -46,6 +46,6 @@ export default {
     } finally {
       await src.end();
     }
-    return Response.json(out);
-  },
-};
+    return out;
+  }
+}

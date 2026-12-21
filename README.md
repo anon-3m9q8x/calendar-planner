@@ -3,9 +3,9 @@
 予定・移動・準備・待機・自由時間を1本のタイムラインにまとめ、1日の予定が間に合うかを判定する個人用カレンダーです。仕様書のロードマップ Phase 1 まで実装しています。
 
 ## 構成
-- `server/` Express ＋ Prisma ＋ PostgreSQL。API は `/api/v1`（契約は `docs/api.md`）。`app.js` 本体、`worker.js` Cloudflare Workers の入口、`index.js` Node（ローカル）の入口
+- `server/` Express ＋ Prisma ＋ D1（SQLite）。API は `/api/v1`（契約は `docs/api.md`）。`app.js` 本体、`worker.js` Cloudflare Workers の入口、`index.js` Node（ローカル）の入口
 - `public/` 画面（バニラJS、PWA）。`index.html` 本体、`api.js` 通信とパスキー、`edit.js` 編集フォーム、`drag.js` ドラッグ操作、`sw.js` アプリ殻のキャッシュ
-- 本番: Cloudflare Workers（`calendar`、静的ファイルは Workers KV、通知の定期処理は Cron Trigger 毎分）＋ Render の PostgreSQL（`calendar-planner-db`、Hyperdrive 経由）。手順は `docs/cloudflare.md`
+- 本番: Cloudflare Workers（`calendar`、静的ファイルは Workers KV、通知の定期処理は Cron Trigger 毎分）＋ Cloudflare D1。GitHub の main に push すると Workers Builds が自動デプロイ。手順は `docs/cloudflare.md`
 
 ## 実装済み
 - パスキーでのログイン（本人専用。初回登録にはサーバーの `SETUP_TOKEN` が必要）、Google ログイン（環境変数を設定し、設定画面で連携したアカウントのみ）
@@ -24,15 +24,15 @@
 - 自作サイト側（学習サイトなど）の API 改修
 
 ## 環境変数
-Workers ではシークレット（`wrangler secret put`）として設定する。DB は `DATABASE_URL` ではなく Hyperdrive のバインディング `HYPERDRIVE`。
-`DATABASE_URL`（Node・マイグレーション用）, `APP_ORIGIN`, `RP_ID`, `SETUP_TOKEN`, `NODE_ENV=production`, `APP_SECRET`（必須。Cookie とWebhook 署名鍵の暗号化）,
+Workers ではシークレット（`wrangler secret put`）として設定する。DB は D1 のバインディング `DB`（Node で動かすときだけ `DATABASE_URL=file:./dev.db`）。
+`APP_ORIGIN`, `RP_ID`, `SETUP_TOKEN`, `NODE_ENV=production`, `APP_SECRET`（必須。Cookie とWebhook 署名鍵の暗号化）,
 `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`（通知）, `GOOGLE_MAPS_API_KEY`（経路検索）, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`（Google ログイン）
 
 ## ローカルで動かす
 ```bash
 npm install
-cp .env.example .env   # DATABASE_URL などを設定
-npm run build && npm run migrate
+cp .env.example .env   # DATABASE_URL=file:./dev.db などを設定
+npm run build && npx prisma db push
 npm start              # Node で起動（http://localhost:3000）
 ```
 Workers と同じ環境で試すときは `.dev.vars` に環境変数を書き、`npm run dev:worker`（http://localhost:8787。DB は wrangler.jsonc の `localConnectionString`）。
