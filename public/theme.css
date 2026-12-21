@@ -42,13 +42,29 @@ body[data-season="winter"]{--sg-a:radial-gradient(55% 45% at 100% 0%,rgba(150,18
 body{--sg-a:linear-gradient(transparent,transparent);--sg-b:linear-gradient(transparent,transparent)}
 /* 奥：季節の風景画を画面全体に固定。月を切り替えると季節の絵が入れ替わる */
 .bd-photo{background:var(--bd-img,none) var(--bd-pos,center)/cover no-repeat;transform:scale(1.02)}
-body[data-season="spring"]{--bd-img:url("/bg/spring.webp");--bd-pos:30% 20%}
-body[data-season="summer"]{--bd-img:url("/bg/summer.webp");--bd-pos:20% 40%}
-body[data-season="autumn"]{--bd-img:url("/bg/autumn.webp");--bd-pos:20% 50%}
-body[data-season="winter"]{--bd-img:url("/bg/winter.webp");--bd-pos:40% 60%}
+body[data-season="spring"]{--bd-img:url("/bg/spring.webp");--bd-pos:50% 50%}
+body[data-season="summer"]{--bd-img:url("/bg/summer.webp");--bd-pos:50% 50%}
+body[data-season="autumn"]{--bd-img:url("/bg/autumn.webp");--bd-pos:50% 50%}
+body[data-season="winter"]{--bd-img:url("/bg/winter.webp");--bd-pos:50% 50%}
 @media (max-width:720px){
-  body[data-season="spring"]{--bd-pos:15% 0%}body[data-season="summer"]{--bd-pos:8% 50%}
-  body[data-season="autumn"]{--bd-pos:12% 50%}body[data-season="winter"]{--bd-pos:20% 60%}}
+  body[data-season="spring"]{--bd-pos:38% 50%}body[data-season="summer"]{--bd-pos:62% 50%}
+  body[data-season="autumn"]{--bd-pos:55% 50%}body[data-season="winter"]{--bd-pos:62% 50%}}
+/* 夜（ダーク）：季節ごとの夜景写真に切り替え */
+:root[data-theme="dark"] body[data-season="spring"]{--bd-img:url("/bg/spring-night.webp")}
+:root[data-theme="dark"] body[data-season="summer"]{--bd-img:url("/bg/summer-night.webp")}
+:root[data-theme="dark"] body[data-season="autumn"]{--bd-img:url("/bg/autumn-night.webp")}
+:root[data-theme="dark"] body[data-season="winter"]{--bd-img:url("/bg/winter-night.webp")}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) body[data-season="spring"]{--bd-img:url("/bg/spring-night.webp")}
+  :root:not([data-theme="light"]) body[data-season="summer"]{--bd-img:url("/bg/summer-night.webp")}
+  :root:not([data-theme="light"]) body[data-season="autumn"]{--bd-img:url("/bg/autumn-night.webp")}
+  :root:not([data-theme="light"]) body[data-season="winter"]{--bd-img:url("/bg/winter-night.webp")}}
+@media (max-width:720px){
+  :root[data-theme="dark"] body[data-season="spring"]{--bd-pos:62% 50%}:root[data-theme="dark"] body[data-season="summer"]{--bd-pos:68% 40%}
+  :root[data-theme="dark"] body[data-season="autumn"]{--bd-pos:28% 50%}:root[data-theme="dark"] body[data-season="winter"]{--bd-pos:36% 50%}}
+@media (max-width:720px) and (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) body[data-season="spring"]{--bd-pos:62% 50%}:root:not([data-theme="light"]) body[data-season="summer"]{--bd-pos:68% 40%}
+  :root:not([data-theme="light"]) body[data-season="autumn"]{--bd-pos:28% 50%}:root:not([data-theme="light"]) body[data-season="winter"]{--bd-pos:36% 50%}}
 /* 中：文字の下の幕。上と下は絵を残し、予定の並ぶ帯は少し濃く */
 .bd-veil{background:linear-gradient(to bottom,rgba(250,246,238,.30) 0%,rgba(250,246,238,.50) 22%,rgba(250,246,238,.50) 70%,rgba(250,246,238,.22) 100%)}
 @media (max-width:720px){.bd-veil{background:linear-gradient(to bottom,rgba(250,246,238,.55),rgba(250,246,238,.62) 60%,rgba(250,246,238,.35))}}
@@ -66,12 +82,10 @@ body[data-season="winter"]{--bd-img:url("/bg/winter.webp");--bd-pos:40% 60%}
 .bd-fiber{background:radial-gradient(120% 90% at 50% 40%,transparent 60%,rgba(40,30,20,.16) 100%)}
 /* 夜（ダーク）：同じ絵を暗くして使う */
 :root[data-theme="dark"] .bd-fall i{opacity:.85}
-:root[data-theme="dark"] .bd-photo{filter:brightness(.55) saturate(.85)}
-:root[data-theme="dark"] .bd-veil{background:linear-gradient(to bottom,rgba(20,17,14,.35),rgba(20,17,14,.55) 25%,rgba(20,17,14,.55) 70%,rgba(20,17,14,.3))}
+:root[data-theme="dark"] .bd-veil{background:linear-gradient(to bottom,rgba(14,16,24,.18),rgba(14,16,24,.42) 25%,rgba(14,16,24,.42) 70%,rgba(14,16,24,.15))}
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]) .bd-fall i{opacity:.85}
-  :root:not([data-theme="light"]) .bd-photo{filter:brightness(.55) saturate(.85)}
-  :root:not([data-theme="light"]) .bd-veil{background:linear-gradient(to bottom,rgba(20,17,14,.35),rgba(20,17,14,.55) 25%,rgba(20,17,14,.55) 70%,rgba(20,17,14,.3))}
+  :root:not([data-theme="light"]) .bd-veil{background:linear-gradient(to bottom,rgba(14,16,24,.18),rgba(14,16,24,.42) 25%,rgba(14,16,24,.42) 70%,rgba(14,16,24,.15))}
 }
 :root[data-theme="dark"] .bd-fiber{opacity:.35}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bd-fiber{opacity:.35}}
