@@ -8,11 +8,11 @@
     { name: '仕事・学び', items: [['work', '仕事', '#3f6fc4'], ['school', '学校・授業', '#8c6fe0']] },
     { name: '暮らし', items: [['home', '家', '#5aa84a'], ['shop', '買い物', '#5aa84a'], ['meal', '食事', '#ef9a2e']] },
     { name: '健康・からだ', items: [['checkup', '健診・診察', '#33b8b0'], ['hospital', '病院・通院', '#4f86d9']] },
-    { name: 'おでかけ・移動', items: [['train', '電車', '#2fb5c4'], ['travel', '旅行・出張', '#2fb5c4'], ['camp', 'キャンプ・自然', '#4fa6e8'], ['snow', '雪・冬の予定', '#4f86d9'], ['dayoff', '晴れ・休み', '#f0b43c']] },
-    { name: '趣味・行事', items: [['movie', '映画', '#8c6fe0'], ['game', 'ゲーム', '#7a5bd0'], ['music', '音楽', '#e45c86'], ['live', 'カラオケ・ライブ', '#8c6fe0'], ['guitar', '楽器・練習', '#ef9a2e'], ['soccer', 'サッカー', '#6db35a'], ['baseball', '野球', '#4fa6e8'], ['party', 'お祝い・パーティー', '#e45c86'], ['birthday', '誕生日', '#f0b43c']] }
+    { name: 'おでかけ・移動', items: [['train', '電車', '#2fb5c4'], ['travel', '旅行・出張', '#2fb5c4']] },
+    { name: '趣味・行事', items: [['movie', '映画', '#8c6fe0'], ['game', 'ゲーム', '#7a5bd0'], ['live', 'カラオケ・ライブ', '#8c6fe0'], ['birthday', '誕生日', '#f0b43c']] }
   ];
   // 以前の線画アイコンのキー → いまの絵（近いものが無いキーは記号の文字で表示）
-  var ALIAS = { biztrip: 'travel', sports: 'soccer', beach: 'camp', mountain: 'camp', garden: 'camp', cook: 'meal', meeting: 'work', call: 'work', mail: 'work', present: 'work',
+  var ALIAS = { biztrip: 'travel', cook: 'meal', meeting: 'work', call: 'work', mail: 'work', present: 'work',
     study: 'school', exam: 'school', memo: 'school', book: 'school', dentist: 'hospital', medicine: 'hospital', vaccine: 'hospital', pulse: 'checkup', ticket: 'live', hotel: 'travel' };
   var BY = {}, FILES = [];
   GROUPS.forEach(function (g) { g.items.forEach(function (x) { BY[x[0]] = { k: x[0], label: x[1], color: x[2], group: g.name }; FILES.push('/mk/' + x[0] + '.webp'); }); });
