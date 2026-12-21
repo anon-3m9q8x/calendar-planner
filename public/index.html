@@ -250,7 +250,7 @@ const MK={}, MKA={};
 /* S.marks が null（一度も変えていない）なら既定の一覧。配列なら空でもそのまま（全部削除もできる） */
 /* 印のアイコン（ic）が未設定（以前に保存した印）なら、最初からある印は既定のアイコンを使う。ic:'' は「文字の印」 */
 function markList(){return (Array.isArray(S.marks)?S.marks:MKDEF).map(x=>{const o=Object.assign({},x);if(o.ic===undefined){const d=MKDEF.find(m=>m.k===o.k);o.ic=d?d.ic:''}return o})}
-function buildMK(){[MK,MKA].forEach(o=>Object.keys(o).forEach(k=>delete o[k]));markList().forEach(x=>{MKA[x.k]=[x.sym,x.label,x.color,x.ic||''];if(!x.hidden)MK[x.k]=MKA[x.k]})}
+function buildMK(){[MK,MKA].forEach(o=>Object.keys(o).forEach(k=>delete o[k]));markList().forEach(x=>{MKA[x.k]=[x.sym,x.label,x.color,x.ic||''];MK[x.k]=MKA[x.k]})} /* 印の表示・非表示の切り替えはやめ、すべて表示する */
 /* 印の中身：アイコンがあればアイコン、なければ記号の文字 */
 const mkIc=(ic,sym)=>(ic&&window.MKI&&MKI.html(ic))||esc(sym||'');
 const mkIn=k=>MKA[k]?mkIc(MKA[k][3],MKA[k][0]):'';
@@ -674,13 +674,11 @@ function vPrefs(){
   const gacct=(()=>{try{return App.ext.gAcct?App.ext.gAcct():''}catch(e){console.error(e);return ''}})();
   return `<p class="stmt">設定。</p>
 
-  <section id="marks">${head('印',markList().filter(x=>!x.hidden).length+'個を表示')}<div class="mkedit">${markList().length?'':'<div class="row dim" style="grid-template-columns:1fr"><span>印はありません。「＋ 印を追加」か「最初の状態に戻す」で作れます。</span></div>'}${markList().map((x,i,L)=>`<div class="mkrow ${x.hidden?'off':''}" data-k="${x.k}">
+  <section id="marks">${head('印',markList().length+'個')}<div class="mkedit">${markList().length?'':'<div class="row dim" style="grid-template-columns:1fr"><span>印はありません。「＋ 印を追加」か「最初の状態に戻す」で作れます。</span></div>'}${markList().map((x,i,L)=>`<div class="mkrow" data-k="${x.k}">
       <button type="button" class="mk-grip" data-k="${x.k}" aria-label="${esc(x.label)}の並び替え（ドラッグ、または↑↓キー）" title="ドラッグで並び替え">⠿</button>
-      <button type="button" class="mk-icbtn" data-act="mkic" data-k="${x.k}" aria-label="${esc(x.label)}のアイコンと色を変える" title="アイコンと色を変える"><i class="mk" id="mkpv-${x.k}" style="--mk:${x.color}">${mkIc(x.ic,x.sym)}</i></button>
+      <button type="button" class="mk-icbtn" data-act="mkic" data-k="${x.k}" aria-label="${esc(x.label)}のアイコンを変える" title="アイコンを変える"><i class="mk" id="mkpv-${x.k}" style="--mk:${x.color}">${mkIc(x.ic,x.sym)}</i></button>
       ${x.ic?`<button type="button" class="pill sm mk-chg" data-act="mkic" data-k="${x.k}">変更</button>`:`<input type="text" data-ch="mk" data-k="${x.k}" data-f="sym" value="${esc(x.sym)}" maxlength="2" aria-label="記号（1〜2文字）" class="mk-sym">`}
       <input type="text" data-ch="mk" data-k="${x.k}" data-f="label" value="${esc(x.label)}" maxlength="20" aria-label="名前" class="mk-label">
-      <input type="color" data-ch="mk" data-k="${x.k}" data-f="color" value="${x.color}" aria-label="${esc(x.label)}の色" class="mk-color">
-      <label class="mk-show"><input type="checkbox" data-ch="mk" data-k="${x.k}" data-f="hidden" ${x.hidden?'':'checked'}>表示</label>
       <button class="pill sm mk-del" data-act="mkdel" data-k="${x.k}" aria-label="印「${esc(x.label)}」を削除">削除</button>
     </div>`).join('')}</div>
     <div class="btns" style="margin-top:10px"><button class="pill sm fill" data-act="mkadd">＋ 印を追加（アイコンから選ぶ）</button><button class="pill sm" data-act="mkreset">最初の状態に戻す</button></div></section>
@@ -855,7 +853,6 @@ document.addEventListener('click',ev=>{
     if(d.mode==='add'){if(L.length>=40){toast('印は40個までです');return} const it=MKI.get(d.ic); if(!it) return; const used=new Set(L.map(x=>x.k)); let k; do{k='c'+Math.random().toString(36).slice(2,8)}while(used.has(k)||!/^[a-z][a-z0-9]*$/.test(k));
       L.push({k,ic:it.k,sym:[...it.label][0],label:it.label.slice(0,20),color:it.color}); saveMarks(L); closeAll(); toast(`印「${it.label}」を追加しました`); return}
     const x=L.find(m=>m.k===d.k); if(!x) return; x.ic=d.ic||''; const it=MKI.get(x.ic); if(it) x.color=it.color; saveMarks(L); mkSheet('edit',x.k)}
-  else if(a==='mkcol'){const L=markList(), x=L.find(m=>m.k===d.k); if(!x) return; x.color=d.c; saveMarks(L); mkSheet('edit',x.k)}
   else if(a==='mkreset'){if(confirm('印を最初の状態（名前・記号・色・並び）に戻しますか？\n追加した印は消えます。'))saveMarks(MKDEF.map(x=>Object.assign({},x)))}
   else if(a==='sel'&&!d.list&&b.closest('.mcell')){sel={d:d.d,id:null,list:d.d};render();openSide()}
   else if(a==='sel'){sel=d.list?{d:d.d,id:d.id,list:d.list}:{d:d.d,id:d.id};render();openSide()}
@@ -906,13 +903,12 @@ document.addEventListener('change',ev=>{
   const c=ev.target.dataset.ch; if(!c) return;
   if(c==='st'){updateEvent(sel.d,sel.id,{st:ev.target.value})}
   else if(c==='mk'){const L=markList(), x=L.find(m=>m.k===ev.target.dataset.k), f=ev.target.dataset.f; if(!x) return;
-    let v=f==='hidden'?!ev.target.checked:ev.target.value.trim();
+    let v=ev.target.value.trim();
     if(f==='sym'&&(!v||[...v].length>2)){toast('記号は1〜2文字にしてください');ev.target.value=x.sym;return}
     if(f==='label'&&(!v||v.length>20)){toast('名前は1〜20文字にしてください');ev.target.value=x.label;return}
-    if(f==='color'&&!/^#[0-9a-fA-F]{6}$/.test(v)) return;
     x[f]=v; saveMarks(L,true);
     const pv=document.getElementById('mkpv-'+x.k); if(pv){pv.innerHTML=mkIc(x.ic,x.sym);pv.style.setProperty('--mk',x.color)}
-    const row=ev.target.closest('.mkrow'); if(row) row.classList.toggle('off',!!x.hidden)}
+}
   else if(c==='dtodo'){setTodo(ev.target.dataset.id,{done:ev.target.checked})}
   else if(c==='pkind'){const i=ev.target.form&&ev.target.form.querySelector('[name="name"]');if(i){const o=ev.target.value==='other';i.hidden=!o;i.disabled=!o;i.required=o;if(o)i.focus()}}
   else if(c==='sort'){S.sort=ev.target.value;render();saveSettings()}
@@ -927,15 +923,13 @@ document.addEventListener('click',ev=>{
   S.cur=col.dataset.d; closeAll(); if(App.openEditor) App.openEditor(col.dataset.d,null,{s:f(min)});
 });
 /* 印のアイコンと色を選ぶシート。mode=add は一覧から印を追加、edit はその印のアイコン・色を変える */
-const MKCOLORS=['#c8401f','#d08a12','#c9861c','#8a6d3b','#2f7a57','#4e6b45','#2f7a8a','#3b63a8','#5f7f96','#5a5f8a','#7a4fb0','#c2416b','#b3261e','#4a4540'];
 function mkSheet(mode,k){
   const L=markList(), x=mode==='edit'?L.find(m=>m.k===k):null; if(mode==='edit'&&!x) return;
   const has=new Set(L.map(m=>m.ic).filter(Boolean));
   const top=x?`<h2>印「${esc(x.label)}」のデザイン</h2>
-    <div class="mks-now"><i class="mk mks-pv" style="--mk:${x.color}">${mkIc(x.ic,x.sym)}</i><span class="sub">アイコンを押すと、すぐに変わります。${x.ic&&MKI.get(x.ic)?'':'記号の文字の印は色も選べます。'}</span></div>
-    ${x.ic&&MKI.get(x.ic)?'':`<div class="lbl">色</div><div class="mks-cols">${MKCOLORS.map(c=>`<button type="button" class="mks-col" data-act="mkcol" data-k="${x.k}" data-c="${c}" style="--c:${c}" aria-label="色 ${c}" aria-pressed="${x.color===c}"></button>`).join('')}</div>`}
+    <div class="mks-now"><i class="mk mks-pv" style="--mk:${x.color}">${mkIc(x.ic,x.sym)}</i><span class="sub">アイコンを押すと、すぐに変わります。</span></div>
     <div class="lbl">アイコン</div><div class="btns" style="margin:0 0 6px"><button type="button" class="pill sm" data-act="mkpickic" data-mode="edit" data-k="${x.k}" data-ic="" aria-pressed="${!x.ic}">アイコンなし（記号の文字「${esc(x.sym)}」）</button></div>`
-    :`<h2>印を追加</h2><p class="sub" style="margin:0 0 10px">予定の種類を選ぶと、名前・アイコン・色が入った印ができます。追加した後で名前や色は変えられます。</p>`;
+    :`<h2>印を追加</h2><p class="sub" style="margin:0 0 10px">予定の種類を選ぶと、名前とアイコンが入った印ができます。追加した後で名前は変えられます。</p>`;
   const sc=document.querySelector('#sheetHost .sheet'), keep=sc&&mode==='edit'?sc.scrollTop:0;
   sheet(top+'<div class="mks-gs">'+MKI.groups.map(g=>`<div class="mks-g"><div class="lbl">${esc(g.name)}</div><div class="mks-grid">${g.items.map(it=>{const on=x?x.ic===it[0]:has.has(it[0]);
     return `<button type="button" class="mks-b ${on?'on':''}" data-act="mkpickic" data-mode="${mode}" ${x?`data-k="${x.k}"`:''} data-ic="${it[0]}" aria-pressed="${on}"><i class="mk" style="--mk:${it[2]}">${MKI.html(it[0])}</i><span>${esc(it[1])}</span>${!x&&on?'<small>追加済み</small>':''}</button>`}).join('')}</div></div>`).join('')+'</div>'+
