@@ -26,19 +26,30 @@
   }
   // 向日葵：細長い花びら二重、種の渦
 
-  /* ---------- 舞うもの（花びら・もみじ・雪。夏は無し） ---------- */
-  var FALL = {
-    spring: function (i) { return '<svg viewBox="-12 -26 24 28" class="bd-p"><path class="' + (i % 3 ? 'f-sk' : 'f-sk2') + '" d="M0 0 C-9 -5 -12 -17 -6 -24 Q-3 -21 0 -19 Q3 -21 6 -24 C12 -17 9 -5 0 0Z"/></svg>'; },
-    autumn: function (i) { return '<svg viewBox="-30 -30 60 60" class="bd-p">' + maple(['f-mp', 'f-mp2', 'f-mp3'][i % 3]) + '</svg>'; },
-    winter: function () { return '<svg viewBox="-6 -6 12 12" class="bd-p"><circle class="f-flake" r="5"/></svg>'; },
-    summer: null
+  /* ---------- 舞うもの（春＝花びら / 夏＝光の粒 / 秋＝もみじ / 冬＝雪）
+     軽さのため、1粒は「画像を背景に貼った要素1つ」にして transform だけで動かす（SVG を粒ごとに描かない） ---------- */
+  function svgUrl(vb, body) { return 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + vb + '">' + body + '</svg>') + '")'; }
+  var PETAL = 'M0 0 C-9 -5 -12 -17 -6 -24 Q-3 -21 0 -19 Q3 -21 6 -24 C12 -17 9 -5 0 0Z';
+  function mapleImg(fill) { return svgUrl('-30 -30 60 60', maple('x').replace('class="x"', 'fill="' + fill + '"').replace('class="f-mp-vein"', 'fill="none" stroke="rgba(60,20,10,.35)" stroke-width="1.2"')); }
+  var IMG = {
+    spring: [svgUrl('-12 -26 24 28', '<path fill="#F7C4D2" stroke="#E08FA8" stroke-width=".8" d="' + PETAL + '"/>'), svgUrl('-12 -26 24 28', '<path fill="#EFA3BA" stroke="#D27894" stroke-width=".8" d="' + PETAL + '"/>')],
+    autumn: [mapleImg('#D2401F'), mapleImg('#E7822A'), mapleImg('#E9B238')]
+  };
+  // 季節ごとの数・大きさ・速さ。スマホは数を減らす
+  var CONF = {
+    winter: { n: 44, s0: 4, s1: 11, d0: 10, d1: 20 },
+    spring: { n: 20, s0: 13, s1: 22, d0: 13, d1: 24 },
+    autumn: { n: 16, s0: 24, s1: 40, d0: 13, d1: 24 },
+    summer: { n: 22, s0: 7, s1: 15, d0: 14, d1: 26 }
   };
   function fallHtml(season) {
-    var f = FALL[season]; if (!f) return '';
-    var r = seq(season.length * 97), n = season === 'winter' ? 26 : 12, o = '';
+    var c = CONF[season]; if (!c) return '';
+    var small = window.matchMedia && matchMedia('(max-width:720px)').matches;
+    var r = seq(season.length * 97), n = small ? Math.round(c.n * 0.6) : c.n, o = '';
     for (var i = 0; i < n; i++) {
-      var size = season === 'winter' ? 3 + r() * 5 : season === 'autumn' ? 14 + r() * 10 : 9 + r() * 7;
-      o += '<i style="left:' + (r() * 100).toFixed(1) + '%;width:' + size.toFixed(0) + 'px;height:' + size.toFixed(0) + 'px;--dur:' + (16 + r() * 16).toFixed(1) + 's;--delay:' + (-r() * 30).toFixed(1) + 's;--dx:' + ((r() - 0.5) * 160).toFixed(0) + 'px;--rot:' + (180 + r() * 540).toFixed(0) + 'deg;--y0:' + (r() * 100).toFixed(0) + 'vh">' + f(i) + '</i>';
+      var size = c.s0 + r() * (c.s1 - c.s0), imgs = IMG[season];
+      o += '<i class="bd-' + season + '" style="left:' + (r() * 100).toFixed(1) + '%;width:' + size.toFixed(0) + 'px;height:' + size.toFixed(0) + 'px;--dur:' + (c.d0 + r() * (c.d1 - c.d0)).toFixed(1) + 's;--delay:' + (-r() * 30).toFixed(1) + 's;--dx:' + ((r() - 0.5) * 180).toFixed(0) + 'px;--rot:' + (180 + r() * 540).toFixed(0) + 'deg;--y0:' + (r() * 100).toFixed(0) + 'vh' +
+        (imgs ? ';background-image:' + imgs[i % imgs.length].replace(/"/g, "'") : '') + '"></i>';
     }
     return o;
   }

@@ -53,56 +53,28 @@ body[data-season="winter"]{--bd-img:url("/bg/winter.webp");--bd-pos:40% 60%}
 .bd-veil{background:linear-gradient(to bottom,rgba(250,246,238,.30) 0%,rgba(250,246,238,.50) 22%,rgba(250,246,238,.50) 70%,rgba(250,246,238,.22) 100%)}
 @media (max-width:720px){.bd-veil{background:linear-gradient(to bottom,rgba(250,246,238,.55),rgba(250,246,238,.62) 60%,rgba(250,246,238,.35))}}
 /* 中：舞う花びら・もみじ・雪（ゆっくり。動きを減らす設定では止めて散らしておく） */
-.bd-fall{overflow:hidden}
-.bd-fall i{position:absolute;top:0;display:block;opacity:.75;will-change:transform;animation:bd-fall var(--dur) linear var(--delay) infinite}
-.bd-p{display:block;width:100%;height:100%;overflow:visible}
+.bd-fall{overflow:hidden;contain:strict}
+.bd-fall i{position:absolute;top:0;display:block;will-change:transform;backface-visibility:hidden;background:center/contain no-repeat;animation:bd-fall var(--dur) linear var(--delay) infinite}
+/* 雪：白い粒に淡い影。明るい空でも見えるように */
+.bd-fall .bd-winter{border-radius:50%;background:radial-gradient(circle,#fff 0 55%,rgba(255,255,255,.85) 65%,rgba(255,255,255,0) 72%);box-shadow:0 0 4px 1px rgba(70,100,140,.35)}
+/* 夏：日差しにきらめく光の粒（上へゆっくり昇る） */
+.bd-fall .bd-summer{border-radius:50%;background:radial-gradient(circle,#FFFDF0 0 30%,rgba(255,236,160,.75) 50%,rgba(255,220,120,0) 72%);box-shadow:0 0 8px 2px rgba(255,205,80,.55);animation-name:bd-rise}
 @keyframes bd-fall{0%{transform:translate3d(0,-6vh,0) rotate(0deg)}50%{transform:translate3d(calc(var(--dx) * -.4),50vh,0) rotate(calc(var(--rot) / 2))}100%{transform:translate3d(var(--dx),106vh,0) rotate(var(--rot))}}
+@keyframes bd-rise{0%{transform:translate3d(0,104vh,0);opacity:0}15%{opacity:.95}85%{opacity:.95}100%{transform:translate3d(var(--dx),-6vh,0);opacity:0}}
 @media (prefers-reduced-motion:reduce){.bd-fall i{animation:none;transform:translate3d(0,var(--y0),0) rotate(var(--rot))}}
-/* 手前：和紙の繊維・網点・周辺減光 */
+/* 手前：周辺減光 */
 .bd-fiber{background:radial-gradient(120% 90% at 50% 40%,transparent 60%,rgba(40,30,20,.16) 100%)}
-/* 絵の色（昼）。どの季節も色相の違う3色以上で塗る（和の色に寄せ、原色は使わない） */
-.bd{--far:#B9C7C9;--mid:#9FBF9A;--near:#7FA77C;--snow:#FFFDF7;--roof:#7E5440;--win:#E3A52B;--br:#4E3428;--vein:rgba(40,30,20,.25);
-  --flake:#B9CCDB;--field:#E9C443;--dot:#F6DE6A;--bloom:#F1C1CE;--bloom2:#E59AB0;--cloud:#FFFDF8;--cloud-sh:#D6DCE6;--sea:#4F8DBE;--wave:#E8F1F6;
-  --moon:#F2D27E;--maple:#C9472A;--maple2:#E08A2C;--forest:#4E6B45;--trunk2:#5B3A28;--ear:#B99A5A;--ear-h:#E4CFA0;--pine:#3F6150;
-  --sk:#F6CBD6;--sk2:#EEA9BC;--sk-c:#C9506E;--sk-st:#B8435F;--sk-dot:#E8B23A;--sk-bud:#E57C98;--sk-cal:#8C3A4A;--sk-leaf:#86AE5E;
-  --sf-p:#F2B81E;--sf-p2:#DE8F12;--sf-disk:#5A3A1C;--sf-seed:#8A5A26;--sf-leaf:#5E8E3E;--sf-vein:#3F6A2A;--sf-stem:#557E36;
-  --mp:#C63E22;--mp2:#E0782A;--mp3:#E3AE38;--cm:#C0283C;--cm2:#D8394C;--cm-in:#9E1E30;--cm-st:#F1C640;--cm-dot:#F7DE7A;--cm-leaf:#2F5A3E;--cm-leaf2:#3E6E4C;--snowcap:#FFFFFF;--snowline:#BFD0DC}
-body[data-season="spring"] .bd{--far:#B7C4D6;--mid:#A9C98F;--near:#86AE72}
-body[data-season="summer"] .bd{--far:#9FC0D6;--mid:#8DBA6E;--near:#6E9E57}
-body[data-season="autumn"] .bd{--far:#A7A2B8;--mid:#C08A4E;--near:#A88C52}
-body[data-season="winter"] .bd{--far:#8FA6BA;--mid:#DCE5EA;--near:#EEF2F3}
-.bd .f-far{fill:var(--far)}.bd .f-mid{fill:var(--mid)}.bd .f-near{fill:var(--near)}.bd .f-snow{fill:var(--snow)}
-.bd .f-roof{fill:var(--roof)}.bd .f-win{fill:var(--win)}.bd .f-flake{fill:var(--flake)}.bd .f-field{fill:var(--field)}.bd .f-dot{fill:var(--dot)}
-.bd .f-bloom{fill:var(--bloom)}.bd .f-bloom2{fill:var(--bloom2)}.bd .f-cloud{fill:var(--cloud)}.bd .f-cloud-sh{fill:var(--cloud-sh)}.bd .f-sea{fill:var(--sea)}
-.bd .f-wave{stroke:var(--wave);stroke-width:3;stroke-linecap:round}.bd .f-moon{fill:var(--moon)}.bd .f-maple{fill:var(--maple)}.bd .f-maple2{fill:var(--maple2)}.bd .f-forest{fill:var(--forest)}
-.bd .f-trunk2{fill:var(--trunk2)}.bd .f-pine{fill:var(--pine)}.bd .f-ear{fill:none;stroke:var(--ear);stroke-linecap:round}.bd .f-ear .f-ear-h{stroke:var(--ear-h)}
-.bd .f-br{fill:none;stroke:var(--br);stroke-width:7;stroke-linecap:round}.bd .f-vein,.bd .f-mp-vein{fill:none;stroke:var(--vein);stroke-width:1.1;stroke-linecap:round}
-.bd .f-sk{fill:var(--sk)}.bd .f-sk2{fill:var(--sk2)}.bd .f-sk-c{fill:var(--sk-c)}.bd .f-sk-st{stroke:var(--sk-st);stroke-width:1}.bd .f-sk-dot{fill:var(--sk-dot)}
-.bd .f-sk-bud{fill:var(--sk-bud)}.bd .f-sk-cal{fill:var(--sk-cal)}.bd .f-sk-leaf{fill:var(--sk-leaf)}
-.bd .f-sf-p{fill:var(--sf-p)}.bd .f-sf-p2{fill:var(--sf-p2)}.bd .f-sf-disk{fill:var(--sf-disk)}.bd .f-sf-seed{fill:var(--sf-seed)}.bd .f-sf-leaf{fill:var(--sf-leaf)}
-.bd .f-sf-vein{fill:none;stroke:var(--sf-vein);stroke-width:1.6;stroke-linecap:round}.bd .f-sf-stem{fill:none;stroke:var(--sf-stem);stroke-width:9;stroke-linecap:round}
-.bd .f-mp{fill:var(--mp)}.bd .f-mp2{fill:var(--mp2)}.bd .f-mp3{fill:var(--mp3)}
-.bd .f-cm{fill:var(--cm)}.bd .f-cm2{fill:var(--cm2)}.bd .f-cm-in{fill:var(--cm-in)}.bd .f-cm-st{fill:var(--cm-st)}.bd .f-cm-dot{fill:var(--cm-dot)}
-.bd .f-cm-leaf{fill:var(--cm-leaf)}.bd .f-cm-leaf2{fill:var(--cm-leaf2)}.bd .f-snowcap{fill:var(--snowcap);stroke:var(--snowline);stroke-width:1}
-/* 夜（ダーク）：同じ絵を夜の色で刷る */
-:root[data-theme="dark"] .bd-fall i{opacity:.55}
+/* 夜（ダーク）：同じ絵を暗くして使う */
+:root[data-theme="dark"] .bd-fall i{opacity:.85}
 :root[data-theme="dark"] .bd-photo{filter:brightness(.55) saturate(.85)}
 :root[data-theme="dark"] .bd-veil{background:linear-gradient(to bottom,rgba(20,17,14,.35),rgba(20,17,14,.55) 25%,rgba(20,17,14,.55) 70%,rgba(20,17,14,.3))}
-:root[data-theme="dark"] .bd{--far:#2E3B4A;--mid:#2B3D33;--near:#22312A;--snow:#C9D3DC;--roof:#3C2A22;--win:#F0BE55;--cloud:#4A5162;--cloud-sh:#353B49;--sea:#22384E;--wave:#4C6680;--moon:#F0D58A;--field:#7A6524;--dot:#A68A2E;--bloom:#8C5A6A;--bloom2:#A86A80;--flake:#DDE6EE;--snowcap:#DDE6EE;--snowline:#9FB0BE;--br:#7A6250;--vein:rgba(0,0,0,.3)}
-:root[data-theme="dark"] body[data-season="winter"] .bd{--mid:#3A4652;--near:#46525D}
 @media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]) .bd-fall i{opacity:.55}
+  :root:not([data-theme="light"]) .bd-fall i{opacity:.85}
   :root:not([data-theme="light"]) .bd-photo{filter:brightness(.55) saturate(.85)}
   :root:not([data-theme="light"]) .bd-veil{background:linear-gradient(to bottom,rgba(20,17,14,.35),rgba(20,17,14,.55) 25%,rgba(20,17,14,.55) 70%,rgba(20,17,14,.3))}
-  :root:not([data-theme="light"]) .bd{--far:#2E3B4A;--mid:#2B3D33;--near:#22312A;--snow:#C9D3DC;--roof:#3C2A22;--win:#F0BE55;--cloud:#4A5162;--cloud-sh:#353B49;--sea:#22384E;--wave:#4C6680;--moon:#F0D58A;--field:#7A6524;--dot:#A68A2E;--bloom:#8C5A6A;--bloom2:#A86A80;--flake:#DDE6EE;--snowcap:#DDE6EE;--snowline:#9FB0BE;--br:#7A6250;--vein:rgba(0,0,0,.3)}
-  :root:not([data-theme="light"]) body[data-season="winter"] .bd{--mid:#3A4652;--near:#46525D}
 }
 :root[data-theme="dark"] .bd-fiber{opacity:.35}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bd-fiber{opacity:.35}}
-body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;opacity:.10;mix-blend-mode:multiply;
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .2 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
-:root[data-theme="dark"] body::after{mix-blend-mode:screen;opacity:.05}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body::after{mix-blend-mode:screen;opacity:.05}}
 .main{position:relative;isolation:isolate}
 .main::before{content:attr(data-month);position:fixed;right:clamp(12px,3vw,40px);bottom:-0.12em;z-index:-1;pointer-events:none;
   font:700 clamp(180px,30vw,420px)/1 var(--head);color:var(--fg);opacity:.045;letter-spacing:-.04em}
@@ -261,7 +233,6 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 .mscroll{-webkit-overflow-scrolling:touch;will-change:scroll-position;contain:strict}
 @media (pointer:coarse){
   body{background-attachment:scroll}
-  body::after{mix-blend-mode:normal;opacity:.05}
   .mh{box-shadow:none;border-bottom:1px solid var(--line)}
   .mcell:hover{background:none}
 }
@@ -498,7 +469,11 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 .mcell .d .hn{display:inline;min-width:0;flex:0 1 auto}
 .mcell .d .tdc{margin-left:0;flex:none}
 
-/* 季節の絵の上に浮かべる面：左のメニューと右の詳細・下のメニューは半透明＋すりガラスで、絵を透かす */
-.nav{background:color-mix(in srgb,var(--surface) 58%,transparent);-webkit-backdrop-filter:blur(12px) saturate(1.1);backdrop-filter:blur(12px) saturate(1.1)}
-.side{background:color-mix(in srgb,var(--surface) 80%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.1);backdrop-filter:blur(18px) saturate(1.1)}
-.bnav{background:color-mix(in srgb,var(--surface) 82%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+/* 季節の絵の上に浮かべる面。ぼかし（backdrop-filter）は舞う粒と重なると毎フレーム描き直しになり重いので使わない */
+.nav{background:linear-gradient(90deg,color-mix(in srgb,var(--surface) 42%,transparent),color-mix(in srgb,var(--surface) 22%,transparent));border-right-color:color-mix(in srgb,var(--line) 60%,transparent)}
+/* 文字の周りだけ地の色でふちどり、絵の上でも読めるようにする */
+.nav h1,.nav li button,.nav .foot button:not(.pill){color:var(--fg);text-shadow:0 0 1px var(--surface),0 0 3px var(--surface),0 0 8px var(--surface),0 0 14px var(--surface)}
+.nav .foot button:not(.pill){font-weight:500}
+.side{background:color-mix(in srgb,var(--surface) 88%,transparent)}
+.bnav{background:color-mix(in srgb,var(--surface) 90%,transparent)}
+.bd{contain:strict}
