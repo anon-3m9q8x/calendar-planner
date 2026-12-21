@@ -1,7 +1,35 @@
-import { PrismaClient } from '@prisma/client';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import crypto from 'node:crypto';
 
-export const prisma = new PrismaClient();
+// ---- Prisma クライアント ----
+// Node（ローカル）では 1 つを使い回す。Cloudflare Workers ではリクエストごとに作る（DB 接続をリクエストをまたいで使えないため）。
+// 各モジュールは `prisma` をそのまま使えばよい。中身は今のリクエスト（または定期処理）用のクライアントに振り分けられる。
+const als = new AsyncLocalStorage();
+let factory = null; // () => { client, close }
+export function setPrismaFactory(fn) { factory = fn; }
+export async function withPrisma(fn) {
+  if (!factory) throw new Error('prisma factory is not set');
+  const { client, close } = await factory();
+  try { return await als.run(client, () => fn(client)); }
+  finally { await close(); }
+}
+// Express 用: レスポンスが終わったら閉じる
+export function prismaMiddleware(_req, res, next) {
+  Promise.resolve().then(() => factory()).then(({ client, close }) => {
+    let done = false;
+    const fin = () => { if (!done) { done = true; close().catch(() => {}); } };
+    res.on('finish', fin); res.on('close', fin);
+    als.run(client, next);
+  }, next);
+}
+export const prisma = new Proxy({}, {
+  get(_t, k) {
+    const c = als.getStore();
+    if (!c) throw new Error('prisma is used outside of a request');
+    const v = c[k];
+    return typeof v === 'function' ? v.bind(c) : v;
+  },
+});
 
 export class HttpError extends Error {
   constructor(status, code, message, extra = {}) {
@@ -11,6 +39,31 @@ export class HttpError extends Error {
 }
 
 export const sha256 = (s) => crypto.createHash('sha256').update(s).digest('hex');
+
+// ---- 暗号化した短命 Cookie の中身（AES-256-GCM, 鍵 = SHA-256('cookie:' + APP_SECRET)）----
+// サーバーのメモリに状態を置けない（Workers ではリクエストごとに別のインスタンスになりうる）ので、
+// ログイン途中の一時データ（WebAuthn のチャレンジ、Google ログインの state など）は Cookie に暗号化して持たせる。
+const sealKey = () => {
+  const sec = process.env.APP_SECRET;
+  if (!sec) throw new HttpError(500, 'not_configured', 'APP_SECRET が未設定です');
+  return crypto.createHash('sha256').update('cookie:' + sec).digest();
+};
+export function seal(obj, ttlMs) {
+  const iv = crypto.randomBytes(12);
+  const c = crypto.createCipheriv('aes-256-gcm', sealKey(), iv);
+  const ct = Buffer.concat([c.update(JSON.stringify({ ...obj, exp: Date.now() + ttlMs }), 'utf8'), c.final()]);
+  return Buffer.concat([iv, c.getAuthTag(), ct]).toString('base64url');
+}
+export function unseal(s) {
+  if (typeof s !== 'string' || s.length > 4000) return null;
+  try {
+    const b = Buffer.from(s, 'base64url');
+    const d = crypto.createDecipheriv('aes-256-gcm', sealKey(), b.subarray(0, 12));
+    d.setAuthTag(b.subarray(12, 28));
+    const o = JSON.parse(Buffer.concat([d.update(b.subarray(28)), d.final()]).toString('utf8'));
+    return o && o.exp > Date.now() ? o : null;
+  } catch { return null; }
+}
 export const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
 // ---- Asia/Tokyo (+09:00, DST なし) ⇔ UTC ----

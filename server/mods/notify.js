@@ -228,8 +228,6 @@ export async function register(ctx) {
     res.json({ id: n.id, state, pushConfigured: pushReady });
   }));
 
-  ctx.start(() => {
-    setTimeout(() => tickAll(prisma).catch(() => {}), 2000).unref();
-    setInterval(() => tickAll(prisma).catch(() => {}), 60000).unref();
-  });
+  // 1分ごと（Node は setInterval、Workers は Cron Trigger）
+  ctx.cron(() => tickAll(prisma));
 }

@@ -2,7 +2,7 @@
 // 環境変数 GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET。リダイレクト URI は `${APP_ORIGIN}/api/v1/pub/google/callback`。
 import crypto from 'node:crypto';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
-import { wrap, sha256 } from '../util.js';
+import { wrap, sha256, seal, unseal } from '../util.js';
 
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -22,8 +22,6 @@ const cookie = (req, name) => {
 const b64u = (n) => crypto.randomBytes(n).toString('base64url');
 
 export async function register({ pub, auth, prisma, APP_ORIGIN, isProd }) {
-  const pending = new Map(); // state -> { verifier, nonce, mode, userId, exp, bind }
-  setInterval(() => { const n = Date.now(); for (const [k, v] of pending) if (v.exp < n) pending.delete(k); }, 60e3).unref();
   const redirectUri = () => `${APP_ORIGIN}/api/v1/pub/google/callback`;
   const back = (res, q) => res.redirect(302, '/' + (q ? '?' + q : ''));
 
@@ -58,10 +56,9 @@ export async function register({ pub, auth, prisma, APP_ORIGIN, isProd }) {
     res.json({ url: begin(res, 'setup', null) });
   }));
   function begin(res, mode, userId) {
-    const state = b64u(32), nonce = b64u(32), verifier = b64u(48), bind = b64u(16);
-    pending.set(state, { verifier, nonce, mode, userId, bind, exp: Date.now() + TTL });
-    // state をこのブラウザに結び付ける短命 Cookie（Google からのトップレベル GET で送られるよう Lax）
-    res.cookie(COOKIE, bind, { httpOnly: true, sameSite: 'lax', secure: isProd, maxAge: TTL, path: CPATH });
+    const state = b64u(32), nonce = b64u(32), verifier = b64u(48);
+    // state・verifier などを暗号化してこのブラウザの短命 Cookie に持たせる（Google からのトップレベル GET で送られるよう Lax）
+    res.cookie(COOKIE, seal({ state, verifier, nonce, mode, userId }, TTL), { httpOnly: true, sameSite: 'lax', secure: isProd, maxAge: TTL, path: CPATH });
     const q = new URLSearchParams({
       client_id: cfg().id, redirect_uri: redirectUri(), response_type: 'code', scope: 'openid email',
       state, nonce, code_challenge: crypto.createHash('sha256').update(verifier).digest('base64url'),
@@ -90,11 +87,9 @@ export async function register({ pub, auth, prisma, APP_ORIGIN, isProd }) {
 
   pub.get('/google/callback', wrap(async (req, res) => {
     const state = typeof req.query.state === 'string' ? req.query.state : '';
-    const p = state && pending.get(state);
-    if (state) pending.delete(state);
-    const bind = cookie(req, COOKIE);
+    const p = unseal(cookie(req, COOKIE));
     res.clearCookie(COOKIE, { path: CPATH });
-    if (!p || p.exp < Date.now() || !bind || bind !== p.bind) return back(res, 'gerr=state');
+    if (!p || !state || p.state !== state) return back(res, 'gerr=state');
     if (req.query.error) return back(res, 'gerr=denied');
     if (!enabled()) return back(res, 'gerr=not_configured');
     const code = typeof req.query.code === 'string' ? req.query.code : '';

@@ -4,7 +4,7 @@ import {
   generateRegistrationOptions, verifyRegistrationResponse,
   generateAuthenticationOptions, verifyAuthenticationResponse,
 } from '@simplewebauthn/server';
-import { prisma, HttpError, wrap, sha256 } from './util.js';
+import { prisma, HttpError, wrap, sha256, seal, unseal } from './util.js';
 
 const SESSION_DAYS = 30;
 const CH_TTL = 5 * 60e3;
@@ -12,22 +12,16 @@ const isProd = () => process.env.NODE_ENV === 'production';
 const rpID = () => process.env.RP_ID || 'localhost';
 const origin = () => process.env.APP_ORIGIN || 'http://localhost:3000';
 
-// ---- WebAuthn challenge: サーバーメモリ（5分）＋ ランダムID の短命 Cookie ----
-const challenges = new Map();
+// ---- WebAuthn challenge: 暗号化した短命 Cookie（5分）----
 function putChallenge(res, data) {
-  const id = crypto.randomBytes(16).toString('base64url');
-  challenges.set(id, { ...data, exp: Date.now() + CH_TTL });
-  res.cookie('wch', id, { httpOnly: true, sameSite: 'strict', secure: isProd(), maxAge: CH_TTL, path: '/api/v1/auth' });
+  res.cookie('wch', seal(data, CH_TTL), { httpOnly: true, sameSite: 'strict', secure: isProd(), maxAge: CH_TTL, path: '/api/v1/auth' });
 }
 function takeChallenge(req, res, kind) {
-  const id = req.cookies?.wch;
-  const c = id && challenges.get(id);
-  if (id) challenges.delete(id);
+  const c = unseal(req.cookies?.wch);
   res.clearCookie('wch', { path: '/api/v1/auth' });
-  if (!c || c.exp < Date.now() || c.kind !== kind) throw new HttpError(400, 'challenge_expired', '認証の有効期限が切れました。もう一度お試しください');
+  if (!c || c.kind !== kind) throw new HttpError(400, 'challenge_expired', '認証の有効期限が切れました。もう一度お試しください');
   return c;
 }
-setInterval(() => { const n = Date.now(); for (const [k, v] of challenges) if (v.exp < n) challenges.delete(k); }, 60e3).unref();
 
 // ---- セッション ----
 export async function createSession(res, userId) {
