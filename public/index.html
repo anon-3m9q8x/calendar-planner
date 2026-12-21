@@ -937,8 +937,8 @@ function mkSheet(mode,k){
     <div class="lbl">アイコン</div><div class="btns" style="margin:0 0 6px"><button type="button" class="pill sm" data-act="mkpickic" data-mode="edit" data-k="${x.k}" data-ic="" aria-pressed="${!x.ic}">アイコンなし（記号の文字「${esc(x.sym)}」）</button></div>`
     :`<h2>印を追加</h2><p class="sub" style="margin:0 0 10px">予定の種類を選ぶと、名前・アイコン・色が入った印ができます。追加した後で名前や色は変えられます。</p>`;
   const sc=document.querySelector('#sheetHost .sheet'), keep=sc&&mode==='edit'?sc.scrollTop:0;
-  sheet(top+MKI.groups.map(g=>`<div class="mks-g"><div class="lbl">${esc(g.name)}</div><div class="mks-grid">${g.items.map(it=>{const on=x?x.ic===it[0]:has.has(it[0]);
-    return `<button type="button" class="mks-b ${on?'on':''}" data-act="mkpickic" data-mode="${mode}" ${x?`data-k="${x.k}"`:''} data-ic="${it[0]}" aria-pressed="${on}"><i class="mk" style="--mk:${it[2]}">${MKI.html(it[0])}</i><span>${esc(it[1])}</span>${!x&&on?'<small>追加済み</small>':''}</button>`}).join('')}</div></div>`).join('')+
+  sheet(top+'<div class="mks-gs">'+MKI.groups.map(g=>`<div class="mks-g"><div class="lbl">${esc(g.name)}</div><div class="mks-grid">${g.items.map(it=>{const on=x?x.ic===it[0]:has.has(it[0]);
+    return `<button type="button" class="mks-b ${on?'on':''}" data-act="mkpickic" data-mode="${mode}" ${x?`data-k="${x.k}"`:''} data-ic="${it[0]}" aria-pressed="${on}"><i class="mk" style="--mk:${it[2]}">${MKI.html(it[0])}</i><span>${esc(it[1])}</span>${!x&&on?'<small>追加済み</small>':''}</button>`}).join('')}</div></div>`).join('')+'</div>'+
     `<div class="btns" style="margin-top:14px"><button class="pill" data-act="close">閉じる</button></div>`);
   const nx=document.querySelector('#sheetHost .sheet'); if(nx&&keep) nx.scrollTop=keep;
 }

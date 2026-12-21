@@ -503,3 +503,10 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 .mks-b:hover{border-color:var(--fg)}
 .mks-b.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);font-weight:700}
 .mks-b small{font-size:10px;color:var(--sub);font-weight:400}
+/* PC：分類を横に並べる（各分類はアイコンを横一列に） */
+@media (min-width:721px){
+  .mks-gs{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:flex-start}
+  .mks-gs .mks-g{margin:0}
+  .mks-gs .mks-grid{display:flex;flex-wrap:wrap;gap:6px}
+  .mks-gs .mks-b{width:96px}
+}
