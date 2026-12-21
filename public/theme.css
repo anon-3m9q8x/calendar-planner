@@ -517,9 +517,9 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 }
 
 /* 背景写真の上の文字を読みやすく：文字のまわりに薄いふち取り */
-#main{--halo:rgba(250,246,238,.95);text-shadow:0 0 2px var(--halo),0 0 6px var(--halo)}
-:root[data-theme="dark"] #main{--halo:rgba(8,10,16,.9)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #main{--halo:rgba(8,10,16,.9)}}
+#main{--halo:rgba(250,246,238,1);text-shadow:0 0 1px var(--halo),0 0 2px var(--halo),0 0 4px var(--halo),0 0 8px var(--halo)}
+:root[data-theme="dark"] #main{--halo:rgba(4,6,12,1)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #main{--halo:rgba(4,6,12,1)}}
 #main .pill.fill,#main .seg button[aria-pressed="true"],#main .mk,#main input,#main textarea,#main select{text-shadow:none}
 .mcell.out{opacity:.75}
 /* 薄すぎた文字を濃く */
@@ -532,3 +532,12 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 :root[data-theme="dark"] .gap-add,:root[data-theme="dark"] .gap-t{color:#8fd6a6}
 :root[data-theme="dark"] .gap-add{border-color:rgba(143,214,166,.6)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .gap-add,:root:not([data-theme="light"]) .gap-t{color:#8fd6a6}:root:not([data-theme="light"]) .gap-add{border-color:rgba(143,214,166,.6)}}
+
+/* 移動・カレンダーの予定名をはっきり */
+.row.trv-item,.dli.trv-dli,.row.mv{opacity:1}
+.row.trv-item,.dli.trv-dli{color:var(--fg)}
+.row.trv-item>span:first-child,.dli.trv-dli .dli-t{color:#1f5a72;font-weight:600}
+:root[data-theme="dark"] .row.trv-item>span:first-child,:root[data-theme="dark"] .dli.trv-dli .dli-t{color:#9fd3ea}
+.mcell .me{color:var(--fg);font-weight:600}
+.mcell .wd,.mcell>span:first-child{font-weight:700}
+.nav .foot button:not(.pill){font-weight:600}
