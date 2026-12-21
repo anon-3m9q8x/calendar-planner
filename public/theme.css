@@ -40,19 +40,18 @@ body[data-season="summer"]{--sg-a:radial-gradient(55% 45% at 100% 0%,rgba(95,160
 body[data-season="autumn"]{--sg-a:radial-gradient(55% 45% at 100% 0%,rgba(214,92,42,.28),transparent 70%);--sg-b:radial-gradient(70% 50% at 0% 100%,rgba(226,168,50,.24),transparent 70%)}
 body[data-season="winter"]{--sg-a:radial-gradient(55% 45% at 100% 0%,rgba(150,180,210,.34),transparent 70%);--sg-b:radial-gradient(70% 50% at 0% 100%,rgba(192,40,60,.10),transparent 70%)}
 body{--sg-a:linear-gradient(transparent,transparent);--sg-b:linear-gradient(transparent,transparent)}
-/* 中：季節の挿絵（画面の下に刷られた版画）。上に向かって紙に溶ける */
-.bd-scene{top:auto;height:min(46vh,520px);width:100%;opacity:.62;
-  -webkit-mask-image:linear-gradient(to top,#000 0%,#000 45%,transparent 100%);mask-image:linear-gradient(to top,#000 0%,#000 45%,transparent 100%)}
-@media (max-width:720px){.bd-scene{height:34vh;bottom:calc(58px + env(safe-area-inset-bottom,0px));opacity:.5}}
-@media (min-width:1101px){.bd-scene{left:240px;width:calc(100% - 240px - 380px)}}
-/* 中：季節の枝。PC・タブレットは左のメニューの余白に掛軸のように（左端から差し込む）、スマホは右端から小さく */
-.bd-sprig{top:auto;right:auto;bottom:auto;left:0;opacity:.85;transform:scaleX(-1);
-  width:var(--navw,240px);height:min(calc(100vh - 560px),360px);top:340px;
-  -webkit-mask-image:linear-gradient(to left,#000 70%,transparent);mask-image:linear-gradient(to left,#000 70%,transparent)}
-@media (max-width:1100px){.bd-sprig{--navw:200px}}
-@media (min-width:721px) and (max-height:700px){.bd-sprig{display:none}}
-@media (max-width:720px){.bd-sprig{left:auto;right:0;transform:none;top:auto;width:44vw;height:44vw;bottom:calc(58px + env(safe-area-inset-bottom,0px) + 22vh);opacity:.42;
-  -webkit-mask-image:radial-gradient(120% 120% at 100% 0%,#000 50%,transparent 90%);mask-image:radial-gradient(120% 120% at 100% 0%,#000 50%,transparent 90%)}}
+/* 奥：季節の風景画を画面全体に固定。月を切り替えると季節の絵が入れ替わる */
+.bd-photo{background:var(--bd-img,none) var(--bd-pos,center)/cover no-repeat;transform:scale(1.02)}
+body[data-season="spring"]{--bd-img:url("/bg/spring.webp");--bd-pos:30% 20%}
+body[data-season="summer"]{--bd-img:url("/bg/summer.webp");--bd-pos:20% 40%}
+body[data-season="autumn"]{--bd-img:url("/bg/autumn.webp");--bd-pos:20% 50%}
+body[data-season="winter"]{--bd-img:url("/bg/winter.webp");--bd-pos:40% 60%}
+@media (max-width:720px){
+  body[data-season="spring"]{--bd-pos:15% 0%}body[data-season="summer"]{--bd-pos:8% 50%}
+  body[data-season="autumn"]{--bd-pos:12% 50%}body[data-season="winter"]{--bd-pos:20% 60%}}
+/* 中：文字の下の幕。上と下は絵を残し、予定の並ぶ帯は少し濃く */
+.bd-veil{background:linear-gradient(to bottom,rgba(250,246,238,.30) 0%,rgba(250,246,238,.50) 22%,rgba(250,246,238,.50) 70%,rgba(250,246,238,.22) 100%)}
+@media (max-width:720px){.bd-veil{background:linear-gradient(to bottom,rgba(250,246,238,.55),rgba(250,246,238,.62) 60%,rgba(250,246,238,.35))}}
 /* 中：舞う花びら・もみじ・雪（ゆっくり。動きを減らす設定では止めて散らしておく） */
 .bd-fall{overflow:hidden}
 .bd-fall i{position:absolute;top:0;display:block;opacity:.75;will-change:transform;animation:bd-fall var(--dur) linear var(--delay) infinite}
@@ -60,9 +59,7 @@ body{--sg-a:linear-gradient(transparent,transparent);--sg-b:linear-gradient(tran
 @keyframes bd-fall{0%{transform:translate3d(0,-6vh,0) rotate(0deg)}50%{transform:translate3d(calc(var(--dx) * -.4),50vh,0) rotate(calc(var(--rot) / 2))}100%{transform:translate3d(var(--dx),106vh,0) rotate(var(--rot))}}
 @media (prefers-reduced-motion:reduce){.bd-fall i{animation:none;transform:translate3d(0,var(--y0),0) rotate(var(--rot))}}
 /* 手前：和紙の繊維・網点・周辺減光 */
-.bd-fiber{background:
-  radial-gradient(120% 90% at 50% 40%,transparent 60%,rgba(80,52,24,.13) 100%),
-  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360'%3E%3Cg fill='none' stroke='%238a6a40' stroke-opacity='.11' stroke-linecap='round'%3E%3Cpath d='M12 40q30 8 52-6M120 18q18 22 46 20M260 60q20-14 44-6M40 150q26 12 40 0M190 130q14 20 40 22M300 170q22 6 40-12M20 260q30-4 50 14M150 240q24 10 48-2M270 280q12 22 40 26M90 330q26-10 52 0M220 340q18-12 40-4'/%3E%3C/g%3E%3C/svg%3E");}
+.bd-fiber{background:radial-gradient(120% 90% at 50% 40%,transparent 60%,rgba(40,30,20,.16) 100%)}
 /* 絵の色（昼）。どの季節も色相の違う3色以上で塗る（和の色に寄せ、原色は使わない） */
 .bd{--far:#B9C7C9;--mid:#9FBF9A;--near:#7FA77C;--snow:#FFFDF7;--roof:#7E5440;--win:#E3A52B;--br:#4E3428;--vein:rgba(40,30,20,.25);
   --flake:#B9CCDB;--field:#E9C443;--dot:#F6DE6A;--bloom:#F1C1CE;--bloom2:#E59AB0;--cloud:#FFFDF8;--cloud-sh:#D6DCE6;--sea:#4F8DBE;--wave:#E8F1F6;
@@ -88,11 +85,15 @@ body[data-season="winter"] .bd{--far:#8FA6BA;--mid:#DCE5EA;--near:#EEF2F3}
 .bd .f-cm{fill:var(--cm)}.bd .f-cm2{fill:var(--cm2)}.bd .f-cm-in{fill:var(--cm-in)}.bd .f-cm-st{fill:var(--cm-st)}.bd .f-cm-dot{fill:var(--cm-dot)}
 .bd .f-cm-leaf{fill:var(--cm-leaf)}.bd .f-cm-leaf2{fill:var(--cm-leaf2)}.bd .f-snowcap{fill:var(--snowcap);stroke:var(--snowline);stroke-width:1}
 /* 夜（ダーク）：同じ絵を夜の色で刷る */
-:root[data-theme="dark"] .bd-scene{opacity:.42}:root[data-theme="dark"] .bd-sprig{opacity:.42}:root[data-theme="dark"] .bd-fall i{opacity:.5}
+:root[data-theme="dark"] .bd-fall i{opacity:.55}
+:root[data-theme="dark"] .bd-photo{filter:brightness(.55) saturate(.85)}
+:root[data-theme="dark"] .bd-veil{background:linear-gradient(to bottom,rgba(20,17,14,.35),rgba(20,17,14,.55) 25%,rgba(20,17,14,.55) 70%,rgba(20,17,14,.3))}
 :root[data-theme="dark"] .bd{--far:#2E3B4A;--mid:#2B3D33;--near:#22312A;--snow:#C9D3DC;--roof:#3C2A22;--win:#F0BE55;--cloud:#4A5162;--cloud-sh:#353B49;--sea:#22384E;--wave:#4C6680;--moon:#F0D58A;--field:#7A6524;--dot:#A68A2E;--bloom:#8C5A6A;--bloom2:#A86A80;--flake:#DDE6EE;--snowcap:#DDE6EE;--snowline:#9FB0BE;--br:#7A6250;--vein:rgba(0,0,0,.3)}
 :root[data-theme="dark"] body[data-season="winter"] .bd{--mid:#3A4652;--near:#46525D}
 @media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]) .bd-scene{opacity:.42}:root:not([data-theme="light"]) .bd-sprig{opacity:.42}:root:not([data-theme="light"]) .bd-fall i{opacity:.5}
+  :root:not([data-theme="light"]) .bd-fall i{opacity:.55}
+  :root:not([data-theme="light"]) .bd-photo{filter:brightness(.55) saturate(.85)}
+  :root:not([data-theme="light"]) .bd-veil{background:linear-gradient(to bottom,rgba(20,17,14,.35),rgba(20,17,14,.55) 25%,rgba(20,17,14,.55) 70%,rgba(20,17,14,.3))}
   :root:not([data-theme="light"]) .bd{--far:#2E3B4A;--mid:#2B3D33;--near:#22312A;--snow:#C9D3DC;--roof:#3C2A22;--win:#F0BE55;--cloud:#4A5162;--cloud-sh:#353B49;--sea:#22384E;--wave:#4C6680;--moon:#F0D58A;--field:#7A6524;--dot:#A68A2E;--bloom:#8C5A6A;--bloom2:#A86A80;--flake:#DDE6EE;--snowcap:#DDE6EE;--snowline:#9FB0BE;--br:#7A6250;--vein:rgba(0,0,0,.3)}
   :root:not([data-theme="light"]) body[data-season="winter"] .bd{--mid:#3A4652;--near:#46525D}
 }
@@ -304,10 +305,6 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 /* 終了時刻なしの予定：週・日の帯は下端をぼかして「続く」ことを示す */
 .tg .b[data-open]{-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent);border-bottom:0}
 #ed-end:disabled{opacity:.45}
-.bd-scene .f-ht{fill:#FFFDF6;opacity:.32}
-:root[data-theme="dark"] .bd-scene .f-ht{fill:#000;opacity:.25}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bd-scene .f-ht{fill:#000;opacity:.25}}
-@media (min-width:721px){.bd-scene{height:auto;aspect-ratio:3/1;max-height:50vh}}
 
 /* 詳細・シートの見出し行：閉じるボタンは常に右上の同じ位置（タイトルが長くても折り返すのはタイトルだけ） */
 .phead{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:12px;margin:0 0 12px;
@@ -342,7 +339,6 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
   .side .x{display:inline-flex}
   body.side-off .app{grid-template-columns:240px minmax(0,1fr) 0}
   body.side-off .side{display:none}
-  body.side-off .bd-scene{width:calc(100% - 240px)}
 }
 /* 記念日・誕生日 */
 .av{display:inline-grid;place-items:center;min-width:1.35em;height:1.35em;margin-right:5px;border-radius:50%;font-style:normal;font-weight:700;font-size:.78em;line-height:1;vertical-align:.08em;color:#fff;background:var(--avc)}
@@ -501,3 +497,8 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 .mcell .d{display:flex;align-items:baseline;gap:4px;height:22px;min-height:0;flex:none;white-space:nowrap;overflow:hidden}
 .mcell .d .hn{display:inline;min-width:0;flex:0 1 auto}
 .mcell .d .tdc{margin-left:0;flex:none}
+
+/* 季節の絵の上に浮かべる面：左のメニューと右の詳細・下のメニューは半透明＋すりガラスで、絵を透かす */
+.nav{background:color-mix(in srgb,var(--surface) 58%,transparent);-webkit-backdrop-filter:blur(12px) saturate(1.1);backdrop-filter:blur(12px) saturate(1.1)}
+.side{background:color-mix(in srgb,var(--surface) 80%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.1);backdrop-filter:blur(18px) saturate(1.1)}
+.bnav{background:color-mix(in srgb,var(--surface) 82%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
