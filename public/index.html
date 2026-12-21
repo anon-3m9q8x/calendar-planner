@@ -669,13 +669,13 @@ function vPrefs(){
   const gacct=(()=>{try{return App.ext.gAcct?App.ext.gAcct():''}catch(e){console.error(e);return ''}})();
   return `<p class="stmt">設定。</p>
 
-  <section id="marks">${head('印',markList().filter(x=>!x.hidden).length+'個を表示')}<div class="mkedit">${markList().length?'':'<div class="row dim" style="grid-template-columns:1fr"><span>印はありません。「＋ 印を追加」か「最初の状態に戻す」で作れます。</span></div>'}${markList().map((x,i,L)=>`<div class="mkrow ${x.hidden?'off':''}">
+  <section id="marks">${head('印',markList().filter(x=>!x.hidden).length+'個を表示')}<div class="mkedit">${markList().length?'':'<div class="row dim" style="grid-template-columns:1fr"><span>印はありません。「＋ 印を追加」か「最初の状態に戻す」で作れます。</span></div>'}${markList().map((x,i,L)=>`<div class="mkrow ${x.hidden?'off':''}" data-k="${x.k}">
+      <button type="button" class="mk-grip" data-k="${x.k}" aria-label="${esc(x.label)}の並び替え（ドラッグ、または↑↓キー）" title="ドラッグで並び替え">⠿</button>
       <i class="mk" id="mkpv-${x.k}" style="--mk:${x.color}">${esc(x.sym)}</i>
       <input type="text" data-ch="mk" data-k="${x.k}" data-f="sym" value="${esc(x.sym)}" maxlength="2" aria-label="記号" class="mk-sym">
       <input type="text" data-ch="mk" data-k="${x.k}" data-f="label" value="${esc(x.label)}" maxlength="20" aria-label="名前" class="mk-label">
       <input type="color" data-ch="mk" data-k="${x.k}" data-f="color" value="${x.color}" aria-label="${esc(x.label)}の色" class="mk-color">
       <label class="mk-show"><input type="checkbox" data-ch="mk" data-k="${x.k}" data-f="hidden" ${x.hidden?'':'checked'}>表示</label>
-      <span class="mk-ord"><button class="pill sm" data-act="mkup" data-k="${x.k}" ${i===0?'disabled':''} aria-label="${esc(x.label)}を上へ">↑</button><button class="pill sm" data-act="mkdown" data-k="${x.k}" ${i===L.length-1?'disabled':''} aria-label="${esc(x.label)}を下へ">↓</button></span>
       <button class="pill sm mk-del" data-act="mkdel" data-k="${x.k}" aria-label="印「${esc(x.label)}」を削除">削除</button>
     </div>`).join('')}</div>
     <div class="btns" style="margin-top:10px"><button class="pill sm fill" data-act="mkadd">＋ 印を追加</button><button class="pill sm" data-act="mkreset">最初の状態に戻す</button></div></section>
@@ -846,7 +846,6 @@ document.addEventListener('click',ev=>{
   else if(a==='mkdel'){const L=markList(), x=L.find(m=>m.k===d.k); if(!x) return;
     const n=STORE.filter(e=>e.mark===x.k).length+SERIES.filter(e=>e.mark===x.k).length;
     if(!confirm(`印「${x.label}」を削除しますか？`+(n?`\n付いている予定（${n}件）からは印が見えなくなります。`+(MKDEF.some(m=>m.k===x.k)?'\n（「最初の状態に戻す」で元に戻せます）':''):''))) return; saveMarks(L.filter(m=>m!==x))}
-  else if(a==='mkup'||a==='mkdown'){const L=markList(), i=L.findIndex(m=>m.k===d.k), j=i+(a==='mkup'?-1:1); if(i<0||j<0||j>=L.length) return; [L[i],L[j]]=[L[j],L[i]]; saveMarks(L)}
   else if(a==='mkreset'){if(confirm('印を最初の状態（名前・記号・色・並び）に戻しますか？\n追加した印は消えます。'))saveMarks(MKDEF.map(x=>Object.assign({},x)))}
   else if(a==='sel'&&!d.list&&b.closest('.mcell')){sel={d:d.d,id:null,list:d.d};render();openSide()}
   else if(a==='sel'){sel=d.list?{d:d.d,id:d.id,list:d.list}:{d:d.d,id:d.id};render();openSide()}
@@ -917,6 +916,39 @@ document.addEventListener('click',ev=>{
   const y=ev.clientY-col.getBoundingClientRect().top, min=Math.max(0,Math.min(23*60+30,Math.floor(y/(40/60)/30)*30));
   S.cur=col.dataset.d; closeAll(); if(App.openEditor) App.openEditor(col.dataset.d,null,{s:f(min)});
 });
+/* 印の並び替え：左のつまみ（⠿）をドラッグして離した位置へ移す。キーボードはつまみで ↑↓ */
+function moveMark(k,to){const L=markList(),i=L.findIndex(m=>m.k===k); if(i<0||to<0||to>=L.length||to===i) return; const [x]=L.splice(i,1); L.splice(to,0,x); saveMarks(L)}
+(function(){
+  let D=null;
+  const end=(ok)=>{if(!D)return; const d=D; D=null;
+    d.rows.forEach(r=>{r.style.transform='';r.style.transition=''}); d.row.classList.remove('dragging'); d.box.classList.remove('mk-sorting');
+    if(ok&&d.to!==d.from) moveMark(d.row.dataset.k,d.to)};
+  document.addEventListener('pointerdown',e=>{
+    const g=e.target.closest&&e.target.closest('.mk-grip'); if(!g||e.button>0) return;
+    const row=g.closest('.mkrow'), box=row.parentNode, rows=[...box.querySelectorAll('.mkrow')], top=box.getBoundingClientRect().top;
+    e.preventDefault(); try{g.setPointerCapture(e.pointerId)}catch(_){}
+    D={id:e.pointerId,row,box,rows,from:rows.indexOf(row),to:rows.indexOf(row),y0:e.clientY-top,h:row.offsetHeight,
+       mids:rows.map(r=>{const b=r.getBoundingClientRect();return b.top-top+b.height/2})};
+    row.classList.add('dragging'); box.classList.add('mk-sorting');
+    rows.forEach(r=>{if(r!==row)r.style.transition='transform .15s ease'});
+  });
+  document.addEventListener('pointermove',e=>{
+    if(!D||e.pointerId!==D.id) return;
+    /* 画面の端に来たら一覧をスクロール */
+    const sc=document.getElementById('main'); if(sc){if(e.clientY<60)sc.scrollTop-=10;else if(e.clientY>innerHeight-60)sc.scrollTop+=10}
+    const y=e.clientY-D.box.getBoundingClientRect().top, dy=y-D.y0, c=D.mids[D.from]+dy;
+    D.row.style.transform=`translateY(${dy}px)`;
+    D.to=D.mids.filter((m,j)=>j!==D.from&&m<c).length;
+    D.rows.forEach((r,j)=>{if(j===D.from)return; const s=D.from<D.to&&j>D.from&&j<=D.to?-D.h:D.to<D.from&&j>=D.to&&j<D.from?D.h:0; r.style.transform=s?`translateY(${s}px)`:''});
+  });
+  document.addEventListener('pointerup',e=>{if(D&&e.pointerId===D.id)end(true)});
+  document.addEventListener('pointercancel',e=>{if(D&&e.pointerId===D.id)end(false)});
+  document.addEventListener('keydown',e=>{
+    const g=e.target.closest&&e.target.closest('.mk-grip'); if(!g||(e.key!=='ArrowUp'&&e.key!=='ArrowDown')) return;
+    e.preventDefault(); const k=g.dataset.k, i=markList().findIndex(m=>m.k===k);
+    moveMark(k,i+(e.key==='ArrowUp'?-1:1)); const n=document.querySelector(`.mk-grip[data-k="${k}"]`); if(n) n.focus();
+  });
+})();
 function saveMarks(L,quiet){if(refuseOffline())return;S.marks=L;buildMK();if(!quiet)render();clearTimeout(saveMarks.h);saveMarks.h=setTimeout(()=>send(()=>Api.put('/settings/marks',{marks:S.marks})),quiet?600:0)}
 function saveSettings(){clearTimeout(saveSettings.h);saveSettings.h=setTimeout(()=>send(()=>Api.put('/settings',{depPrep:S.depPrep,arrPrep:S.arrPrep,buffer:S.buffer,sort:S.sort})),400)}
 document.addEventListener('submit',ev=>{
