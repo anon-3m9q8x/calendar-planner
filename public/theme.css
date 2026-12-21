@@ -488,3 +488,12 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 .nf-recent[open]>summary .sec-h .em::before{transform:rotate(90deg)}
 .nf-recent>summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){.nf-recent>summary .sec-h .em::before{transition:none}}
+
+/* 複数日に続く予定の棒線（月表示） */
+.span-me{--sc:var(--sub)}
+.mcell .me.span-me{margin:0 -4px;width:calc(100% + 8px);padding:0 6px;border-radius:0;background:color-mix(in srgb,var(--sc) 22%,transparent);border-top:2px solid var(--sc);line-height:1.35}
+.mcell .me.span-me.sp-s{margin-left:0;width:calc(100% + 4px);border-radius:4px 0 0 4px}
+.mcell .me.span-me.sp-e{margin-right:0;width:calc(100% + 4px);border-radius:0 4px 4px 0}
+.mcell .me.span-me.sp-s.sp-e{width:100%;border-radius:4px}
+.mcell .me.span-me:hover{background:color-mix(in srgb,var(--sc) 36%,transparent)}
+.span-me.c-work{--sc:var(--c-work)}.span-me.c-study{--sc:var(--c-study)}.span-me.c-life{--sc:var(--c-life)}.span-me.c-meal{--sc:var(--c-meal)}.span-me.c-fun{--sc:var(--c-fun)}
