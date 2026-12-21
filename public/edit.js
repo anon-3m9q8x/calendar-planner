@@ -60,7 +60,7 @@
   function validTime(t) { return /^([01]\d|2[0-3]):[0-5]\d$/.test(t || ''); }
   function defaults(d) {
     var s = Math.min((Math.floor((App.NOW == null ? new Date().getHours() * 60 : App.NOW) / 60) + 1) * 60, 23 * 60), e = Math.min(s + 60, 23 * 60 + 59);
-    return { d: d, t: '', s: U().f(s), e: U().f(e), p: '', fp: '', rfp: '', url: '', mark: '', cat: 'life', st: 'tentative', fixed: false, allDay: false, open: false, tbs: '', tbe: '', tas: '', tae: '', notes: '', days: [], until: '' };
+    return { d: d, t: '', s: U().f(s), e: U().f(e), p: '', fp: '', rfp: '', url: '', mark: '', cat: 'life', st: 'tentative', fixed: false, allDay: false, open: false, tbs: '', tbe: '', tas: '', tae: '', notes: '', days: [], until: '', ed: '' };
   }
   function fromEvent(ev, d) {
     var v = defaults(d);
@@ -90,6 +90,10 @@
         '<div class="ed-f"><label for="ed-date">日付</label>' +
           '<input type="date" id="ed-date" value="' + esc(v.d) + '" aria-describedby="ed-err-date">' +
           '<div class="bad ed-err" id="ed-err-date" role="alert"></div></div>' +
+        (isNew ? '<div class="ed-f"><label for="ed-edate">終了日（複数日に続く予定のとき。空欄なら1日だけ）</label>' +
+          '<input type="date" id="ed-edate" value="' + esc(v.ed) + '" aria-describedby="ed-err-edate">' +
+          '<div class="sub ed-trv-note">開始時刻は初日、終了時刻は最終日の時刻になります。間の日は終日の予定として登録します。</div>' +
+          '<div class="bad ed-err" id="ed-err-edate" role="alert"></div></div>' : '') +
         '<label class="ed-chk"><input type="checkbox" id="ed-allday" data-ed="allday"' + (v.allDay ? ' checked' : '') + '>終日（時刻を決めない）</label>' +
         '<div class="ed-f" id="ed-timerow"' + (v.allDay ? ' hidden' : '') + '><div class="ed-2">' +
           '<div class="ed-f"><label for="ed-start">開始</label><input type="time" id="ed-start" value="' + esc(v.s) + '" aria-describedby="ed-err-time"></div>' +
@@ -178,6 +182,7 @@
     if (ED.isNew) {
       for (var i = 0; i < 7; i++) if ($('ed-wd-' + i).checked) v.days.push(i);
       v.until = $('ed-until').value;
+      v.ed = $('ed-edate').value;
     }
     return v;
   }
@@ -204,11 +209,20 @@
     function mark(key, msg, inputs) { setErr(key, msg, inputs); if (msg && !first) first = inputs[0]; }
     mark('title', v.t ? '' : 'タイトルが空です。予定の名前を入力してください。', ['ed-title']);
     mark('date', validDate(v.d) ? '' : '日付が入っていません。予定の日を選んでください。', ['ed-date']);
+    var multi = ED.isNew && v.ed && validDate(v.d) && v.ed > v.d;
+    if (ED.isNew) {
+      e = '';
+      if (v.ed && !validDate(v.ed)) e = '終了日が正しくありません。選び直すか、空欄にしてください。';
+      else if (v.ed && validDate(v.d) && v.ed < v.d) e = '終了日が開始の日付より前です。' + U().jd(v.d) + ' 以降の日にしてください。';
+      else if (multi && dayCount(v.d, v.ed) > 62) e = '複数日の予定は62日までです。終了日を近づけてください。';
+      else if (multi && v.days.length) e = '複数日の予定と繰り返しは同時に使えません。どちらかにしてください。';
+      mark('edate', e, ['ed-edate']);
+    }
     e = '';
     if (!v.allDay) {
       if (v.open) { if (!validTime(v.s)) e = '開始時刻を入れてください。'; }
       else if (!validTime(v.s) || !validTime(v.e)) e = '開始と終了の時刻を両方入れてください。終了を決めないなら「終了時刻を決めない」に、時刻を決めないなら「終日」にチェックを入れてください。';
-      else if (U().m(v.s) >= U().m(v.e)) e = '終了（' + v.e + '）が開始（' + v.s + '）より前か同じです。終了を開始より後の時刻にしてください。';
+      else if (!multi && U().m(v.s) >= U().m(v.e)) e = '終了（' + v.e + '）が開始（' + v.s + '）より前か同じです。終了を開始より後の時刻にしてください。';
     }
     mark('time', e, ['ed-start', 'ed-end']);
     e = '';
@@ -250,6 +264,7 @@
       var ev = { d: v.d, t: v.t, p: v.p, fp: v.fp, rfp: v.rfp, url: v.url, mark: v.mark, cat: v.cat, st: v.st, fixed: v.fixed, gp: !!v.gp, allDay: v.allDay, notes: v.notes, tbs: v.allDay ? '' : v.tbs, tbe: v.allDay ? '' : v.tbe, tas: v.allDay ? '' : v.tas, tae: v.allDay ? '' : v.tae };
       if (!v.allDay) { ev.s = v.s; ev.e = v.open ? null : v.e; }
       var cw = App.trvCheck ? App.trvCheck(ev, v.d, null) : [];
+      if (v.ed && v.ed > v.d) { addMulti(ev, v); done('予定を作成しました（' + U().jd(v.d) + '〜' + U().jd(v.ed) + '）' + (cw.length ? '（▲ ' + cw[0] + '）' : '')); return; }
       if (v.days.length) App.addEvent(ev, { days: v.days.slice(), until: v.until || null });
       else App.addEvent(ev);
       done((v.days.length ? '繰り返しの予定を作成しました' : '予定を作成しました') + (cw.length ? '（▲ ' + cw[0] + '）' : ''));
@@ -271,6 +286,27 @@
     } else {
       App.updateEvent(ed.d, ed.id, patch, 'one');
       done(msg);
+    }
+  }
+
+  /* 複数日の予定：日ごとの予定に分けて登録する（初日は開始時刻から、最終日は終了時刻まで、間は終日） */
+  function pdate(d) { var p = d.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function ymd(x) { return x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2) + '-' + ('0' + x.getDate()).slice(-2); }
+  function dayCount(a, b) { return Math.round((pdate(b) - pdate(a)) / 864e5) + 1; }
+  function addMulti(base, v) {
+    var n = dayCount(v.d, v.ed), x = pdate(v.d);
+    for (var i = 0; i < n; i++) {
+      var first = i === 0, last = i === n - 1;
+      var ev = Object.assign({}, base, { d: ymd(x), t: v.t + '（' + (i + 1) + '/' + n + '日目）' });
+      delete ev.s; delete ev.e;
+      if (!first) { ev.fp = ''; ev.tbs = ''; ev.tbe = ''; }
+      if (!last) { ev.rfp = ''; ev.tas = ''; ev.tae = ''; }
+      if (v.allDay) ev.allDay = true;
+      else if (first) { ev.allDay = false; ev.s = v.s; ev.e = v.open ? null : '23:59'; ev.tas = ''; ev.tae = ''; }
+      else if (last && !v.open) { ev.allDay = false; ev.s = '00:00'; ev.e = v.e; ev.tbs = ''; ev.tbe = ''; }
+      else { ev.allDay = true; ev.tbs = ev.tbe = ev.tas = ev.tae = ''; }
+      App.addEvent(ev);
+      x.setDate(x.getDate() + 1);
     }
   }
 
