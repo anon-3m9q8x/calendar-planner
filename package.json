@@ -16,17 +16,17 @@
     "upload-static": "node scripts/upload-static.mjs"
   },
   "dependencies": {
-    "@prisma/adapter-pg": "5.22.0",
-    "@prisma/client": "^5.22.0",
+    "@prisma/adapter-d1": "6.19.3",
+    "@prisma/client": "6.19.3",
     "@simplewebauthn/server": "^10.0.1",
     "cookie-parser": "^1.4.7",
     "express": "^4.22.3",
     "jose": "^6.2.19",
-    "pg": "^8.23.1",
-    "prisma": "^5.22.0",
+    "prisma": "6.19.3",
     "web-push": "^4.0.0"
   },
   "devDependencies": {
+    "pg": "^8.23.1",
     "wrangler": "^4.176.0"
   },
   "overrides": {

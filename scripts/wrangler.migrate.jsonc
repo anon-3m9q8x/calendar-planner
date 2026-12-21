@@ -1,0 +1,10 @@
+// 移行用の一時 Worker（scripts/migrate-worker.js）の設定。移行後は削除する
+{
+  "name": "calendar-migrate",
+  "main": "migrate-worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "95a3e4ca45914f29866ef54f1d420f5d", "localConnectionString": "postgresql://postgres:postgres@localhost:5432/calendar" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "calendar", "database_id": "D1_ID" }]
+}

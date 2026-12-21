@@ -1,52 +1,51 @@
 generator client {
-  provider        = "prisma-client-js"
-  previewFeatures = ["driverAdapters"]
+  provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "sqlite"
   url      = env("DATABASE_URL")
 }
 
 model User {
-  id          String   @id @default(uuid()) @db.Uuid
-  ownerId     String?  @db.Uuid
+  id          String   @id @default(uuid())
+  ownerId     String?
   changeSeq   Int      @default(0)
   settings    Json     @default("{\"depPrep\":5,\"arrPrep\":5,\"buffer\":10,\"sort\":\"fast\"}")
-  createdAt   DateTime @default(now()) @db.Timestamptz
-  updatedAt   DateTime @updatedAt @db.Timestamptz
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
   credentials Credential[]
   sessions    Session[]
 }
 
 model Credential {
-  id           String   @id @default(uuid()) @db.Uuid
-  ownerId      String   @db.Uuid
+  id           String   @id @default(uuid())
+  ownerId      String
   owner        User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   credentialId String   @unique
   publicKey    Bytes
   counter      BigInt   @default(0)
-  transports   String[]
-  createdAt    DateTime @default(now()) @db.Timestamptz
-  updatedAt    DateTime @updatedAt @db.Timestamptz
+  transports   Json
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 }
 
 model Session {
-  id        String   @id @default(uuid()) @db.Uuid
-  ownerId   String   @db.Uuid
+  id        String   @id @default(uuid())
+  ownerId   String
   owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   idHash    String   @unique
-  expiresAt DateTime @db.Timestamptz
-  createdAt DateTime @default(now()) @db.Timestamptz
-  updatedAt DateTime @updatedAt @db.Timestamptz
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model Event {
-  id        String    @id @default(uuid()) @db.Uuid
-  ownerId   String    @db.Uuid
-  startAt   DateTime? @db.Timestamptz
-  endAt     DateTime? @db.Timestamptz
-  date      DateTime  @db.Date
+  id        String    @id @default(uuid())
+  ownerId   String
+  startAt   DateTime?
+  endAt     DateTime?
+  date      DateTime
   allDay    Boolean   @default(false)
   tz        String    @default("Asia/Tokyo")
   title     String
@@ -68,16 +67,16 @@ model Event {
   fixed     Boolean   @default(false)
   notes     String    @default("")
   version   Int       @default(1)
-  deletedAt DateTime? @db.Timestamptz
-  createdAt DateTime  @default(now()) @db.Timestamptz
-  updatedAt DateTime  @updatedAt @db.Timestamptz
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 
   @@index([ownerId, date])
 }
 
 model Series {
-  id         String            @id @default(uuid()) @db.Uuid
-  ownerId    String            @db.Uuid
+  id         String            @id @default(uuid())
+  ownerId    String
   title      String
   startTime  String?
   endTime    String?
@@ -100,51 +99,51 @@ model Series {
   status     String
   fixed      Boolean           @default(false)
   notes      String            @default("")
-  days       Int[]
-  fromDate   DateTime          @db.Date
-  untilDate  DateTime?         @db.Date
+  days       Json
+  fromDate   DateTime
+  untilDate  DateTime?
   rrule      String
   version    Int               @default(1)
-  deletedAt  DateTime?         @db.Timestamptz
-  createdAt  DateTime          @default(now()) @db.Timestamptz
-  updatedAt  DateTime          @updatedAt @db.Timestamptz
+  deletedAt  DateTime?
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
   exceptions SeriesException[]
 
   @@index([ownerId])
 }
 
 model SeriesException {
-  id        String   @id @default(uuid()) @db.Uuid
-  ownerId   String   @db.Uuid
-  seriesId  String   @db.Uuid
+  id        String   @id @default(uuid())
+  ownerId   String
+  seriesId  String
   series    Series   @relation(fields: [seriesId], references: [id], onDelete: Cascade)
-  date      DateTime @db.Date
+  date      DateTime
   cancelled Boolean  @default(false)
   override  Json     @default("{}")
-  createdAt DateTime @default(now()) @db.Timestamptz
-  updatedAt DateTime @updatedAt @db.Timestamptz
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@unique([seriesId, date])
 }
 
 model Place {
-  id        String    @id @default(uuid()) @db.Uuid
-  ownerId   String    @db.Uuid
+  id        String    @id @default(uuid())
+  ownerId   String
   name      String
   kind      String
   address   String    @default("")
   isHome    Boolean   @default(false)
   version   Int       @default(1)
-  deletedAt DateTime? @db.Timestamptz
-  createdAt DateTime  @default(now()) @db.Timestamptz
-  updatedAt DateTime  @updatedAt @db.Timestamptz
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 
   @@index([ownerId])
 }
 
 model Route {
-  id        String    @id @default(uuid()) @db.Uuid
-  ownerId   String    @db.Uuid
+  id        String    @id @default(uuid())
+  ownerId   String
   a         String
   b         String
   mode      String
@@ -155,104 +154,104 @@ model Route {
   freq      Int?
   note      String    @default("")
   version   Int       @default(1)
-  deletedAt DateTime? @db.Timestamptz
-  createdAt DateTime  @default(now()) @db.Timestamptz
-  updatedAt DateTime  @updatedAt @db.Timestamptz
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 
   @@index([ownerId])
 }
 
 model IdempotencyKey {
-  id        String   @id @default(uuid()) @db.Uuid
-  ownerId   String   @db.Uuid
+  id        String   @id @default(uuid())
+  ownerId   String
   key       String
   status    Int
   response  Json
-  expiresAt DateTime @db.Timestamptz
-  createdAt DateTime @default(now()) @db.Timestamptz
-  updatedAt DateTime @updatedAt @db.Timestamptz
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@unique([key, ownerId])
 }
 
 // ---- Phase 2-4 ----
 model PushSubscription {
-  id        String   @id @default(uuid()) @db.Uuid
-  ownerId   String   @db.Uuid
+  id        String   @id @default(uuid())
+  ownerId   String
   endpoint  String   @unique
   p256dh    String
   auth      String
   userAgent String   @default("")
-  createdAt DateTime @default(now()) @db.Timestamptz
-  updatedAt DateTime @updatedAt @db.Timestamptz
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
   @@index([ownerId])
 }
 
 model Notification {
-  id         String    @id @default(uuid()) @db.Uuid
-  ownerId    String    @db.Uuid
+  id         String    @id @default(uuid())
+  ownerId    String
   dedupeKey  String
   kind       String
   refId      String    @default("")
   title      String
   body       String    @default("")
-  scheduleAt DateTime  @db.Timestamptz
+  scheduleAt DateTime
   state      String    @default("pending")
-  sentAt     DateTime? @db.Timestamptz
-  readAt     DateTime? @db.Timestamptz
-  createdAt  DateTime  @default(now()) @db.Timestamptz
-  updatedAt  DateTime  @updatedAt @db.Timestamptz
+  sentAt     DateTime?
+  readAt     DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
   @@unique([ownerId, dedupeKey])
   @@index([state, scheduleAt])
 }
 
 model Connection {
-  id            String    @id @default(uuid()) @db.Uuid
-  ownerId       String    @db.Uuid
+  id            String    @id @default(uuid())
+  ownerId       String
   provider      String
   name          String
   status        String    @default("verifying")
-  scopes        String[]
+  scopes        Json
   direction     String    @default("inbound")
   tokenHash     String?   @unique
   secretEnc     String?
   config        Json      @default("{}")
-  lastSuccessAt DateTime? @db.Timestamptz
+  lastSuccessAt DateTime?
   lastError     String?
-  createdAt     DateTime  @default(now()) @db.Timestamptz
-  updatedAt     DateTime  @updatedAt @db.Timestamptz
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
   @@index([ownerId])
 }
 
 model WebhookDelivery {
-  id           String   @id @default(uuid()) @db.Uuid
-  ownerId      String   @db.Uuid
-  connectionId String   @db.Uuid
+  id           String   @id @default(uuid())
+  ownerId      String
+  connectionId String
   eventId      String
   type         String
   status       String
   detail       String   @default("")
-  createdAt    DateTime @default(now()) @db.Timestamptz
+  createdAt    DateTime @default(now())
   @@unique([connectionId, eventId])
   @@index([ownerId, createdAt])
 }
 
 model ExternalMapping {
-  id            String   @id @default(uuid()) @db.Uuid
-  ownerId       String   @db.Uuid
-  connectionId  String   @db.Uuid
+  id            String   @id @default(uuid())
+  ownerId       String
+  connectionId  String
   externalId    String
   localId       String
   remoteVersion String   @default("")
-  createdAt     DateTime @default(now()) @db.Timestamptz
-  updatedAt     DateTime @updatedAt @db.Timestamptz
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
   @@unique([connectionId, externalId])
 }
 
 model Proposal {
-  id           String   @id @default(uuid()) @db.Uuid
-  ownerId      String   @db.Uuid
-  connectionId String?  @db.Uuid
+  id           String   @id @default(uuid())
+  ownerId      String
+  connectionId String?
   source       String
   externalId   String   @default("")
   kind         String
@@ -260,19 +259,19 @@ model Proposal {
   payload      Json
   state        String   @default("pending")
   dedupeKey    String
-  createdAt    DateTime @default(now()) @db.Timestamptz
-  updatedAt    DateTime @updatedAt @db.Timestamptz
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
   @@unique([ownerId, dedupeKey])
   @@index([ownerId, state])
 }
 
 model Actual {
-  id        String    @id @default(uuid()) @db.Uuid
-  ownerId   String    @db.Uuid
+  id        String    @id @default(uuid())
+  ownerId   String
   eventKey  String
-  date      DateTime  @db.Date
-  startAt   DateTime? @db.Timestamptz
-  endAt     DateTime? @db.Timestamptz
+  date      DateTime
+  startAt   DateTime?
+  endAt     DateTime?
   done      Boolean   @default(false)
   cost      Int?
   currency  String    @default("JPY")
@@ -280,65 +279,65 @@ model Actual {
   note      String    @default("")
   source    String    @default("self")
   version   Int       @default(1)
-  createdAt DateTime  @default(now()) @db.Timestamptz
-  updatedAt DateTime  @updatedAt @db.Timestamptz
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
   @@unique([ownerId, eventKey])
   @@index([ownerId, date])
 }
 
 model UsageCounter {
-  id        String   @id @default(uuid()) @db.Uuid
-  ownerId   String   @db.Uuid
+  id        String   @id @default(uuid())
+  ownerId   String
   month     String
   sku       String
   count     Int      @default(0)
   estYen    Int      @default(0)
-  createdAt DateTime @default(now()) @db.Timestamptz
-  updatedAt DateTime @updatedAt @db.Timestamptz
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
   @@unique([ownerId, month, sku])
 }
 
 model GoogleIdentity {
-  id        String   @id @default(uuid()) @db.Uuid
-  ownerId   String   @db.Uuid
+  id        String   @id @default(uuid())
+  ownerId   String
   sub       String   @unique
   email     String   @default("")
-  createdAt DateTime @default(now()) @db.Timestamptz
-  updatedAt DateTime @updatedAt @db.Timestamptz
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model DayTodo {
-  id        String   @id @default(uuid()) @db.Uuid
-  ownerId   String   @db.Uuid
-  date      DateTime @db.Date
+  id        String   @id @default(uuid())
+  ownerId   String
+  date      DateTime
   title     String
   done      Boolean  @default(false)
   sort      Int      @default(0)
-  createdAt DateTime @default(now()) @db.Timestamptz
-  updatedAt DateTime @updatedAt @db.Timestamptz
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([ownerId, date])
 }
 
 model WidgetToken {
-  id        String    @id @default(uuid()) @db.Uuid
-  ownerId   String    @unique @db.Uuid
+  id        String    @id @default(uuid())
+  ownerId   String    @unique
   tokenHash String    @unique
-  createdAt DateTime  @default(now()) @db.Timestamptz
-  lastUsed  DateTime? @db.Timestamptz
+  createdAt DateTime  @default(now())
+  lastUsed  DateTime?
 }
 
 // 記念日・誕生日（毎年同じ月日にカレンダーへ出す）
 model Anniversary {
-  id        String   @id @default(uuid()) @db.Uuid
-  ownerId   String   @db.Uuid
+  id        String   @id @default(uuid())
+  ownerId   String
   title     String
   kind      String   @default("anniv") // birthday | anniv
   month     Int
   day       Int
   year      Int?     // 起点の年（生まれた年・始まった年）。あれば「◯歳」「◯周年」を出す
-  createdAt DateTime @default(now()) @db.Timestamptz
-  updatedAt DateTime @updatedAt @db.Timestamptz
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([ownerId])
 }

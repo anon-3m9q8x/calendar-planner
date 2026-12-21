@@ -6,12 +6,8 @@
   "compatibility_flags": ["nodejs_compat"],
   // 静的ファイル（public/）は KV に置き、Worker が配信する（scripts/upload-static.mjs で更新）
   "kv_namespaces": [{ "binding": "STATIC", "id": "2e59969e03f24b60a41683b768bbc62f" }],
-  "hyperdrive": [
-    {
-      "binding": "HYPERDRIVE",
-      "id": "95a3e4ca45914f29866ef54f1d420f5d",
-      "localConnectionString": "postgresql://postgres:postgres@localhost:5432/calendar"
-    }
+  "d1_databases": [
+    { "binding": "DB", "database_name": "calendar", "database_id": "D1_ID", "migrations_dir": "migrations" }
   ],
   "triggers": { "crons": ["* * * * *"] },
   "vars": {

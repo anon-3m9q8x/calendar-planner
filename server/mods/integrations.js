@@ -238,7 +238,9 @@ export async function register(ctx) {
   const cors = wrap(async (req, res, next) => {
     const origin = req.get('Origin');
     if (!origin) return next();
-    const hit = await prisma.connection.findFirst({ where: { status: { in: ['verifying', 'active'] }, config: { path: ['origins'], array_contains: [origin] } }, select: { id: true } });
+    // 接続は少数なので、origins の照合はアプリ側で行う（SQLite/D1 は JSON 配列の検索に対応していないため）
+    const conns = await prisma.connection.findMany({ where: { status: { in: ['verifying', 'active'] } }, select: { id: true, config: true } });
+    const hit = conns.find((c) => Array.isArray(c.config?.origins) && c.config.origins.includes(origin)) || null;
     if (hit) {
       res.set({ 'Access-Control-Allow-Origin': origin, Vary: 'Origin', 'Access-Control-Allow-Headers': 'Authorization, Content-Type, Idempotency-Key', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Max-Age': '600' });
       req.corsOk = true;
