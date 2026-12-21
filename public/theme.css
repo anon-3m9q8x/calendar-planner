@@ -497,3 +497,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 .mcell .me.span-me.sp-s.sp-e{width:100%;border-radius:4px}
 .mcell .me.span-me:hover{background:color-mix(in srgb,var(--sc) 36%,transparent)}
 .span-me.c-work{--sc:var(--c-work)}.span-me.c-study{--sc:var(--c-study)}.span-me.c-life{--sc:var(--c-life)}.span-me.c-meal{--sc:var(--c-meal)}.span-me.c-fun{--sc:var(--c-fun)}
+/* 日付の行は高さを固定（祝日名・TODO数は数字の横に並べる）。日によって予定・棒線の高さがずれないようにする */
+.mcell .d{display:flex;align-items:baseline;gap:4px;height:22px;min-height:0;flex:none;white-space:nowrap;overflow:hidden}
+.mcell .d .hn{display:inline;min-width:0;flex:0 1 auto}
+.mcell .d .tdc{margin-left:0;flex:none}
