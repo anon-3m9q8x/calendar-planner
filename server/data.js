@@ -362,7 +362,7 @@ router.put('/settings', wrap(async (req, res) => {
   res.json(s);
 }));
 
-// 印の一覧（名前・記号・色・非表示、独自の印の追加）。User.settings.marks に保存する
+// 印の一覧（名前・記号・アイコン・色・非表示、独自の印の追加）。User.settings.marks に保存する
 router.put('/settings/marks', wrap(async (req, res) => {
   const b = requireObject(req.body);
   const list = b.marks;
@@ -377,7 +377,11 @@ router.put('/settings/marks', wrap(async (req, res) => {
     if (!sym || [...sym].length > 2) bad('記号は1〜2文字にしてください');
     if (!label || label.length > 20) bad('印の名前は1〜20文字にしてください');
     if (typeof x.color !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(x.color)) bad('色の指定が正しくありません');
-    return { k, sym, label, color: x.color.toLowerCase(), hidden: !!x.hidden };
+    // ic：アイコンのキー（public/mk-icons.js）。'' は記号の文字を使う。未指定は保存しない（最初からある印は画面側で既定のアイコン）
+    if (x.ic !== undefined && (typeof x.ic !== 'string' || (x.ic && !/^[a-z0-9-]{1,32}$/.test(x.ic)))) bad('アイコンの指定が正しくありません');
+    const o = { k, sym, label, color: x.color.toLowerCase(), hidden: !!x.hidden };
+    if (typeof x.ic === 'string') o.ic = x.ic;
+    return o;
   });
   const cur = await prisma.user.findUnique({ where: { id: req.userId }, select: { settings: true } });
   const merged = Object.assign({}, (cur && cur.settings && typeof cur.settings === 'object') ? cur.settings : {}, { marks });

@@ -225,6 +225,7 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:10
 <div id="toastHost" aria-live="polite"></div>
 
 <script src="/api.js"></script>
+<script src="/mk-icons.js"></script>
 <script>
 const WD=['日','月','火','水','木','金','土'];
 const m=s=>{const a=s.split(':');return a[0]*60+ +a[1]}, f=x=>String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0');
@@ -244,12 +245,16 @@ const CAT={work:'仕事',study:'学習',life:'生活',meal:'食事',fun:'娯楽'
 /* 予定ごとの印（1つだけ付けられる）。記号・色・意味 */
 /* 印。既定の一覧を設定（S.marks）で上書きできる。MK＝選べる印（非表示を除く）、MKA＝表示用の全部。値は [記号, 名前, 色]
    「予定」(plan) は、まだ決まっていない予定の印。「確定にする」で印が外れ、状態が確定になる */
-const MKDEF=[{k:'plan',sym:'予',label:'予定',color:'#5f7f96'},{k:'star',sym:'★',label:'重要',color:'#c8401f'},{k:'heart',sym:'♥',label:'楽しみ',color:'#c2416b'},{k:'flag',sym:'⚑',label:'締切',color:'#7a4fb0'},{k:'check',sym:'✔',label:'準備OK',color:'#2f7a57'},{k:'alert',sym:'!',label:'注意',color:'#d08a12'},{k:'question',sym:'?',label:'要確認',color:'#3b63a8'}];
+const MKDEF=[{k:'plan',sym:'予',label:'予定',color:'#5f7f96',ic:'plan'},{k:'star',sym:'★',label:'重要',color:'#c8401f',ic:'star'},{k:'heart',sym:'♥',label:'楽しみ',color:'#c2416b',ic:'heart'},{k:'flag',sym:'⚑',label:'締切',color:'#7a4fb0',ic:'flag'},{k:'check',sym:'✔',label:'準備OK',color:'#2f7a57',ic:'check'},{k:'alert',sym:'!',label:'注意',color:'#d08a12',ic:'alert'},{k:'question',sym:'?',label:'要確認',color:'#3b63a8',ic:'question'}];
 const MK={}, MKA={};
 /* S.marks が null（一度も変えていない）なら既定の一覧。配列なら空でもそのまま（全部削除もできる） */
-function markList(){return (Array.isArray(S.marks)?S.marks:MKDEF).map(x=>Object.assign({},x))}
-function buildMK(){[MK,MKA].forEach(o=>Object.keys(o).forEach(k=>delete o[k]));markList().forEach(x=>{MKA[x.k]=[x.sym,x.label,x.color];if(!x.hidden)MK[x.k]=MKA[x.k]})}
-const mkHtml=e=>e&&MKA[e.mark]?`<i class="mk mk-${e.mark}" style="--mk:${MKA[e.mark][2]}" title="${esc(MKA[e.mark][1])}" aria-label="印：${esc(MKA[e.mark][1])}">${esc(MKA[e.mark][0])}</i>`:'';
+/* 印のアイコン（ic）が未設定（以前に保存した印）なら、最初からある印は既定のアイコンを使う。ic:'' は「文字の印」 */
+function markList(){return (Array.isArray(S.marks)?S.marks:MKDEF).map(x=>{const o=Object.assign({},x);if(o.ic===undefined){const d=MKDEF.find(m=>m.k===o.k);o.ic=d?d.ic:''}return o})}
+function buildMK(){[MK,MKA].forEach(o=>Object.keys(o).forEach(k=>delete o[k]));markList().forEach(x=>{MKA[x.k]=[x.sym,x.label,x.color,x.ic||''];if(!x.hidden)MK[x.k]=MKA[x.k]})}
+/* 印の中身：アイコンがあればアイコン、なければ記号の文字 */
+const mkIc=(ic,sym)=>(ic&&window.MKI&&MKI.svg(ic))||esc(sym||'');
+const mkIn=k=>MKA[k]?mkIc(MKA[k][3],MKA[k][0]):'';
+const mkHtml=e=>e&&MKA[e.mark]?`<i class="mk mk-${e.mark}" style="--mk:${MKA[e.mark][2]}" title="${esc(MKA[e.mark][1])}" aria-label="印：${esc(MKA[e.mark][1])}">${mkIn(e.mark)}</i>`:'';
 /* 終了時刻なし（「10:00〜」）の予定：計算上は開始から OPEN 分を占めるものとして扱い、表示は「開始〜」 */
 const OPEN=60;
 const endM=e=>e.e?m(e.e):Math.min(1440,m(e.s)+OPEN);
@@ -671,14 +676,14 @@ function vPrefs(){
 
   <section id="marks">${head('印',markList().filter(x=>!x.hidden).length+'個を表示')}<div class="mkedit">${markList().length?'':'<div class="row dim" style="grid-template-columns:1fr"><span>印はありません。「＋ 印を追加」か「最初の状態に戻す」で作れます。</span></div>'}${markList().map((x,i,L)=>`<div class="mkrow ${x.hidden?'off':''}" data-k="${x.k}">
       <button type="button" class="mk-grip" data-k="${x.k}" aria-label="${esc(x.label)}の並び替え（ドラッグ、または↑↓キー）" title="ドラッグで並び替え">⠿</button>
-      <i class="mk" id="mkpv-${x.k}" style="--mk:${x.color}">${esc(x.sym)}</i>
-      <input type="text" data-ch="mk" data-k="${x.k}" data-f="sym" value="${esc(x.sym)}" maxlength="2" aria-label="記号" class="mk-sym">
+      <button type="button" class="mk-icbtn" data-act="mkic" data-k="${x.k}" aria-label="${esc(x.label)}のアイコンと色を変える" title="アイコンと色を変える"><i class="mk" id="mkpv-${x.k}" style="--mk:${x.color}">${mkIc(x.ic,x.sym)}</i></button>
+      ${x.ic?`<button type="button" class="pill sm mk-chg" data-act="mkic" data-k="${x.k}">変更</button>`:`<input type="text" data-ch="mk" data-k="${x.k}" data-f="sym" value="${esc(x.sym)}" maxlength="2" aria-label="記号（1〜2文字）" class="mk-sym">`}
       <input type="text" data-ch="mk" data-k="${x.k}" data-f="label" value="${esc(x.label)}" maxlength="20" aria-label="名前" class="mk-label">
       <input type="color" data-ch="mk" data-k="${x.k}" data-f="color" value="${x.color}" aria-label="${esc(x.label)}の色" class="mk-color">
       <label class="mk-show"><input type="checkbox" data-ch="mk" data-k="${x.k}" data-f="hidden" ${x.hidden?'':'checked'}>表示</label>
       <button class="pill sm mk-del" data-act="mkdel" data-k="${x.k}" aria-label="印「${esc(x.label)}」を削除">削除</button>
     </div>`).join('')}</div>
-    <div class="btns" style="margin-top:10px"><button class="pill sm fill" data-act="mkadd">＋ 印を追加</button><button class="pill sm" data-act="mkreset">最初の状態に戻す</button></div></section>
+    <div class="btns" style="margin-top:10px"><button class="pill sm fill" data-act="mkadd">＋ 印を追加（アイコンから選ぶ）</button><button class="pill sm" data-act="mkreset">最初の状態に戻す</button></div></section>
 
   <section>${head('記念日・誕生日',ANV.length+'件')}<div class="rows">${ANV.map(a=>`<button class="row av-row" data-act="avedit" data-id="${esc(a.id)}" style="grid-template-columns:72px minmax(0,1fr) auto"><span>${a.mo}月${a.day}日</span><span>${avLabel(a,ds(new Date(pd(TODAY).getFullYear()+((a.mo*100+a.day)<(pd(TODAY).getMonth()+1)*100+pd(TODAY).getDate()?1:0),a.mo-1,1)))}${a.year?`<span class="sub">（${a.year}年〜）</span>`:''}</span><span class="r sub">編集</span></button>`).join('')||'<div class="row dim" style="grid-template-columns:1fr"><span>記念日はまだありません。</span></div>'}</div>
     <div class="btns" style="margin-top:10px"><button class="pill sm fill" data-act="avadd" data-d="${TODAY}">＋ 記念日を追加</button></div></section>
@@ -716,7 +721,7 @@ function vSide(){
   <section><dl class="kv"><dt>日時</dt><dd>${jd(sel.d)} ${tlab(e)}</dd><dt>場所</dt><dd>${esc(e.p||'—')}</dd>${(()=>{const wb=tws.find(w=>w.k==='b'),wa=tws.find(w=>w.k==='a'),tm=w=>w?`<span class="kv-tm">${f(w.s)}〜${f(w.e)}（${dur(w.e-w.s)}）</span>`:'';
     return (e.fp||wb?`<dt>行き</dt><dd>${e.fp?`${esc(e.fp)} → ${esc(e.p||'予定の場所')}`:''}${e.fp&&wb?'<br>':''}${tm(wb)}</dd>`:'')+
       (e.rfp||wa?`<dt>帰り</dt><dd>${e.rfp||wa?`${esc(e.rfp||e.p||'予定の場所')} から`:''}${wa?'<br>':''}${tm(wa)}</dd>`:'')})()}<dt>カテゴリ</dt><dd>${CAT[e.cat]}</dd>
-  <dt>印</dt><dd><span class="mkpick" role="group" aria-label="印">${Object.keys(MK).concat(e.mark&&MKA[e.mark]&&!MK[e.mark]?[e.mark]:[]).map(k=>`<button class="mkb mk-${k}" style="--mk:${MKA[k][2]}" data-act="mark" data-k="${k}" aria-pressed="${e.mark===k}" title="${esc(MKA[k][1])}"><i class="mk mk-${k}" style="--mk:${MKA[k][2]}">${esc(MKA[k][0])}</i><span>${esc(MKA[k][1])}</span></button>`).join('')}</span></dd>
+  <dt>印</dt><dd><span class="mkpick" role="group" aria-label="印">${Object.keys(MK).concat(e.mark&&MKA[e.mark]&&!MK[e.mark]?[e.mark]:[]).map(k=>`<button class="mkb mk-${k}" style="--mk:${MKA[k][2]}" data-act="mark" data-k="${k}" aria-pressed="${e.mark===k}" title="${esc(MKA[k][1])}"><i class="mk mk-${k}" style="--mk:${MKA[k][2]}">${mkIn(k)}</i><span>${esc(MKA[k][1])}</span></button>`).join('')}</span></dd>
   <dt>状態</dt><dd>${stOf(e,sel.d)!==e.st?`<span class="acc">${ST[stOf(e,sel.d)]}</span><span class="sub">（時刻により自動）</span><br>`:''}${ed?`<select id="stSel" data-ch="st" aria-label="状態">${['tentative','confirmed','postponed','cancelled'].concat(['tentative','confirmed','postponed','cancelled'].includes(e.st)?[]:[e.st]).map(k=>`<option value="${k}" ${e.st===k?'selected':''}>${ST[k]}</option>`).join('')}</select>`:ST[stOf(e,sel.d)]}</dd>
   <dt>動かせるか</dt><dd>${e.fixed?'固定':'可動'}</dd>${rule?`<dt>繰り返し</dt><dd>毎週 ${rule.days.map(x=>WD[x]).join('・')}${rule.until?'（'+jd(rule.until)+'まで）':''}</dd>`:''}${e.notes?`<dt>メモ</dt><dd>${esc(e.notes)}</dd>`:''}</dl><div class="btns" style="margin-top:14px"><button class="pill sm" data-act="edit">編集</button></div>${tv}</section>`;
 }
@@ -841,11 +846,16 @@ document.addEventListener('click',ev=>{
     updateEvent(sel.d,sel.id,k==='plan'&&e.st==='confirmed'?{mark:k,st:'tentative'}:{mark:k})}
   else if(a==='mkconfirm'){const e=find(d.d,d.id); if(!e) return; updateEvent(d.d,d.id,{mark:'',st:'confirmed'}); toast('確定にしました')}
   else if(a==='mkadd'){const L=markList(); if(L.length>=40){toast('印は40個までです');return}
-    const used=new Set(L.map(x=>x.k)); let k; do{k='c'+Math.random().toString(36).slice(2,8)}while(used.has(k)||!/^[a-z][a-z0-9]*$/.test(k));
-    L.push({k,sym:'●',label:'新しい印',color:'#8a6d3b'}); saveMarks(L)}
+    mkSheet('add')}
   else if(a==='mkdel'){const L=markList(), x=L.find(m=>m.k===d.k); if(!x) return;
     const n=STORE.filter(e=>e.mark===x.k).length+SERIES.filter(e=>e.mark===x.k).length;
     if(!confirm(`印「${x.label}」を削除しますか？`+(n?`\n付いている予定（${n}件）からは印が見えなくなります。`+(MKDEF.some(m=>m.k===x.k)?'\n（「最初の状態に戻す」で元に戻せます）':''):''))) return; saveMarks(L.filter(m=>m!==x))}
+  else if(a==='mkic'){mkSheet('edit',d.k)}
+  else if(a==='mkpickic'){const L=markList();
+    if(d.mode==='add'){if(L.length>=40){toast('印は40個までです');return} const it=MKI.get(d.ic); if(!it) return; const used=new Set(L.map(x=>x.k)); let k; do{k='c'+Math.random().toString(36).slice(2,8)}while(used.has(k)||!/^[a-z][a-z0-9]*$/.test(k));
+      L.push({k,ic:it.k,sym:[...it.label][0],label:it.label.slice(0,20),color:it.color}); saveMarks(L); closeAll(); toast(`印「${it.label}」を追加しました`); return}
+    const x=L.find(m=>m.k===d.k); if(!x) return; x.ic=d.ic||''; saveMarks(L); mkSheet('edit',x.k)}
+  else if(a==='mkcol'){const L=markList(), x=L.find(m=>m.k===d.k); if(!x) return; x.color=d.c; saveMarks(L); mkSheet('edit',x.k)}
   else if(a==='mkreset'){if(confirm('印を最初の状態（名前・記号・色・並び）に戻しますか？\n追加した印は消えます。'))saveMarks(MKDEF.map(x=>Object.assign({},x)))}
   else if(a==='sel'&&!d.list&&b.closest('.mcell')){sel={d:d.d,id:null,list:d.d};render();openSide()}
   else if(a==='sel'){sel=d.list?{d:d.d,id:d.id,list:d.list}:{d:d.d,id:d.id};render();openSide()}
@@ -901,7 +911,7 @@ document.addEventListener('change',ev=>{
     if(f==='label'&&(!v||v.length>20)){toast('名前は1〜20文字にしてください');ev.target.value=x.label;return}
     if(f==='color'&&!/^#[0-9a-fA-F]{6}$/.test(v)) return;
     x[f]=v; saveMarks(L,true);
-    const pv=document.getElementById('mkpv-'+x.k); if(pv){pv.textContent=x.sym;pv.style.setProperty('--mk',x.color)}
+    const pv=document.getElementById('mkpv-'+x.k); if(pv){pv.innerHTML=mkIc(x.ic,x.sym);pv.style.setProperty('--mk',x.color)}
     const row=ev.target.closest('.mkrow'); if(row) row.classList.toggle('off',!!x.hidden)}
   else if(c==='dtodo'){setTodo(ev.target.dataset.id,{done:ev.target.checked})}
   else if(c==='pkind'){const i=ev.target.form&&ev.target.form.querySelector('[name="name"]');if(i){const o=ev.target.value==='other';i.hidden=!o;i.disabled=!o;i.required=o;if(o)i.focus()}}
@@ -916,6 +926,22 @@ document.addEventListener('click',ev=>{
   const y=ev.clientY-col.getBoundingClientRect().top, min=Math.max(0,Math.min(23*60+30,Math.floor(y/(40/60)/30)*30));
   S.cur=col.dataset.d; closeAll(); if(App.openEditor) App.openEditor(col.dataset.d,null,{s:f(min)});
 });
+/* 印のアイコンと色を選ぶシート。mode=add は一覧から印を追加、edit はその印のアイコン・色を変える */
+const MKCOLORS=['#c8401f','#d08a12','#c9861c','#8a6d3b','#2f7a57','#4e6b45','#2f7a8a','#3b63a8','#5f7f96','#5a5f8a','#7a4fb0','#c2416b','#b3261e','#4a4540'];
+function mkSheet(mode,k){
+  const L=markList(), x=mode==='edit'?L.find(m=>m.k===k):null; if(mode==='edit'&&!x) return;
+  const has=new Set(L.map(m=>m.ic).filter(Boolean));
+  const top=x?`<h2>印「${esc(x.label)}」のデザイン</h2>
+    <div class="mks-now"><i class="mk mks-pv" style="--mk:${x.color}">${mkIc(x.ic,x.sym)}</i><span class="sub">アイコンか色を押すと、すぐに変わります。</span></div>
+    <div class="lbl">色</div><div class="mks-cols">${MKCOLORS.map(c=>`<button type="button" class="mks-col" data-act="mkcol" data-k="${x.k}" data-c="${c}" style="--c:${c}" aria-label="色 ${c}" aria-pressed="${x.color===c}"></button>`).join('')}</div>
+    <div class="lbl">アイコン</div><div class="btns" style="margin:0 0 6px"><button type="button" class="pill sm" data-act="mkpickic" data-mode="edit" data-k="${x.k}" data-ic="" aria-pressed="${!x.ic}">アイコンなし（記号の文字「${esc(x.sym)}」）</button></div>`
+    :`<h2>印を追加</h2><p class="sub" style="margin:0 0 10px">予定の種類を選ぶと、名前・アイコン・色が入った印ができます。追加した後で名前や色は変えられます。</p>`;
+  const sc=document.querySelector('#sheetHost .sheet'), keep=sc&&mode==='edit'?sc.scrollTop:0;
+  sheet(top+MKI.groups.map(g=>`<div class="mks-g"><div class="lbl">${esc(g.name)}</div><div class="mks-grid">${g.items.map(it=>{const on=x?x.ic===it[0]:has.has(it[0]);
+    return `<button type="button" class="mks-b ${on?'on':''}" data-act="mkpickic" data-mode="${mode}" ${x?`data-k="${x.k}"`:''} data-ic="${it[0]}" aria-pressed="${on}"><i class="mk" style="--mk:${x?x.color:it[2]}">${MKI.svg(it[0])}</i><span>${esc(it[1])}</span>${!x&&on?'<small>追加済み</small>':''}</button>`}).join('')}</div></div>`).join('')+
+    `<div class="btns" style="margin-top:14px"><button class="pill" data-act="close">閉じる</button></div>`);
+  const nx=document.querySelector('#sheetHost .sheet'); if(nx&&keep) nx.scrollTop=keep;
+}
 /* 印の並び替え：左のつまみ（⠿）をドラッグして離した位置へ移す。キーボードはつまみで ↑↓ */
 function moveMark(k,to){const L=markList(),i=L.findIndex(m=>m.k===k); if(i<0||to<0||to>=L.length||to===i) return; const [x]=L.splice(i,1); L.splice(to,0,x); saveMarks(L)}
 (function(){
@@ -1064,7 +1090,7 @@ function netBanner(){const n=QN(), el=$('offline');
 addEventListener('online',()=>{netBanner();if(OFFSTART){OFFSTART=false;return startApp().catch(err=>{if(err.status!==401&&err.status!==0)showLogin()})}poll()}); addEventListener('offline',netBanner); addEventListener('offlineq',netBanner);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){tick();poll()}});
 setInterval(tick,60000);
-window.App={MKA,trvCheck,trvWarns,afterEdit(){const d=LISTRET;LISTRET=null;if(d){sel={d,id:null,list:d};render();openSide()}},endM,tlab,MK,mkHtml,yahooUrl,PLC:()=>PLC,stOf,evOn,find,addEvent,updateEvent,deleteEvent,isSeries,seriesRule,askScope,preview,sheet,closeAll,toast,render:()=>render(),util:{m,f,esc,jd,addD},CAT,ST,openEditor:null,
+window.App={MKA,mkIn,trvCheck,trvWarns,afterEdit(){const d=LISTRET;LISTRET=null;if(d){sel={d,id:null,list:d};render();openSide()}},endM,tlab,MK,mkHtml,yahooUrl,PLC:()=>PLC,stOf,evOn,find,addEvent,updateEvent,deleteEvent,isSeries,seriesRule,askScope,preview,sheet,closeAll,toast,render:()=>render(),util:{m,f,esc,jd,addD},CAT,ST,openEditor:null,
   get PLACES(){return PLACES}, get TODAY(){return TODAY}, get NOW(){return NOW},
   /* 機能スクリプト用（public/*.js）。ext.connect()/ext.stats() は画面HTMLを返す。ext.prefs は設定画面に足すセクションHTMLを返す関数の配列。
      ext.travel(r,d,toId) は詳細パネルの移動欄に足すHTML（r は calc() の結果。経路が無い区間では r.pick が null）。 */

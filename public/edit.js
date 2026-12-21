@@ -128,7 +128,7 @@
           [['', '', 'なし', '']].concat(Object.keys(App.MK || {}).concat(v.mark && App.MKA && App.MKA[v.mark] && !(App.MK || {})[v.mark] ? [v.mark] : []).map(function (k) { var m = App.MKA[k]; return [k, m[0], m[1], m[2]]; })).map(function (x) {
             var st = x[3] ? ' style="--mk:' + x[3] + '"' : '';
             return '<label class="mkb' + (x[0] ? ' mk-' + x[0] : '') + '"' + st + '><input type="radio" name="ed-mark" value="' + x[0] + '"' + (v.mark === x[0] ? ' checked' : '') + '>' +
-              (x[0] ? '<i class="mk mk-' + x[0] + '"' + st + '>' + esc(x[1]) + '</i>' : '') + '<span>' + esc(x[2]) + '</span></label>';
+              (x[0] ? '<i class="mk mk-' + x[0] + '"' + st + '>' + (App.mkIn ? App.mkIn(x[0]) : esc(x[1])) + '</i>' : '') + '<span>' + esc(x[2]) + '</span></label>';
           }).join('') + '</div></div>' +
         '<div class="ed-f"><label for="ed-url">URL（会議・予約・地図など）</label>' +
           '<input type="url" id="ed-url" inputmode="url" value="' + esc(v.url) + '" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://" aria-describedby="ed-err-url">' +
