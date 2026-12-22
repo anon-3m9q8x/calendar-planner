@@ -7,7 +7,7 @@
   // 静的ファイル（public/）は KV に置き、Worker が配信する（scripts/upload-static.mjs で更新）
   "kv_namespaces": [{ "binding": "STATIC", "id": "2e59969e03f24b60a41683b768bbc62f" }],
   "d1_databases": [
-    { "binding": "DB", "database_name": "calendar", "database_id": "D1_ID", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "calendar", "database_id": "f5ea26ba-b2cf-47ab-b55b-1ab27b4480a1", "migrations_dir": "migrations" }
   ],
   // 移行用（一時的）: Render の DB への接続。D1 へのコピーが終わったら削除する
   "hyperdrive": [

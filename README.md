@@ -35,4 +35,4 @@ cp .env.example .env   # DATABASE_URL=file:./dev.db などを設定
 npm run build && npx prisma db push
 npm start              # Node で起動（http://localhost:3000）
 ```
-Workers と同じ環境で試すときは `.dev.vars` に環境変数を書き、`npm run dev:worker`（http://localhost:8787。DB は wrangler.jsonc の `localConnectionString`）。
+Workers と同じ環境で試すときは `.dev.vars` に環境変数を書き、`npm run dev:worker`（http://localhost:8787。ローカルの D1 は `npx wrangler d1 migrations apply calendar --local` で作る）。
