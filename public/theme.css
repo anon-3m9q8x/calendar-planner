@@ -42,10 +42,9 @@ body[data-season="winter"]{--sg-a:radial-gradient(55% 45% at 100% 0%,rgba(150,18
 body{--sg-a:linear-gradient(transparent,transparent);--sg-b:linear-gradient(transparent,transparent)}
 /* 奥：季節の風景画を画面全体に固定。月を切り替えると季節の絵が入れ替わる */
 .bd-photo{background:var(--bd-img,none) var(--bd-pos,center)/cover no-repeat;transform:scale(1.02)}
-/* スマホ：風景の帯（そのまま・反転を交互に4枚）。backdrop.js がメニューに合わせて横に動かす */
+/* スマホ：風景を画面の高さに合わせて横長に置き、backdrop.js がメニューに合わせて横に動かす（今日＝左端・その他＝右端） */
 .bd>.bd-pan{display:none;right:auto;width:max-content;flex-direction:row;transition:transform .9s cubic-bezier(.22,.7,.25,1);will-change:transform}
 .bd-pan>i{display:block;height:100%;aspect-ratio:16/9;background:var(--bd-img,none) center/cover no-repeat}
-.bd-pan>i.m{transform:scaleX(-1)}
 @media (max-width:720px){.bd>.bd-photo{display:none}.bd>.bd-pan{display:flex}}
 body[data-season="spring"]{--bd-img:url("/bg/spring.webp");--bd-pos:50% 50%}
 body[data-season="summer"]{--bd-img:url("/bg/summer.webp");--bd-pos:50% 50%}
