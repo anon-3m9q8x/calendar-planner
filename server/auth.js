@@ -135,6 +135,25 @@ router.post('/login/verify', wrap(async (req, res) => {
   res.json({ verified: true });
 }));
 
+// ---- 登録済みパスキーの一覧・削除（ログイン中のみ）----
+router.get('/passkeys', wrap(async (req, res) => {
+  if (!req.userId) throw new HttpError(401, 'unauthorized', 'ログインが必要です');
+  const rows = await prisma.credential.findMany({ where: { ownerId: req.userId }, orderBy: { createdAt: 'asc' } });
+  res.json({ items: rows.map((c) => ({ id: c.id, createdAt: c.createdAt, lastUsedAt: c.updatedAt, transports: Array.isArray(c.transports) ? c.transports : [] })) });
+}));
+
+router.delete('/passkeys/:id', wrap(async (req, res) => {
+  if (!req.userId) throw new HttpError(401, 'unauthorized', 'ログインが必要です');
+  const cred = await prisma.credential.findFirst({ where: { id: req.params.id, ownerId: req.userId } });
+  if (!cred) throw new HttpError(404, 'not_found', '見つかりません');
+  // ログイン手段が無くならないように: 他のパスキーか Google 連携が残る場合だけ削除できる
+  const others = await prisma.credential.count({ where: { ownerId: req.userId, id: { not: cred.id } } });
+  const google = await prisma.googleIdentity.count({ where: { ownerId: req.userId } });
+  if (!others && !google) throw new HttpError(409, 'last_login_method', 'ログインできる手段が無くなるため削除できません。先に別のパスキーを追加するか、Google アカウントを連携してください');
+  await prisma.credential.delete({ where: { id: cred.id } });
+  res.status(204).end();
+}));
+
 router.post('/logout', wrap(async (req, res) => {
   if (req.sessionId) await prisma.session.deleteMany({ where: { id: req.sessionId } });
   res.clearCookie('sid', { path: '/' });

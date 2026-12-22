@@ -34,6 +34,8 @@ Settings { depPrep:int, arrPrep:int, buffer:int, sort:"fast"|"cheap"|"tr"|"walk"
 | POST /auth/login/options | 認証オプション |
 | POST /auth/login/verify `{response}` | ログイン |
 | POST /auth/logout | セッション破棄 |
+| GET /auth/passkeys | ログイン中のみ。登録済みパスキー `{items:[{id, createdAt, lastUsedAt, transports}]}` |
+| DELETE /auth/passkeys/:id | ログイン中のみ。自分のパスキーを削除 → 204。他のパスキーも Google 連携も無い場合は 409（ログイン手段が無くなるため） |
 
 ## データ
 | | |

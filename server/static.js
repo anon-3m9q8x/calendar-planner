@@ -21,8 +21,9 @@ export async function serveStatic(request, kv) {
   const ext = key.split('.').pop().toLowerCase();
   const etag = `"${(r.metadata && r.metadata.etag) || ''}"`;
   const h = new Headers({ ...SECURITY_HEADERS, 'Strict-Transport-Security': 'max-age=31536000; includeSubDomains', 'Content-Type': TYPES[ext] || 'application/octet-stream', ETag: etag });
-  if (key === '/index.html' || key === '/sw.js' || key === '/sw-push.js') h.set('Cache-Control', 'no-cache');
-  else h.set('Cache-Control', 'public, max-age=3600');
+  // 画面のコード（html/js/css 等）は毎回確認（ETag で変更が無ければ 304）。画像は 1 日
+  if (['html', 'js', 'css', 'webmanifest', 'json'].includes(ext)) h.set('Cache-Control', 'no-cache');
+  else h.set('Cache-Control', 'public, max-age=86400');
   if (key === '/sw.js') h.set('Service-Worker-Allowed', '/');
   if (request.headers.get('If-None-Match') === etag) return new Response(null, { status: 304, headers: h });
   return new Response(request.method === 'HEAD' ? null : r.value, { headers: h });

@@ -132,6 +132,40 @@
       '<button class="pill sm" data-gacct="link">連携する</button></div>';
     return body.indexOf('<div class="row"') === 0 ? body : '<div class="row" style="grid-template-columns:1fr"><span>Google アカウント</span>' + body + '</div>';
   });
+  /* ---------- 設定：パスキー（Face ID・指紋・画面ロックでログイン）---------- */
+  var PK = null, pkLoading = false;
+  function loadPK() {
+    if (pkLoading) return; pkLoading = true;
+    Api.get('/auth/passkeys', { noAuthRedirect: true }).then(function (r) { PK = r.items; }, function (e) { PK = { error: e.message }; })
+      .then(function () { pkLoading = false; if (window.App && App.route === 'prefs') App.render(); });
+  }
+  if (window.App && App.ext) App.ext.pkAcct = (function () {
+    var esc = App.util.esc, rows;
+    var fmt = function (s) { var d = new Date(s); return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate(); };
+    if (!PK) { loadPK(); rows = '<div class="row" style="grid-template-columns:1fr"><span class="sub">パスキーを確認しています…</span></div>'; }
+    else if (PK.error) rows = '<div class="row" style="grid-template-columns:1fr"><span class="bad">✕ ' + esc(PK.error) + '</span></div>';
+    else rows = PK.map(function (p, i) {
+      var where = p.transports.indexOf('internal') >= 0 ? 'この端末など' : p.transports.indexOf('hybrid') >= 0 ? '別の端末' : '';
+      return '<div class="row pk-row" style="grid-template-columns:minmax(0,1fr) auto"><span>パスキー ' + (i + 1) + ' <span class="sub">' + fmt(p.createdAt) + ' 登録' + (where ? '・' + where : '') + '</span></span>' +
+        '<button class="pill sm" data-pk="del" data-id="' + esc(p.id) + '" aria-label="パスキー ' + (i + 1) + ' を削除">削除</button></div>';
+    }).join('') || '<div class="row" style="grid-template-columns:1fr"><span class="sub">パスキーはまだありません。追加すると、Face ID・指紋・画面ロックだけでログインできます。</span></div>';
+    return rows + '<div class="row" style="grid-template-columns:1fr"><button class="pill sm fill pk-add" data-pk="add">＋ この端末のパスキーを追加</button></div>';
+  });
+
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('[data-pk]'); if (!b) return;
+    if (offline()) return toast('オフラインのため操作できません');
+    if (b.dataset.pk === 'add') {
+      b.disabled = true;
+      Api.register('').then(function () { toast('パスキーを追加しました。次からパスキーでログインできます'); PK = null; App.render(); },
+        function (e) { toast(e.message); }).then(function () { b.disabled = false; });
+    } else if (b.dataset.pk === 'del') {
+      if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'もう一度押すと削除'; return; }
+      Api.del('/auth/passkeys/' + encodeURIComponent(b.dataset.id), { noAuthRedirect: true })
+        .then(function () { toast('パスキーを削除しました'); PK = null; App.render(); }, function (e) { toast(e.message); });
+    }
+  });
+
   document.addEventListener('click', function (ev) {
     var b = ev.target.closest && ev.target.closest('[data-gacct]'); if (!b) return;
     var a = b.dataset.gacct;

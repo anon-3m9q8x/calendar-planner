@@ -194,7 +194,12 @@ input[type=number]{width:76px}
 #login{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:var(--bg)}
 .login-in{width:100%;max-width:380px;background:var(--surface);border:1px solid var(--line);padding:24px}
 .login-in h1{margin:0 0 12px;font-size:20px}
-.login-in .pill{width:100%;justify-content:center}
+.login-in .pill{width:100%;justify-content:center;min-height:48px;font-size:16px}
+.login-in a.pill{text-decoration:none}
+.login-in .pill.login-alt{background:transparent;color:var(--fg);border-color:var(--fg);box-shadow:none}
+.login-in .login-or{text-align:center;margin:12px 0}
+.login-in .login-hint{margin-top:14px}
+.pk-add{width:100%;justify-content:center}
 .fgrid{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
 .fgrid input:not([type=checkbox]),.fgrid select{flex:1 1 140px;min-width:0}
 /* スマホで入力欄を押したときに画面が拡大されないよう、入力欄の文字は16px以上にする（iOS は16px未満で自動拡大する） */
@@ -672,6 +677,7 @@ function vHelp(){return App.ext.help?App.ext.help():'<p class="stmt">説明を�
 function vPrefs(){
   /* アカウント：Google アカウントの連携（offline.js）とログアウトをひとつにまとめる */
   const gacct=(()=>{try{return App.ext.gAcct?App.ext.gAcct():''}catch(e){console.error(e);return ''}})();
+  const pkacct=(()=>{try{return App.ext.pkAcct?App.ext.pkAcct():''}catch(e){console.error(e);return ''}})();
   return `<p class="stmt">設定。</p>
 
   <section id="marks">${head('印',markList().length+'個')}<div class="mkedit">${markList().length?'':'<div class="row dim" style="grid-template-columns:1fr"><span>印はありません。「＋ 印を追加」か「最初の状態に戻す」で作れます。</span></div>'}${markList().map((x,i,L)=>`<div class="mkrow" data-k="${x.k}">
@@ -687,7 +693,7 @@ function vPrefs(){
     <div class="btns" style="margin-top:10px"><button class="pill sm fill" data-act="avadd" data-d="${TODAY}">＋ 記念日を追加</button></div></section>
 
   ${App.ext.prefs.map(fn=>{try{return fn()}catch(e){console.error(e);return ''}}).join('')}
-  <section>${head('アカウント','')}<div class="rows">${gacct}<div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span>この端末からログアウト</span><button class="pill sm" data-act="logout">ログアウト</button></div></div></section>`;
+  <section>${head('アカウント','')}<div class="rows">${pkacct}${gacct}<div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span>この端末からログアウト</span><button class="pill sm" data-act="logout">ログアウト</button></div></div></section>`;
 }
 
 /* ---------- detail pane ---------- */
@@ -1043,12 +1049,18 @@ function showLogin(st){
     $('login').innerHTML=LART()+'<div class="login-in"><h1>カレンダー</h1><p class="sub">確認しています…</p></div>';
     Api.get('/auth/google/config',{noAuthRedirect:true}).then(c=>c,()=>({enabled:false,linked:false})).then(g=>{
       let body;
-      if(g.enabled&&g.linked) body=`<p class="sub">連携済みの Google アカウントでログインします。</p>
-        <a class="pill fill" href="/api/v1/pub/google/start?mode=login" style="width:100%;justify-content:center;min-height:44px">Google でログイン</a>`;
+      if(g.enabled&&g.linked) body=s.registered?
+        `<p class="sub">Face ID・指紋・画面ロックでログインできます。</p>
+        <button class="pill fill" data-act="login">パスキーでログイン</button>
+        <p class="sub login-or">または</p>
+        <a class="pill login-alt" href="/api/v1/pub/google/start?mode=login">Google でログイン</a>`:
+        `<p class="sub">連携済みの Google アカウントでログインします。</p>
+        <a class="pill fill" href="/api/v1/pub/google/start?mode=login">Google でログイン</a>
+        <p class="sub login-hint">ログイン後、設定の「アカウント」でパスキーを追加すると、次から Face ID などだけで入れます。</p>`;
       else if(g.enabled) body=`<p class="sub">初回設定です。サーバーに設定したセットアップ用トークンを入力し、使う Google アカウントを選んでください。選んだアカウントだけがログインできるようになります。</p>
         <label class="lbl" for="setupTok">セットアップ用トークン</label><input type="password" id="setupTok" autocomplete="off" style="width:100%;margin:6px 0 14px">
         <button class="pill fill" data-act="gsetup" style="width:100%;justify-content:center;min-height:44px">Google で初回設定</button>`;
-      else body=`<p class="warn">Google ログインがサーバーで未設定です。Render の環境変数に GOOGLE_CLIENT_ID と GOOGLE_CLIENT_SECRET を設定すると使えるようになります。</p>`+(s.registered?
+      else body=`<p class="warn">Google ログインがサーバーで未設定です。Cloudflare のシークレットに GOOGLE_CLIENT_ID と GOOGLE_CLIENT_SECRET を設定すると使えるようになります。</p>`+(s.registered?
         `<p class="sub">それまでは登録済みのパスキーでログインできます。</p><button class="pill" data-act="login">パスキーでログイン</button>`:
         `<p class="sub">それまではパスキーで初回登録できます。</p><label class="lbl" for="setupTok">セットアップ用トークン</label><input type="password" id="setupTok" autocomplete="off" style="width:100%;margin:6px 0 14px">
          <button class="pill" data-act="register">パスキーを登録</button>`);
