@@ -3,7 +3,9 @@
         春＝桜と青空 / 夏＝向日葵と海 / 秋＝紅葉と夕日 / 冬＝雪の針葉樹
    中 = 文字を読みやすくする幕（昼は明るく、夜は暗く）と、ゆっくり舞う花びら・紅葉・雪
    手前 = 粒子・周辺減光（CSS）
-   機能には触れない。#main の data-month と App.route を見て、body の data-season / data-route を付け替えるだけ。 */
+   機能には触れない。#main の data-month と App.route を見て、body の data-season / data-route を付け替えるだけ。
+   スマホ（幅720px以下）では、下部メニュー（今日・月・日・週・年・その他）を移るたびに風景が左右に流れる。
+   風景を「そのまま」「左右反転」の順に並べて継ぎ目のない帯にし、6つのメニューで帯をちょうど一周する。 */
 (function () {
   'use strict';
   var SEASON = { 12: 'winter', 1: 'winter', 2: 'winter', 3: 'spring', 4: 'spring', 5: 'spring', 6: 'summer', 7: 'summer', 8: 'summer', 9: 'autumn', 10: 'autumn', 11: 'autumn' };
@@ -57,7 +59,7 @@
   // 版画の網点（風景の上にだけ重ねる）
   var host = document.createElement('div');
   host.className = 'bd'; host.setAttribute('aria-hidden', 'true');
-  host.innerHTML = '<div class="bd-sky"></div><div class="bd-photo"></div><div class="bd-veil"></div><div class="bd-fall"></div><div class="bd-fiber"></div>';
+  host.innerHTML = '<div class="bd-sky"></div><div class="bd-photo"></div><div class="bd-pan"><i></i><i class="m"></i><i></i><i class="m"></i><i></i><i class="m"></i></div><div class="bd-veil"></div><div class="bd-fall"></div><div class="bd-fiber"></div>';
   document.body.insertBefore(host, document.body.firstChild);
   var fall = host.querySelector('.bd-fall'), cur = '';
 
@@ -72,6 +74,51 @@
     }
   }
   update();
+
+  /* ---------- スマホ：メニュー移動で風景を左右に流す（6メニューで一周）---------- */
+  var pan = host.querySelector('.bd-pan'), STEPS = 6, pos = null, snapT = 0;
+  var mobile = window.matchMedia ? matchMedia('(max-width:720px)') : { matches: false };
+  var still = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  function tabIndex() {
+    var nav = document.getElementById('bnav'); if (!nav) return 0;
+    var bs = nav.querySelectorAll('button');
+    for (var i = 0; i < bs.length; i++) if (bs[i].getAttribute('aria-current') === 'page') return i;
+    return STEPS - 1; // 連携・分析・使い方など「その他」から開く画面
+  }
+  function place(p, animate) {
+    var tile = pan.firstChild.offsetWidth; if (!tile) return;
+    // 今日は風景の中央から。帯の2周目から始めて、どちら向きに回っても帯の端が見えないようにする
+    var base = -(tile - innerWidth) / 2 - 2 * tile;
+    pan.style.transition = animate && !still.matches ? '' : 'none';
+    pan.style.transform = 'translate3d(' + (base - p * (2 * tile / STEPS)).toFixed(1) + 'px,0,0)';
+  }
+  function panTo(target) {
+    if (!mobile.matches) return;
+    var t = typeof target === 'number' ? target : tabIndex();
+    if (pos === null) { pos = t; place(pos, false); return; }
+    var d = ((t - pos) % STEPS + STEPS + STEPS / 2) % STEPS - STEPS / 2; // 近い向きに回る（-3〜+2）
+    if (!d) return;
+    pos += d; place(pos, true);
+    // 帯の範囲に戻す（一周ずれた位置は見た目が同じなので、動きが終わってから瞬時に戻す）
+    clearTimeout(snapT);
+    snapT = setTimeout(function () { var n = ((pos % STEPS) + STEPS) % STEPS; if (n !== pos) { pos = n; place(pos, false); } }, 900);
+  }
+  var bnav = document.getElementById('bnav'), sheetHost = document.getElementById('sheetHost'), menuOpen = false;
+  if (bnav && window.MutationObserver) new MutationObserver(function () { if (!menuOpen) panTo(); }).observe(bnav, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-current'] });
+  // 押した瞬間に動かす。「その他」はメニューが開くだけなので、押した時点で最後（一周の終わり）まで動かす
+  if (bnav) bnav.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('button'); if (!b) return;
+    var i = Array.prototype.indexOf.call(bnav.querySelectorAll('button'), b); if (i < 0) return;
+    menuOpen = b.dataset.act === 'menu';
+    panTo(i);
+  });
+  // 「その他」のメニューを閉じたら、今いる画面の位置に戻す（メニューから画面を選んだ場合はその画面の位置）
+  if (sheetHost && window.MutationObserver) new MutationObserver(function () {
+    if (menuOpen && !sheetHost.firstChild) { menuOpen = false; setTimeout(panTo, 60); }
+  }).observe(sheetHost, { childList: true });
+  window.addEventListener('resize', function () { if (mobile.matches && pos !== null) place(pos, false); else if (mobile.matches) panTo(); });
+  panTo();
+
   var main = document.getElementById('main');
   if (main && window.MutationObserver) new MutationObserver(update).observe(main, { attributes: true, attributeFilter: ['data-month'], childList: true });
   window.addEventListener('hashchange', update);
