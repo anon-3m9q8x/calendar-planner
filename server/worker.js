@@ -31,14 +31,8 @@ app.listen(PORT);
 const http = httpServerHandler({ port: PORT });
 
 export default {
-  async fetch(req, e, ctx) {
+  fetch(req, e, ctx) {
     const p = new URL(req.url).pathname;
-    // 移行用（一時的）: Render の DB から D1 へコピー。MIGRATE_KEY が設定されている間だけ有効
-    if (p === '/_migrate' && req.method === 'POST' && e.MIGRATE_KEY && e.HYPERDRIVE) {
-      if (req.headers.get('x-migrate-key') !== e.MIGRATE_KEY) return new Response('forbidden', { status: 403 });
-      const { migrateFromPostgres } = await import('./migrate.js');
-      return Response.json(await migrateFromPostgres(e));
-    }
     if (p === '/healthz' || p === '/api' || p.startsWith('/api/')) return http.fetch(req, e, ctx);
     return serveStatic(req, e.STATIC);
   },
