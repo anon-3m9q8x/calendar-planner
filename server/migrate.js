@@ -23,9 +23,8 @@ export async function migrateFromPostgres(env) {
       for (const m of models) {
         const { rows } = await src.query(`select * from "${m.name}"`);
         const delegate = db[m.name[0].toLowerCase() + m.name.slice(1)];
-        const already = await delegate.count();
-        if (already) { out.push({ table: m.name, src: rows.length, skipped: `dest has ${already}` }); continue; }
-        let n = 0;
+        // 何度実行してもよいように、既にある行は飛ばす。通知は移行中に定期処理が作った分を Render の内容で上書きする
+        let n = 0, dup = 0;
         for (const r of rows) {
           const data = {};
           for (const f of m.fields) {
@@ -36,10 +35,17 @@ export async function migrateFromPostgres(env) {
             if (v === null && f.type === 'Json') v = f.isRequired ? [] : Prisma.DbNull;
             data[f.name] = v;
           }
-          await delegate.create({ data });
-          n++;
+          try {
+            if (m.name === 'Notification') {
+              const { id, ...rest } = data;
+              await delegate.upsert({ where: { ownerId_dedupeKey: { ownerId: data.ownerId, dedupeKey: data.dedupeKey } }, create: data, update: rest });
+            } else await delegate.create({ data });
+            n++;
+          } catch (e) {
+            if (e && e.code === 'P2002') dup++; else throw e;
+          }
         }
-        out.push({ table: m.name, src: rows.length, copied: n });
+        out.push({ table: m.name, src: rows.length, copied: n, existed: dup });
       }
     } catch (e) {
       out.push({ error: String(e && e.message).slice(0, 500) });
