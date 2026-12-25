@@ -42,22 +42,23 @@
   function box(d, always, list) {
     const w = on(d); if (!w && !always) return '';
     const t = tag(d);
-    return `<div class="wk-box ${w && w.s ? '' : 'wk-none'}" role="group" aria-label="勤務時間"><span class="wk-h">勤務</span><span class="wk-t">${w && w.s ? label(w) : w ? '休み' : 'なし'}${w && w.co ? `<span class="wk-co">${esc(w.co)}</span>` : ''}${t ? `<small>${t}</small>` : ''}</span><button class="pill sm" data-wk="day" data-d="${d}" ${list ? `data-list="${d}"` : ''} aria-label="${jd(d)}の勤務を${w ? '変更' : '登録'}">${w ? '変更' : '登録'}</button></div>`;
+    return `<div class="wk-box ${w && w.s ? '' : 'wk-none'}" role="group" aria-label="勤務時間"><span class="wk-h">勤務</span><span class="wk-t">${w && w.s ? label(w) : w ? '休み' : 'なし'}${t ? `<small>${t}</small>` : ''}${w && w.co ? `<span class="wk-co">${esc(w.co)}</span>` : ''}</span><button class="pill sm" data-wk="day" data-d="${d}" ${list ? `data-list="${d}"` : ''} aria-label="${jd(d)}の勤務を${w ? '変更' : '登録'}">${w ? '変更' : '登録'}</button></div>`;
   }
-  /* 月表示のマス。勤務のある月は、休みの日も同じ高さを空けて予定の棒線の位置をそろえる */
+  /* 月表示のマス。勤務のある月は、休みの日も同じ高さを空けて予定の棒線の位置をそろえる。
+     企業名のある月は2行（時間／企業名） */
   let memo = null;
   function cell(d) {
     const k = ymOf(d);
-    if (!memo || memo.k !== k) { memo = { k, any: daysOf(k).some(on) }; setTimeout(() => { memo = null; }, 0); }
+    if (!memo || memo.k !== k) { const ws = daysOf(k).map(on).filter(Boolean); memo = { k, any: ws.length > 0, two: ws.some(w => w.co) }; setTimeout(() => { memo = null; }, 0); }
     if (!memo.any) return '';
-    const w = on(d);
-    return !w ? '<div class="wk-c" aria-hidden="true"></div>' : w.off ? '<div class="wk-c wk-off">休み</div>'
-      : `<div class="wk-c wk-on" title="${full(w)}" aria-label="${full(w)}"><span class="wk-l">${w.co ? short(w) + ' ' + coS(w) : '勤務 ' + label(w)}</span><span class="wk-s">${short(w)}</span></div>`;
+    const w = on(d), two = memo.two ? ' wk-two' : '';
+    return !w ? `<div class="wk-c${two}" aria-hidden="true"></div>` : w.off ? `<div class="wk-c wk-off${two}">休み</div>`
+      : `<div class="wk-c wk-on${two}" title="${full(w)}" aria-label="${full(w)}"><span class="wk-l">勤務 ${label(w)}</span><span class="wk-s">${short(w)}</span>${w.co ? `<span class="wk-cn">${coS(w)}</span>` : ''}</div>`;
   }
   /* 日・週表示：「終日」とは別の行 */
   function gridRow(days) {
     if (!days.some(on)) return '';
-    return `<div class="tg-all tg-wk"><div>勤務</div>${days.map(d => { const w = on(d); return `<div>${w ? `<button data-wk="day" data-d="${d}" class="${w.off ? 'wk-off' : ''}" title="${w.off ? '' : full(w)}" aria-label="${jd(d)} ${w.off ? '勤務 休み' : full(w)}">${w.off ? '休み' : days.length > 1 ? short(w) + (w.co ? `<span class="wk-wco">${coS(w)}</span>` : '') : label(w) + (w.co ? '　' + esc(w.co) : '') + (tag(d) ? '　' + tag(d) : '')}</button>` : ''}</div>`; }).join('')}</div>`;
+    return `<div class="tg-all tg-wk"><div>勤務</div>${days.map(d => { const w = on(d); return `<div>${w ? `<button data-wk="day" data-d="${d}" class="${w.off ? 'wk-off' : ''}" title="${w.off ? '' : full(w)}" aria-label="${jd(d)} ${w.off ? '勤務 休み' : full(w)}">${w.off ? '休み' : days.length > 1 ? short(w) + (w.co ? `<span class="wk-wco">${coS(w)}</span>` : '') : label(w) + (tag(d) ? '　' + tag(d) : '') + (w.co ? `<span class="wk-wco">${esc(w.co)}</span>` : '')}</button>` : ''}</div>`; }).join('')}</div>`;
   }
   /* 時間軸の背景に敷く帯（押せない）。日をまたぐ勤務は翌日の朝にも続きを出す */
   function band(d, H) {
