@@ -12,6 +12,7 @@ import * as modGoogle from './mods/google.js';
 import * as modIntegrations from './mods/integrations.js';
 import * as modNotify from './mods/notify.js';
 import * as modTravel from './mods/travel.js';
+import * as modWork from './mods/work.js';
 
 export const PORT = Number(process.env.PORT) || 3000;
 const isProd = process.env.NODE_ENV === 'production';
@@ -61,7 +62,7 @@ app.use((_req, res, next) => {
 // ctx.priv  : ログイン必須・CSRF 検査済みのルーター（/api/v1 配下）
 // ctx.cron  : 1分ごとに呼ばれる定期処理を登録（Node では setInterval、Workers では Cron Trigger から呼ぶ）
 // 新しいモジュールを追加したら下の MODS にも加える（Workers ではフォルダを読めないため）
-const MODS = [modActuals, modAnniversaries, modDaytodos, modGoogle, modIntegrations, modNotify, modTravel];
+const MODS = [modActuals, modAnniversaries, modDaytodos, modGoogle, modIntegrations, modNotify, modTravel, modWork];
 const pub = express.Router(), authExt = express.Router(), priv = express.Router();
 export const cronJobs = [];
 pub.use(express.json({ limit: '200kb', verify: (req, _res, buf) => { req.rawBody = buf; } }));

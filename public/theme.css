@@ -545,3 +545,35 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 .mcell .me{color:var(--fg);font-weight:600}
 .mcell .wd,.mcell>span:first-child{font-weight:700}
 .nav .foot button:not(.pill){font-weight:600}
+
+/* ---------- 勤務時間（予定・終日とは別枠） ---------- */
+.wk-box{display:flex;align-items:center;gap:12px;margin:0 0 16px;padding:6px 10px;border:1px solid color-mix(in srgb,var(--c-work) 45%,var(--line));border-left:4px solid var(--c-work);border-radius:6px;background:color-mix(in srgb,var(--c-work) 14%,var(--surface));text-shadow:none}
+.rows .wk-box,.side .wk-box{margin:8px 0}
+.wk-box .wk-h{font-size:12px;font-weight:700;color:var(--c-work);letter-spacing:.08em}
+.wk-box .wk-t{flex:1;min-width:0;font-weight:700}
+.wk-box small{margin-left:8px;font-size:12px;font-weight:500;color:var(--sub)}
+.wk-box.wk-none{background:var(--surface);border-color:var(--line)}
+.wk-box.wk-none .wk-t{font-weight:500;color:var(--sub)}
+.wk-c{flex:none;height:17px;padding:0 4px;border-radius:3px;font:700 11px/17px var(--font);white-space:nowrap;overflow:hidden;text-shadow:none}
+.wk-c.wk-on{background:color-mix(in srgb,var(--c-work) 20%,var(--surface));color:var(--c-work)}
+.wk-c.wk-off{color:var(--sub);background:var(--mute)}
+.mcell .wk-c span{font-size:inherit}
+.mcell .wk-c .wk-s{display:none}
+@media (max-width:1300px){.mcell .wk-c .wk-l{display:none}.mcell .wk-c .wk-s{display:block}}
+@media (max-width:720px){.wk-c{padding:0 1px;font-size:10px;text-align:center}}
+.tg-all.tg-wk{background:color-mix(in srgb,var(--c-work) 14%,var(--surface));text-shadow:none;border-bottom:0}
+.tg-wk button{color:var(--c-work);text-decoration:none}
+.tg-wk button.wk-off{color:var(--sub)}
+.tg-multi .tg-wk > div{padding-inline:2px}
+.wk-band{position:absolute;left:0;right:0;pointer-events:none;background:color-mix(in srgb,var(--c-work) 13%,transparent);border-left:3px solid color-mix(in srgb,var(--c-work) 60%,transparent)}
+.wk-old{margin-top:10px}.wk-old summary{cursor:pointer;min-height:36px;color:var(--sub)}
+.wk-nav{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px}
+.wk-sum{margin:0 0 4px}
+.wk-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.wk-wd{text-align:center;font-size:12px;font-weight:700}
+.wk-wd.hol,.wk-d.hol b{color:var(--accent)}.wk-wd.sat,.wk-d.sat b{color:var(--c-work)}
+.wk-d{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:46px;border:1px solid var(--line);border-radius:6px;color:var(--sub);line-height:1.25;overflow:hidden}
+.wk-d small{font-size:11px;white-space:nowrap}
+.wk-d.on{background:color-mix(in srgb,var(--c-work) 22%,var(--surface));color:var(--fg)}
+.wk-d.on small{font-weight:700}
+.wk-d.ex{box-shadow:inset 0 0 0 2px var(--fg)}

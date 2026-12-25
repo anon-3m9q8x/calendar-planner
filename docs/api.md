@@ -87,6 +87,14 @@ Settings { depPrep:int, arrPrep:int, buffer:int, sort:"fast"|"cheap"|"tr"|"walk"
 
 2月29日はうるう年以外は2月28日に表示する（クライアント側）。
 
+## 勤務時間（work）
+
+`/bootstrap` の `settings.work` で返る。`{ months: { "YYYY-MM": { s, e, hol } }, days: { "YYYY-MM-DD": {off:true} | {on:true} | {s,e} } }`
+
+- `months` は月ごとの基本。`hol: true` なら土日祝は休み。`days` は日ごとの指定で、`months` より優先（`on` は月の時間で勤務）
+- `e` が `s` より前なら翌日までの勤務。祝日の判定はクライアント側
+- `PUT /work` … `{ months?, days? }` の渡した月・日だけを差し替えて全体を返す。`null` で削除（月を消すとその月の `days` も消える）。一度に36か月・100日まで
+
 ## 印（mark）
 
 - Event / Series / ex の `mark` は空文字（印なし）か、英小文字で始まる16文字以内のキー。

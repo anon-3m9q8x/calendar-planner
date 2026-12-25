@@ -287,7 +287,7 @@ function setData(b){
   PLC=(b.places||[]).slice(); RLIST=(b.routes||[]).slice();
   ROUTES={}; RLIST.forEach(r=>{const k=r.a+'|'+r.b;(ROUTES[k]=ROUTES[k]||[]).push({mode:r.mode,min:r.min,tr:r.tr||0,walk:r.walk||0,fare:r.fare==null?null:r.fare,freq:r.freq||0})});
   PLACES=PLC.map(p=>p.name); DTODO=(b.daytodos||[]).slice(); ANV=(b.annivs||[]).slice();
-  if(b.settings){['depPrep','arrPrep','buffer','sort'].forEach(k=>{if(b.settings[k]!=null)S[k]=b.settings[k]});S.marks=Array.isArray(b.settings.marks)?b.settings.marks:null}
+  if(b.settings){['depPrep','arrPrep','buffer','sort'].forEach(k=>{if(b.settings[k]!=null)S[k]=b.settings[k]});S.marks=Array.isArray(b.settings.marks)?b.settings.marks:null;{const w=b.settings.work||{};S.work={months:Object.assign({},w.months),days:Object.assign({},w.days)}}}
   buildMK();
   if(b.cursor!=null) CURSOR=b.cursor;
   LOADED=true;
@@ -326,7 +326,7 @@ function offline(){return !navigator.onLine}
 /* オフライン中の変更は api.js → offline.js で IndexedDB の送信待ちに入る（拒否しない） */
 function refuseOffline(){return false}
 const QN=()=>window.OfflineQ?OfflineQ.count():0;
-function snap(){return {events:STORE,series:SERIES,places:PLC,routes:RLIST,daytodos:DTODO,annivs:ANV,settings:{depPrep:S.depPrep,arrPrep:S.arrPrep,buffer:S.buffer,sort:S.sort,marks:S.marks},cursor:CURSOR}}
+function snap(){return {events:STORE,series:SERIES,places:PLC,routes:RLIST,daytodos:DTODO,annivs:ANV,settings:{depPrep:S.depPrep,arrPrep:S.arrPrep,buffer:S.buffer,sort:S.sort,marks:S.marks,work:S.work},cursor:CURSOR}}
 function saveSnap(){if(window.OfflineQ&&LOADED)OfflineQ.saveSnap(snap())}
 function errMsg(err){
   if(err&&err.status===409) return '別の端末で更新されています。最新の内容を読み込みました';
@@ -591,6 +591,7 @@ function vToday(){
   else if(nextEv) stmt=`次は ${nextEv.s} の${esc(nextEv.t)}。`;
   return `<div class="himekuri">${padHtml(TODAY)}<p class="stmt"><span class="hm-now">${f(NOW)}<small>現在</small></span>${stmt}</p></div>
   ${(n=>n.length?`<section>${head('記念日','今日から30日以内')}<div class="rows">${n.map(x=>`<button class="row av-row ${x.k===0?'av-today':''}" data-act="avedit" data-id="${esc(x.a.id)}" data-d="${x.d}" style="grid-template-columns:104px minmax(0,1fr) auto"><span>${x.k===0?'<b class="acc">今日</b>':jd(x.d).replace(/^\d+年/,'')}</span><span>${avLabel(x.a,x.d)}</span><span class="r sub">${x.k===0?'':'あと'+x.k+'日'}</span></button>`).join('')}</div></section>`:'')(annivNext(30))}
+  ${Work.box(TODAY)}
   <section>${head('今日の予定',evOn(TODAY).filter(live).length+'件')}${adBox(evOn(TODAY).filter(e=>live(e)&&e.allDay),TODAY,evRow)}<div class="rows">${evOn(TODAY).length?'':'<div class="row dim" style="grid-template-columns:1fr"><span>今日の予定はありません。「＋ 追加」から登録できます。</span></div>'}${
     /* 予定・登録した移動・空き時間を時刻順に並べる */
     withGaps(evOn(TODAY).filter(e=>live(e)&&!e.allDay).map(e=>({k:'ev',s:m(e.s),ev:e})).concat(trvItems(TODAY).filter(t=>live(t.ev))).concat(bl.filter(b=>b.k==='move'||b.k==='na')).sort((x,y)=>x.s-y.s||(x.k==='ev'?-1:1))).map(b=>b.k==='ev'?evRow(b.ev,TODAY):b.k==='trv'?trvRow(b,TODAY):b.k==='gap'?gapRow(b,TODAY):
@@ -614,7 +615,7 @@ function vCalendar(){
       return `<button class="ym" data-act="month" data-d="${ds(new Date(x.getFullYear(),mo,1))}"><b>${mo+1}月</b>${'<span></span>'.repeat(off)}${Array.from({length:n},(_,i)=>{const d=ds(new Date(x.getFullYear(),mo,i+1)), has=evOn(d).some(e=>e.cat!=='work');return `<span class="${d===TODAY?'today':''} ${has?'has':''} ${dayCls(d)}">${i+1}</span>`}).join('')}</button>`}).join('')}</div><p class="note">太字は勤務以外の予定がある日。</p>`;
   } else {
     title=jd(c)+' から14日間';
-    body=`<div class="rows" style="border-top:1px solid var(--fg)">${Array.from({length:14},(_,i)=>{const d=addD(c,i),es=evOn(d),av=annivOn(d);return es.length||av.length?`<div class="row" style="grid-template-columns:1fr"><span class="lbl ${d===TODAY?'acc':''}">${jd(d)}${d===TODAY?'　今日':''}</span></div>`+av.map(a=>`<button class="row av-row" data-act="avedit" data-id="${esc(a.id)}" data-d="${d}"><span>毎年</span><span>${avLabel(a,d)}</span><span class="sub pl"></span><span class="r sub">${AVK[a.kind]?AVK[a.kind][1]:''}</span></button>`).join('')+adBox(es.filter(e=>e.allDay),d,evRow)+withTrv(es.filter(e=>!e.allDay),d).map(x=>x.k==='ev'?evRow(x.ev,d):x.k==='gap'?gapRow(x,d):trvRow(x,d)).join(''):''}).join('')||'<div class="row dim" style="grid-template-columns:1fr"><span>この14日間に予定はありません。「＋ 追加」から登録できます。</span></div>'}</div>`;
+    body=`<div class="rows" style="border-top:1px solid var(--fg)">${Array.from({length:14},(_,i)=>{const d=addD(c,i),es=evOn(d),av=annivOn(d);return es.length||av.length||Work.on(d)?`<div class="row" style="grid-template-columns:1fr"><span class="lbl ${d===TODAY?'acc':''}">${jd(d)}${d===TODAY?'　今日':''}</span></div>`+Work.box(d)+av.map(a=>`<button class="row av-row" data-act="avedit" data-id="${esc(a.id)}" data-d="${d}"><span>毎年</span><span>${avLabel(a,d)}</span><span class="sub pl"></span><span class="r sub">${AVK[a.kind]?AVK[a.kind][1]:''}</span></button>`).join('')+adBox(es.filter(e=>e.allDay),d,evRow)+withTrv(es.filter(e=>!e.allDay),d).map(x=>x.k==='ev'?evRow(x.ev,d):x.k==='gap'?gapRow(x,d):trvRow(x,d)).join(''):''}).join('')||'<div class="row dim" style="grid-template-columns:1fr"><span>この14日間に予定はありません。「＋ 追加」から登録できます。</span></div>'}</div>`;
   }
   const VS=[['month','月'],['day','日'],['week','週'],['year','年'],['agenda','一覧']];
   return `<div class="cal-bar"><div class="btns"><button class="pill sm" data-act="step" data-n="-1" aria-label="前へ">←</button><button class="pill sm" data-act="step" data-n="0">今日</button><button class="pill sm" data-act="step" data-n="1" aria-label="次へ">→</button><span class="em" id="calTitle">${title}</span></div>
@@ -624,7 +625,7 @@ function monthBlock(y,mo){
   const f0=new Date(y,mo,1), Y=f0.getFullYear(), M=f0.getMonth(), n=new Date(Y,M+1,0).getDate(), off=f0.getDay();
   return `<section class="mblk" data-m="${ds(f0)}"><h3 class="mh">${Y}年${M+1}月</h3><div class="mgrid">${'<div class="mcell blank" aria-hidden="true"></div>'.repeat(off)}${Array.from({length:n},(_,i)=>{const d=ds(new Date(Y,M,i+1)),es=evOn(d).filter(e=>e.st!=='cancelled').sort((a,b)=>!!spanOf(b)-!!spanOf(a)),MW=trvWarns(d),av=annivOn(d),avn=Math.min(av.length,2),evn=3-avn,ns=es.filter(spanOf).length,more=Math.max(0,es.length-ns-Math.max(0,evn-ns))+av.length-avn;
     /* 日付のマス・マス内の予定を押すと、その日の予定一覧（詳細欄／スマホは下のシート） */
-    return `<div class="mcell ${d===TODAY?'today':''} ${dayCls(d)}" data-act="newday" data-d="${d}"><button class="d" data-act="newday" data-d="${d}" aria-label="${jd(d)}${holiday(d)?' '+holiday(d):''}の予定一覧（${es.length}件）">${i+1}${holiday(d)?`<small class="hn">${holiday(d)}</small>`:''}${(k=>k?`<small class="tdc">☐${k}</small>`:'')(todosOn(d).filter(t=>!t.done).length)}</button>${es.filter(spanOf).map(e=>spanMe(e,d)).join('')}${av.slice(0,avn).map(a=>`<button class="me av-me" data-act="day" data-d="${d}">${avIcon(a)}${esc(a.title)}</button>`).join('')}${es.filter(e=>!spanOf(e)).slice(0,Math.max(0,evn-es.filter(spanOf).length)).map(e=>spanOf(e)?spanMe(e,d):`<button class="me ${MW[e.id]?'trv-me':''}" data-act="sel" data-d="${d}" data-id="${e.id}">${MW[e.id]?'<span class="trv-ic">▲</span>':''}<i class="dot ${e.cat}"></i>${mkHtml(e)}${e.allDay?'':e.s+' '}${esc(e.t)}</button>`).join('')}${more>0?`<button class="me sub" data-act="day" data-d="${d}">ほか${more}件</button>`:''}</div>`}).join('')}</div></section>`;
+    return `<div class="mcell ${d===TODAY?'today':''} ${dayCls(d)}" data-act="newday" data-d="${d}"><button class="d" data-act="newday" data-d="${d}" aria-label="${jd(d)}${holiday(d)?' '+holiday(d):''}の予定一覧（${es.length}件）">${i+1}${holiday(d)?`<small class="hn">${holiday(d)}</small>`:''}${(k=>k?`<small class="tdc">☐${k}</small>`:'')(todosOn(d).filter(t=>!t.done).length)}</button>${Work.cell(d)}${es.filter(spanOf).map(e=>spanMe(e,d)).join('')}${av.slice(0,avn).map(a=>`<button class="me av-me" data-act="day" data-d="${d}">${avIcon(a)}${esc(a.title)}</button>`).join('')}${es.filter(e=>!spanOf(e)).slice(0,Math.max(0,evn-es.filter(spanOf).length)).map(e=>spanOf(e)?spanMe(e,d):`<button class="me ${MW[e.id]?'trv-me':''}" data-act="sel" data-d="${d}" data-id="${e.id}">${MW[e.id]?'<span class="trv-ic">▲</span>':''}<i class="dot ${e.cat}"></i>${mkHtml(e)}${e.allDay?'':e.s+' '}${esc(e.t)}</button>`).join('')}${more>0?`<button class="me sub" data-act="day" data-d="${d}">ほか${more}件</button>`:''}</div>`}).join('')}</div></section>`;
 }
 /* 複数日に続く予定（タイトル末尾が「（i/n日目）」）は月表示で棒線にし、文字は開始日と終了日だけに出す */
 function spanOf(e){const r=/（(\d+)\/(\d+)日目）$/.exec(e.t||'');return r&&+r[2]>1?{i:+r[1],n:+r[2],t:e.t.slice(0,r.index)}:null}
@@ -649,7 +650,7 @@ function msScroll(el){
 function grid(days){
   const H=40/60;
   return `<div class="tg ${days.length>1?'tg-multi':''}" style="--n:${days.length}"><div class="tg-head"><div></div>${days.map(d=>`<button class="${d===TODAY?'today':''} ${dayCls(d)}" data-act="newday" aria-label="${jd(d)}${holiday(d)?' '+holiday(d):''}に予定を作成" title="${holiday(d)}" data-d="${d}">${WD[pd(d).getDay()]} ${pd(d).getDate()}</button>`).join('')}</div>
-  <div class="tg-all"><div>終日</div>${days.map(d=>`<div>${annivOn(d).map(a=>`<button class="av-b" data-act="avedit" data-id="${esc(a.id)}" data-d="${d}">${avIcon(a)}${esc(a.title)}</button>`).concat(evOn(d).filter(e=>e.allDay).map(e=>`<button data-act="sel" data-d="${d}" data-id="${e.id}">${esc(e.t)}</button>`)).join('、')}</div>`).join('')}</div>
+  ${Work.gridRow(days)}<div class="tg-all"><div>終日</div>${days.map(d=>`<div>${annivOn(d).map(a=>`<button class="av-b" data-act="avedit" data-id="${esc(a.id)}" data-d="${d}">${avIcon(a)}${esc(a.title)}</button>`).concat(evOn(d).filter(e=>e.allDay).map(e=>`<button data-act="sel" data-d="${d}" data-id="${e.id}">${esc(e.t)}</button>`)).join('、')}</div>`).join('')}</div>
   <div class="tg-scroll" id="tgs"><div class="tg-body"><div class="hours">${Array.from({length:23},(_,i)=>`<span style="top:${(i+1)*40}px">${i+1}:00</span>`).join('')}</div>
   ${days.map(d=>{
     const der=blocks(d).filter(b=>b.k!=='free'&&b.k!=='event').map(b=>`<button class="b k-${b.k}" ${b.to?`data-act="sel" data-d="${d}" data-id="${b.to}"`:'tabindex="-1"'} style="top:${b.s*H}px;height:${(b.e-b.s)*H}px" title="${f(b.s)}–${f(b.e)} ${esc(b.t)}">${b.e-b.s>=20?(b.k==='move'?f(b.s)+' → '+esc(b.p.mode):esc(b.t)):''}</button>`).join('');
@@ -661,8 +662,8 @@ function grid(days){
     const gap=withTrv(evOn(d),d).filter(x=>x.k==='gap').map(g=>`<button class="b k-gap" data-act="gapadd" data-d="${d}" data-s="${(gapFree(g)||g).s}" data-e="${(gapFree(g)||g).e}" style="top:${g.s*H}px;height:${(g.e-g.s)*H}px" title="空き ${dur(g.e-g.s)}（押すとこの空き時間に予定を追加）" aria-label="${f(g.s)}〜${f(g.e)} 空き ${dur(g.e-g.s)}。予定を追加">${(h=>{const x=g.e-g.s, parts=[x>=60?Math.floor(x/60)+'時間':'',x%60?x%60+'分':''].filter(Boolean).map(t=>`<span>${t}</span>`);
       /* 週表示は列が細いので「1時間」「30分」を縦に積む。高さが足りなければ「空き」を省く */
       return days.length>1?(h>=14*(parts.length+1)?'<span>空き</span>'+parts.join(''):h>=14*parts.length?parts.join(''):h>=14?parts[0]:''):h>=18?`<span>空き ${dur(x)}</span>`:''})((g.e-g.s)*H)}</button>`).join('');
-    return `<div class="col" data-d="${d}">${gap}${der}${trv}${evs}${d===TODAY?`<div class="nowline" style="top:${NOW*H}px"></div>`:''}</div>`}).join('')}</div></div></div>
-  <p class="note">緑の点線は予定と予定の間の空き時間（押すとその時間に予定をかんたん登録）。斜線は登録した前後の移動時間（ほかの予定と重なると赤、予定に ▲）。緑は移動、灰色は準備と余裕、点線は未確定または未計算。左端の色はカテゴリ。予定はドラッグで移動、下端をつまむと長さを変えられます（保存前に確認が出ます）。</p>`;
+    return `<div class="col" data-d="${d}">${Work.band(d,H)}${gap}${der}${trv}${evs}${d===TODAY?`<div class="nowline" style="top:${NOW*H}px"></div>`:''}</div>`}).join('')}</div></div></div>
+  <p class="note">緑の点線は予定と予定の間の空き時間（押すとその時間に予定をかんたん登録）。斜線は登録した前後の移動時間（ほかの予定と重なると赤、予定に ▲）。緑は移動、灰色は準備と余裕、点線は未確定または未計算。左端の色はカテゴリ。背景の青い帯は勤務時間。予定はドラッグで移動、下端をつまむと長さを変えられます（保存前に確認が出ます）。</p>`;
 }
 
 function vConnect(){
@@ -679,6 +680,8 @@ function vPrefs(){
   const gacct=(()=>{try{return App.ext.gAcct?App.ext.gAcct():''}catch(e){console.error(e);return ''}})();
   const pkacct=(()=>{try{return App.ext.pkAcct?App.ext.pkAcct():''}catch(e){console.error(e);return ''}})();
   return `<p class="stmt">設定。</p>
+
+  ${Work.prefs()}
 
   <section id="marks">${head('印',markList().length+'個')}<div class="mkedit">${markList().length?'':'<div class="row dim" style="grid-template-columns:1fr"><span>印はありません。「＋ 印を追加」か「最初の状態に戻す」で作れます。</span></div>'}${markList().map((x,i,L)=>`<div class="mkrow" data-k="${x.k}">
       <button type="button" class="mk-grip" data-k="${x.k}" aria-label="${esc(x.label)}の並び替え（ドラッグ、または↑↓キー）" title="ドラッグで並び替え">⠿</button>
@@ -705,6 +708,7 @@ function vDayList(d){
   const dli=e=>`<div class="dli ev-dli ${e.allDay?'ad-ev':''} st-${stOf(e,d)} ${W[e.id]?'trv-row':''}"><button class="dli-main" data-act="sel" data-d="${d}" data-id="${e.id}" data-list="${d}"><span class="dli-t">${tlab(e)}</span><span class="dli-b"><span class="dli-n">${trvIc(e,d,W)}<i class="dot ${e.cat}"></i>${mkHtml(e)}${esc(e.t)}</span>${e.p?`<span class="sub">${esc(e.p)}</span>`:''}${W[e.id]?`<span class="trv-msg">▲ ${esc(W[e.id][0])}${W[e.id].length>1?` ほか${W[e.id].length-1}件`:''}</span>`:''}</span><span class="sub dli-s">${ST[stOf(e,d)]}</span></button>${okUrl(e.url)?`<a class="pill sm" href="${esc(e.url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(e.t)} のサイトを開く">↗</a>`:''}${e.mark==='plan'&&MKA.plan?`<button class="pill sm fill" data-act="mkconfirm" data-d="${d}" data-id="${e.id}">確定</button>`:''}<button class="pill sm" data-act="dledit" data-d="${d}" data-id="${e.id}">編集</button></div>`;
   return `<div class="phead"><h2>${jd(d)}${holiday(d)?` <span class="sub">${esc(holiday(d))}</span>`:''}</h2>${x}</div>
   <div class="dl-adds"><button class="pill fill dl-add" data-act="dladd" data-d="${d}">＋ この日に予定を追加</button><button class="pill dl-av" data-act="avadd" data-d="${d}" data-list="${d}">＋ 記念日</button></div>
+  ${Work.box(d,true,true)}
   ${(av=>av.length?`<div class="dlist av-list">${av.map(a=>`<div class="dli av-row"><button class="dli-main" data-act="avedit" data-id="${esc(a.id)}" data-d="${d}" data-list="${d}"><span class="dli-t">毎年</span><span class="dli-b"><span class="dli-n">${avLabel(a,d)}</span></span><span class="sub dli-s">${AVK[a.kind]?AVK[a.kind][1]:''}</span></button><button class="pill sm" data-act="avedit" data-id="${esc(a.id)}" data-d="${d}" data-list="${d}">編集</button></div>`).join('')}</div>`:'')(annivOn(d))}
   ${(ad=>ad.length?`<div class="ad-box dl-ad" role="group" aria-label="終日の予定"><div class="ad-h">終日</div><div class="dlist">${ad.map(dli).join('')}</div></div>`:'')(es.filter(e=>e.allDay))}<div class="dlist">${es.length?withTrv(es.filter(e=>!e.allDay),d).map(x=>x.k==='gap'?gapDli(x,d):x.k==='trv'?`<div class="dli trv-dli ${x.bad?'trv-row':''}"><button class="dli-main" data-act="sel" data-d="${d}" data-id="${x.ev.id}" data-list="${d}"><span class="dli-t">${f(x.s)}–${f(x.e)}</span><span class="dli-b"><span class="dli-n"><i class="trv-mk" aria-hidden="true">移</i>${trvLabel(x)}</span>${trvWhere(x)?`<span class="sub">${trvWhere(x)}</span>`:''}${x.bad?'<span class="trv-msg">▲ ほかの予定と重なっています</span>':''}</span><span class="sub dli-s">${dur(x.e-x.s)}</span></button></div>`:dli(x.ev)).join(''):'<p class="sub dl-empty">この日の予定はありません。</p>'}</div>`;
 }
@@ -1110,6 +1114,7 @@ window.App={MKA,mkIn,trvCheck,trvWarns,afterEdit(){const d=LISTRET;LISTRET=null;
 addEventListener('DOMContentLoaded',()=>{netBanner();boot()});
 if('serviceWorker' in navigator&&location.protocol!=='file:') addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 </script>
+<script src="/work.js"></script>
 <script src="/edit.js"></script>
 <script src="/offline.js"></script>
 <script src="/push.js"></script>
