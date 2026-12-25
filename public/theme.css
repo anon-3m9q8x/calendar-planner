@@ -577,3 +577,9 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 .wk-d.on{background:color-mix(in srgb,var(--c-work) 22%,var(--surface));color:var(--fg)}
 .wk-d.on small{font-weight:700}
 .wk-d.ex{box-shadow:inset 0 0 0 2px var(--fg)}
+.wk-co{margin-left:10px;font-weight:700;overflow-wrap:anywhere}
+.wk-wco{margin-left:4px;font-weight:500}
+@media (min-width:721px){.mcell .wk-c .wk-l{display:block;overflow:hidden;text-overflow:ellipsis}.mcell .wk-c .wk-s{display:none}}
+@media (max-width:720px){.tg-multi .wk-wco{display:none}}
+.wk-box small{display:inline-block;white-space:nowrap}
+.tg-multi .tg-wk button{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis}

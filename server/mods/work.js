@@ -1,5 +1,6 @@
-// 勤務時間。User.settings.work = { months: { "YYYY-MM": {s,e,hol} }, days: { "YYYY-MM-DD": {off:true} | {on:true} | {s,e} } }
+// 勤務時間。User.settings.work = { months: { "YYYY-MM": {s,e,hol,co?} }, days: { "YYYY-MM-DD": {off:true} | {on:true} | {s,e,co?} } }
 // months … 月ごとの基本（hol=true なら土日祝は休み）。days … 日ごとの個別指定（月の基本より優先）
+// co … 企業名（50文字まで）。日ごとの指定に co がなければ月の企業名を使う
 // 祝日の判定は画面側（index.html の holiday()）で行う。e が s より前なら翌日までの勤務
 import { wrap, requireObject, isDate, isHm } from '../util.js';
 
@@ -12,7 +13,12 @@ export async function register(ctx) {
   const time = (x) => {
     if (!isHm(x.s) || !isHm(x.e)) bad('勤務の開始と終了を HH:MM で指定してください');
     if (x.s === x.e) bad('勤務の開始と終了を別の時刻にしてください');
-    return { s: x.s, e: x.e };
+    const o = { s: x.s, e: x.e };
+    if (x.co !== undefined) {
+      if (typeof x.co !== 'string' || x.co.trim().length > 50) bad('企業名は50文字以内にしてください');
+      o.co = x.co.trim();
+    }
+    return o;
   };
 
   // 渡した月・日だけを差し替える。null で削除（月を消すと、その月の個別指定も消す）

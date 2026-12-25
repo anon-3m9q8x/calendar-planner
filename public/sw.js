@@ -1,5 +1,5 @@
 /* アプリ殻だけを cache-first で保持する。/api/ は一切キャッシュしない。 */
-const VERSION = 'cal-shell-v61';
+const VERSION = 'cal-shell-v62';
 const SHELL = ['/', '/index.html', '/api.js', '/work.js', '/edit.js', '/drag.js', '/help.js', '/offline.js', '/push.js', '/integrations.js', '/stats.js', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png', '/icon-96.png', '/widget.js', '/backdrop.js', '/theme.css', '/mk-icons.js', '/mk/hobby.webp', '/mk/alert.webp', '/mk/birthday.webp', '/mk/checkup.webp', '/mk/game.webp', '/mk/heart.webp', '/mk/home.webp', '/mk/hospital.webp', '/mk/live.webp', '/mk/meal.webp', '/mk/movie.webp', '/mk/plan.webp', '/mk/school.webp', '/mk/shop.webp', '/mk/star.webp', '/mk/train.webp', '/mk/travel.webp', '/mk/work.webp', '/bg/spring.webp', '/bg/summer.webp', '/bg/autumn.webp', '/bg/winter.webp', '/bg/spring-night.webp', '/bg/summer-night.webp', '/bg/autumn-night.webp', '/bg/winter-night.webp'];
 // Web Push の受信・通知クリックは sw-push.js（通知担当）に置く
 try { importScripts('/sw-push.js'); } catch (e) {}

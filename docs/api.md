@@ -89,7 +89,9 @@ Settings { depPrep:int, arrPrep:int, buffer:int, sort:"fast"|"cheap"|"tr"|"walk"
 
 ## 勤務時間（work）
 
-`/bootstrap` の `settings.work` で返る。`{ months: { "YYYY-MM": { s, e, hol } }, days: { "YYYY-MM-DD": {off:true} | {on:true} | {s,e} } }`
+`/bootstrap` の `settings.work` で返る。`{ months: { "YYYY-MM": { s, e, hol, co? } }, days: { "YYYY-MM-DD": {off:true} | {on:true} | {s,e,co?} } }`
+
+- `co` は企業名（50文字まで、空可）。`days` に `co` がなければ月の企業名を使う
 
 - `months` は月ごとの基本。`hol: true` なら土日祝は休み。`days` は日ごとの指定で、`months` より優先（`on` は月の時間で勤務）
 - `e` が `s` より前なら翌日までの勤務。祝日の判定はクライアント側
