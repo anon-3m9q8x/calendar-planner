@@ -30,7 +30,10 @@
       '.ed-box .kv{grid-template-columns:64px minmax(0,1fr)}',
       '.ed-err{font-size:14px}',
       '.ed-err:empty{display:none}',
-      '.ed-foot{display:grid;gap:12px;border-top:1px solid var(--line);padding-top:14px}',
+      '.ed-foot{display:grid;gap:12px;border-top:1px solid var(--line);padding-top:14px;position:relative}',
+      '.ed-delmsg{position:absolute;left:0;right:0;bottom:100%;margin-bottom:8px;padding:10px 12px;border:1px solid var(--bad);border-radius:8px;background:var(--surface);color:var(--bad);font-weight:600;overflow-wrap:anywhere;box-shadow:0 4px 16px rgba(0,0,0,.2)}',
+      '.ed-delmsg:empty{display:none}',
+      '#ed-del.on{background:var(--bad);border-color:var(--bad);color:var(--surface)}',
       '.ed .btns .ed-sp{flex:1}',
       '.ed [hidden]{display:none!important}'
     ].join('\n');
@@ -149,24 +152,22 @@
     foot('main');
   }
 
-  function foot(mode, extra) {
+  /* 下部のボタン。削除の確認（mode='del'）でも、ボタンの位置と大きさは変えない。確認の文は上に重ねて出す */
+  var delAt = 0;
+  function foot(mode) {
     var el = $('ed-foot'); if (!el) return;
-    var h = '';
-    if (mode === 'main') {
-      h = '<div class="btns"><button type="button" class="pill fill" id="ed-save" data-ed="save">保存</button>' +
-          '<button type="button" class="pill" data-ed="close">やめる</button><span class="ed-sp"></span>' +
-          (ED.isNew ? '' : '<button type="button" class="pill bad" id="ed-del" data-ed="del">削除</button>') + '</div>';
-    } else if (mode === 'del') {
-      h = '<div class="ed-box" id="ed-delbox" role="alertdialog" aria-labelledby="ed-delmsg">' +
-          '<div id="ed-delmsg">「' + esc(ED.orig.t) + '」を削除しますか？ 削除すると元に戻せません。</div>' +
-          '<div class="btns"><button type="button" class="pill bad" id="ed-del-yes" data-ed="del-yes">削除する</button>' +
-          '<button type="button" class="pill" id="ed-del-no" data-ed="back">やめる</button></div></div>';
+    if (!$('ed-save')) {
+      el.innerHTML = '<div class="btns"><button type="button" class="pill fill" id="ed-save" data-ed="save">保存</button>' +
+        '<button type="button" class="pill" id="ed-cancel" data-ed="close">やめる</button><span class="ed-sp"></span>' +
+        (ED.isNew ? '' : '<button type="button" class="pill bad" id="ed-del" data-ed="del">削除</button>') + '</div>' +
+        '<div class="ed-delmsg" id="ed-delmsg" role="alert"></div>';
     }
-    el.innerHTML = h;
-    if (mode !== 'main') {
-      el.scrollIntoView({ block: 'end' });
-      var b = el.querySelector(mode === 'del' ? '#ed-del-no' : '#ed-confirm'); if (b) b.focus();
-    }
+    var on = mode === 'del', d = $('ed-del');
+    $('ed-save').style.visibility = on ? 'hidden' : '';
+    $('ed-cancel').dataset.ed = on ? 'back' : 'close';
+    $('ed-delmsg').textContent = on ? '「' + ED.orig.t + '」を削除しますか？ もう一度「削除」を押すと削除します（元に戻せません）。' : '';
+    if (d) { d.dataset.ed = on ? 'del-yes' : 'del'; d.classList.toggle('on', on); d.setAttribute('aria-label', on ? '削除を確定' : '削除'); }
+    if (on) delAt = Date.now();
   }
 
   /* ---------- read / validate ---------- */
@@ -364,7 +365,7 @@
     if (!ED || !$('ed-form')) return;
     if (a === 'save') save();
     else if (a === 'del') foot('del');
-    else if (a === 'del-yes') del();
+    else if (a === 'del-yes') { if (Date.now() - delAt > 400) del(); } // 同じ位置なので、勢いの二度押し（ダブルタップ）では消さない
     else if (a === 'trvclear') { ['s', 'e'].forEach(function (x) { var i = $('ed-t' + b.dataset.k + x); if (i) i.value = ''; }); setErr('trv', ''); }
     else if (a === 'back') { ED.okKey = null; foot('main'); }
   });
