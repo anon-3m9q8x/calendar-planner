@@ -95,7 +95,6 @@
       <label class="ed-chk"><input type="checkbox" name="hol" ${v.hol ? 'checked' : ''}>土日祝をまとめて休みにする</label>
       <div class="bad ed-err" id="wk-err" role="alert"></div>
       <div class="btns" style="margin-top:8px"><button class="pill fill">登録</button><button type="button" class="pill" data-wk="close">やめる</button></div>
-      <p class="note">登録したあと、休日出勤や平日の休みを日ごとに変えられます。登録済みの月は企業名と時間を上書きし、日ごとの変更は残します。</p>
     </form>`);
   }
   function monthSheet(k) {
@@ -103,11 +102,9 @@
     sheet(`<div class="phead"><h2>勤務日を日ごとに変更</h2>${closeBtn}</div>
     <div class="wk-nav"><button class="pill sm" data-wk="month" data-m="${ymAdd(k, -1)}" aria-label="前の月">←</button><b>${ymL(k)}</b><button class="pill sm" data-wk="month" data-m="${ymAdd(k, 1)}" aria-label="次の月">→</button></div>
     ${x ? `<p class="wk-sum">${x.co ? `<b>${esc(x.co)}</b>・` : ''}${label(x)}・${x.hol ? '土日祝は休み' : '土日祝も勤務'}・<b>勤務 ${count(k)}日</b></p>
-    <p class="sub" style="margin:0 0 8px">日付を押すと、勤務と休みが切り替わります。</p>
     <div class="wk-cal">${WD.map((w, i) => `<div class="wk-wd ${i === 0 ? 'hol' : i === 6 ? 'sat' : ''}">${w}</div>`).join('')}${'<div></div>'.repeat(pd(ds0[0]).getDay())}${ds0.map(d => { const w = works(d), ex = all().days[d];
       return `<button type="button" class="wk-d ${w ? 'on' : ''} ${ex ? 'ex' : ''} ${dayCls(d)}" data-wk="toggle" data-d="${d}" aria-pressed="${!!w}" aria-label="${jd(d)}${holiday(d) ? ' ' + holiday(d) : ''} ${w ? '勤務' : '休み'}"><b>${+d.slice(8)}</b><small>${w ? (x.s === w.s && x.e === w.e ? '勤務' : short(w)) : '休み'}</small></button>`; }).join('')}</div>
-    <p class="note">枠が太い日は、日ごとに変更した日です。その日だけ企業名や時間を変えるときは、カレンダーの日付を押して「勤務」の「変更」から。</p>
-    <div class="btns"><button class="pill" data-wk="reg" data-m="${k}">企業名・時間・土日祝を変える</button><button class="pill" data-wk="del" data-m="${k}">この月を削除</button></div>`
+    <div class="btns" style="margin-top:14px"><button class="pill" data-wk="reg" data-m="${k}">企業名・時間・土日祝を変える</button><button class="pill" data-wk="del" data-m="${k}">この月を削除</button></div>`
       : `<p class="sub">この月の勤務時間はまだ登録されていません。</p><div class="btns"><button class="pill fill" data-wk="reg" data-m="${k}">${ymL(k)}を登録</button></div>`}`);
     const nx = document.querySelector('#sheetHost .sheet'); if (nx) nx.scrollTop = keep;
   }
@@ -121,7 +118,6 @@
       <div id="wk-times" ${work ? '' : 'hidden'}>${coField(v)}${times(v)}</div>
       <div class="bad ed-err" id="wk-err" role="alert"></div>
       <div class="btns" style="margin-top:8px"><button class="pill fill">保存</button>${all().days[d] ? `<button type="button" class="pill" data-wk="reset" data-d="${d}">${all().months[ymOf(d)] ? '月の設定に戻す' : '削除'}</button>` : ''}<button type="button" class="pill" data-wk="close">やめる</button></div>
-      <p class="note">この日だけに反映します。</p>
     </form>`);
   }
   const done = t => { closeAll(); toast(t); App.afterEdit(); };

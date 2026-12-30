@@ -60,9 +60,7 @@
     if (!st.loaded) { load(); return '<section>' + A.head('ウィジェット', '読込中…') + '</section>'; }
     var h = '<section>' + A.head('ウィジェット', st.enabled ? '有効' : '未設定');
     if (st.err) return h + '<p class="bad">✕ ' + esc(st.err) + '</p></section>';
-    h += '<p class="sub" style="margin:8px 0">ホーム画面に今日の予定と TODO を表示します。そのためのキー（読み取り専用）をここで作ります。' +
-      (st.enabled && !st.token ? '<br>キーは作成時の1回だけ表示します。もう一度表示するには作り直してください（前のキーは使えなくなります）。' : '') +
-      (st.lastUsed ? '<br>最終利用 ' + esc(new Date(st.lastUsed).toLocaleString('ja-JP')) : '') + '</p>';
+    if (st.lastUsed) h += '<p class="sub" style="margin:8px 0">最終利用 ' + esc(new Date(st.lastUsed).toLocaleString('ja-JP')) + '</p>';
     if (st.token) {
       var url = location.origin + '/api/v1/pub/widget.html?k=' + st.token;
       h += '<div class="lbl" style="margin-top:12px">iPhone（Scriptable）</div>' +
@@ -81,7 +79,7 @@
         ? '<span class="sub">前のキーで動いているウィジェットは表示されなくなります。</span><button class="pill fill sm" data-wg="create">作り直す</button><button class="pill sm" data-wg="cancel">やめる</button>'
         : '<button class="pill ' + (st.enabled ? '' : 'fill ') + 'sm" data-wg="' + (st.enabled ? 'ask' : 'create') + '">' + (st.enabled ? 'キーを作り直す' : 'ウィジェット用のキーを作る') + '</button>' +
           (st.enabled ? '<button class="pill sm" data-wg="off">ウィジェットを無効にする</button>' : '')) +
-      '</div><p class="note">ホーム画面のアイコンを長押しすると「予定を追加」「今日」などのショートカットも使えます（Android）。</p></section>';
+      '</div></section>';
     return h;
   }
   A.ext.prefs.push(view);

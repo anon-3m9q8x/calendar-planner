@@ -148,7 +148,7 @@
       var where = p.transports.indexOf('internal') >= 0 ? 'この端末など' : p.transports.indexOf('hybrid') >= 0 ? '別の端末' : '';
       return '<div class="row pk-row" style="grid-template-columns:minmax(0,1fr) auto"><span>パスキー ' + (i + 1) + ' <span class="sub">' + fmt(p.createdAt) + ' 登録' + (where ? '・' + where : '') + '</span></span>' +
         '<button class="pill sm" data-pk="del" data-id="' + esc(p.id) + '" aria-label="パスキー ' + (i + 1) + ' を削除">削除</button></div>';
-    }).join('') || '<div class="row" style="grid-template-columns:1fr"><span class="sub">パスキーはまだありません。追加すると、Face ID・指紋・画面ロックだけでログインできます。</span></div>';
+    }).join('') || '<div class="row" style="grid-template-columns:1fr"><span class="sub">パスキーはまだありません。</span></div>';
     return rows + '<div class="row" style="grid-template-columns:1fr"><button class="pill sm fill pk-add" data-pk="add">＋ この端末のパスキーを追加</button></div>';
   });
 

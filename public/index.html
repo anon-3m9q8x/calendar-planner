@@ -520,10 +520,9 @@ function annivSheet(id,d){
     <div class="ed-f" role="radiogroup" aria-label="種類"><div class="ed-cap">種類</div><div class="mkpick">${r('birthday','誕生日')}${r('anniv','記念日')}</div></div>
     <div class="ed-2"><div class="ed-f"><label for="av-mo">月</label><select id="av-mo" name="mo">${Array.from({length:12},(_,i)=>`<option value="${i+1}" ${v.mo===i+1?'selected':''}>${i+1}月</option>`).join('')}</select></div>
     <div class="ed-f"><label for="av-day">日</label><select id="av-day" name="day">${Array.from({length:31},(_,i)=>`<option value="${i+1}" ${v.day===i+1?'selected':''}>${i+1}日</option>`).join('')}</select></div></div>
-    <div class="ed-f"><label for="av-year">始まりの年（生まれた年・始まった年。空欄可）</label><input id="av-year" name="year" type="number" inputmode="numeric" min="1000" max="9999" value="${v.year||''}" placeholder="例：1995"><div class="sub" style="margin-top:4px">入れると「30歳」「5周年」のように表示します。</div></div>
+    <div class="ed-f"><label for="av-year">始まりの年（任意）</label><input id="av-year" name="year" type="number" inputmode="numeric" min="1000" max="9999" value="${v.year||''}" placeholder="例：1995"></div>
     <div class="bad ed-err" id="av-err" role="alert"></div>
     <div class="btns" style="margin-top:8px"><button class="pill fill">保存</button>${a?`<button type="button" class="pill" data-act="avdel" data-id="${esc(a.id)}">削除</button>`:''}<button type="button" class="pill" data-act="avclose">やめる</button></div>
-    <p class="note">毎年同じ月日にカレンダーへ表示します。2月29日はうるう年以外は2月28日に出ます。</p>
   </form>`);
   const t=$('av-title'); if(t) t.focus();
 }
@@ -615,7 +614,7 @@ function vCalendar(){
   } else if(v==='year'){
     title=x.getFullYear()+'年';
     body=`<div class="ygrid">${Array.from({length:12},(_,mo)=>{const n=new Date(x.getFullYear(),mo+1,0).getDate(), off=new Date(x.getFullYear(),mo,1).getDay();
-      return `<button class="ym" data-act="month" data-d="${ds(new Date(x.getFullYear(),mo,1))}"><b>${mo+1}月</b>${'<span></span>'.repeat(off)}${Array.from({length:n},(_,i)=>{const d=ds(new Date(x.getFullYear(),mo,i+1)), has=evOn(d).length>0;return `<span class="${d===TODAY?'today':''} ${has?'has':''} ${dayCls(d)}">${i+1}</span>`}).join('')}</button>`}).join('')}</div><p class="note">太字は予定がある日。</p>`;
+      return `<button class="ym" data-act="month" data-d="${ds(new Date(x.getFullYear(),mo,1))}"><b>${mo+1}月</b>${'<span></span>'.repeat(off)}${Array.from({length:n},(_,i)=>{const d=ds(new Date(x.getFullYear(),mo,i+1)), has=evOn(d).length>0;return `<span class="${d===TODAY?'today':''} ${has?'has':''} ${dayCls(d)}">${i+1}</span>`}).join('')}</button>`}).join('')}</div>`;
   } else {
     title=jd(c)+' から14日間';
     body=`<div class="rows" style="border-top:1px solid var(--fg)">${Array.from({length:14},(_,i)=>{const d=addD(c,i),es=evOn(d),av=annivOn(d);return es.length||av.length||Work.on(d)?`<div class="row" style="grid-template-columns:1fr"><span class="lbl ${d===TODAY?'acc':''}">${jd(d)}${d===TODAY?'　今日':''}</span></div>`+Work.box(d)+av.map(a=>`<button class="row av-row" data-act="avedit" data-id="${esc(a.id)}" data-d="${d}"><span>毎年</span><span>${avLabel(a,d)}</span><span class="sub pl"></span><span class="r sub">${AVK[a.kind]?AVK[a.kind][1]:''}</span></button>`).join('')+adBox(es.filter(e=>e.allDay),d,evRow)+withTrv(es.filter(e=>!e.allDay),d).map(x=>x.k==='ev'?evRow(x.ev,d):x.k==='gap'?gapRow(x,d):trvRow(x,d)).join(''):''}).join('')||'<div class="row dim" style="grid-template-columns:1fr"><span>この14日間に予定はありません。「＋ 追加」から登録できます。</span></div>'}</div>`;
@@ -665,8 +664,7 @@ function grid(days){
     const gap=withTrv(evOn(d),d).filter(x=>x.k==='gap').map(g=>`<button class="b k-gap" data-act="gapadd" data-d="${d}" data-s="${(gapFree(g)||g).s}" data-e="${(gapFree(g)||g).e}" style="top:${g.s*H}px;height:${(g.e-g.s)*H}px" title="空き ${dur(g.e-g.s)}（押すとこの空き時間に予定を追加）" aria-label="${f(g.s)}〜${f(g.e)} 空き ${dur(g.e-g.s)}。予定を追加">${(h=>{const x=g.e-g.s, parts=[x>=60?Math.floor(x/60)+'時間':'',x%60?x%60+'分':''].filter(Boolean).map(t=>`<span>${t}</span>`);
       /* 週表示は列が細いので「1時間」「30分」を縦に積む。高さが足りなければ「空き」を省く */
       return days.length>1?(h>=14*(parts.length+1)?'<span>空き</span>'+parts.join(''):h>=14*parts.length?parts.join(''):h>=14?parts[0]:''):h>=18?`<span>空き ${dur(x)}</span>`:''})((g.e-g.s)*H)}</button>`).join('');
-    return `<div class="col" data-d="${d}">${Work.band(d,H)}${gap}${der}${trv}${evs}${d===TODAY?`<div class="nowline" style="top:${NOW*H}px"></div>`:''}</div>`}).join('')}</div></div></div>
-  <p class="note">緑の点線は予定と予定の間の空き時間（押すとその時間に予定をかんたん登録）。斜線は登録した前後の移動時間（ほかの予定と重なると赤、予定に ▲）。緑は移動、灰色は準備と余裕、点線は印「予定」の付いた予定か未計算。背景の青い帯は勤務時間。予定はドラッグで移動、下端をつまむと長さを変えられます（保存前に確認が出ます）。</p>`;
+    return `<div class="col" data-d="${d}">${Work.band(d,H)}${gap}${der}${trv}${evs}${d===TODAY?`<div class="nowline" style="top:${NOW*H}px"></div>`:''}</div>`}).join('')}</div></div></div>`;
 }
 
 function vConnect(){
@@ -682,7 +680,7 @@ function vPrefs(){
   /* アカウント：Google アカウントの連携（offline.js）とログアウトをひとつにまとめる */
   const gacct=(()=>{try{return App.ext.gAcct?App.ext.gAcct():''}catch(e){console.error(e);return ''}})();
   const pkacct=(()=>{try{return App.ext.pkAcct?App.ext.pkAcct():''}catch(e){console.error(e);return ''}})();
-  return `<p class="stmt">設定。</p>
+  return `
 
   ${Work.prefs()}
 
@@ -693,7 +691,7 @@ function vPrefs(){
       <input type="text" data-ch="mk" data-k="${x.k}" data-f="label" value="${esc(x.label)}" maxlength="20" aria-label="名前" class="mk-label">
       <button class="pill sm mk-del" data-act="mkdel" data-k="${x.k}" aria-label="印「${esc(x.label)}」を削除">削除</button>
     </div>`).join('')}</div>
-    <div class="btns" style="margin-top:10px"><button class="pill sm fill" data-act="mkadd">＋ 印を追加（アイコンから選ぶ）</button><button class="pill sm" data-act="mkreset">最初の状態に戻す</button></div></section>
+    <div class="btns" style="margin-top:10px"><button class="pill sm fill" data-act="mkadd">＋ 印を追加</button><button class="pill sm" data-act="mkreset">最初の状態に戻す</button></div></section>
 
   <section>${head('記念日・誕生日',ANV.length+'件')}<div class="rows">${ANV.map(a=>`<button class="row av-row" data-act="avedit" data-id="${esc(a.id)}" style="grid-template-columns:72px minmax(0,1fr) auto"><span>${a.mo}月${a.day}日</span><span>${avLabel(a,ds(new Date(pd(TODAY).getFullYear()+((a.mo*100+a.day)<(pd(TODAY).getMonth()+1)*100+pd(TODAY).getDate()?1:0),a.mo-1,1)))}${a.year?`<span class="sub">（${a.year}年〜）</span>`:''}</span><span class="r sub">編集</span></button>`).join('')||'<div class="row dim" style="grid-template-columns:1fr"><span>記念日はまだありません。</span></div>'}</div>
     <div class="btns" style="margin-top:10px"><button class="pill sm fill" data-act="avadd" data-d="${TODAY}">＋ 記念日を追加</button></div></section>
@@ -718,7 +716,7 @@ function vDayList(d){
 function vSide(){
   if(sel.list&&!sel.id) return vDayList(sel.list);
   const e=find(sel.d,sel.id), x=sel.list?'<span class="phb"><button class="pill sm" data-act="dlback">← 一覧</button><button class="pill sm x" data-act="close">閉じる</button></span>':'<button class="pill sm x" data-act="close">閉じる</button>';
-  if(!e) return `<div class="phead"><h2>詳細</h2>${x}</div><p class="sub">予定を選ぶと、詳細がここに出ます。</p>`;
+  if(!e) return `<div class="phead"><h2>詳細</h2>${x}</div><p class="sub">未選択</p>`;
   const r=e.allDay?null:calc(sel.d,e.id), ed=true, rule=e.seriesId?seriesRule(sel.d,e.id):null;
   /* 経路の確認：出発場所（なければ直前の予定の場所）→ 到着場所を Yahoo!乗換案内で、到着期限に間に合う条件で開く */
   const ya=r?{a:r.A.p,b:r.B.p,min:r.deadline}:(e.fp&&e.p&&e.fp!==e.p?{a:e.fp,b:e.p,min:e.allDay?null:m(e.s)-S.arrPrep-S.buffer}:null);
@@ -733,7 +731,7 @@ function vSide(){
     return (e.fp||wb?`<dt>行き</dt><dd>${e.fp?`${esc(e.fp)} → ${esc(e.p||'予定の場所')}`:''}${e.fp&&wb?'<br>':''}${tm(wb)}</dd>`:'')+
       (e.rfp||wa?`<dt>帰り</dt><dd>${e.rfp||wa?`${esc(e.rfp||e.p||'予定の場所')} から`:''}${wa?'<br>':''}${tm(wa)}</dd>`:'')})()}
   <dt>印</dt><dd><span class="mkpick" role="group" aria-label="印">${Object.keys(MK).concat(e.mark&&MKA[e.mark]&&!MK[e.mark]?[e.mark]:[]).map(k=>`<button class="mkb mk-${k}" style="--mk:${MKA[k][2]}" data-act="mark" data-k="${k}" aria-pressed="${e.mark===k}" title="${esc(MKA[k][1])}"><i class="mk mk-${k}" style="--mk:${MKA[k][2]}">${mkIn(k)}</i><span>${esc(MKA[k][1])}</span></button>`).join('')}</span></dd>
-  ${e.st==='cancelled'||e.st==='postponed'?`<dt>状態</dt><dd>${ST[e.st]} <button class="pill sm" data-act="stback">元に戻す</button></dd>`:''}${rule?`<dt>繰り返し</dt><dd>毎週 ${rule.days.map(x=>WD[x]).join('・')}${rule.until?'（'+jd(rule.until)+'まで）':''}</dd>`:''}${e.notes?`<dt>メモ</dt><dd>${esc(e.notes)}</dd>`:''}</dl><div class="btns" style="margin-top:14px"><button class="pill sm" data-act="edit">編集</button><button class="pill sm" data-act="dup">複製</button></div>${tv}</section>`;
+  ${e.st==='cancelled'||e.st==='postponed'?`<dt>状態</dt><dd>${ST[e.st]} <button class="pill sm" data-act="stback">元に戻す</button></dd>`:''}${rule?`<dt>繰り返し</dt><dd>毎週 ${rule.days.map(x=>WD[x]).join('・')}${rule.until?'（'+jd(rule.until)+'まで）':''}</dd>`:''}</dl><div class="btns" style="margin-top:14px"><button class="pill sm" data-act="edit">編集</button><button class="pill sm" data-act="dup">複製</button></div>${tv}</section>`;
 }
 function legsHtml(p){
   const L=p.legs, out=[], na='<span class="sub">未取得</span>';
@@ -835,8 +833,8 @@ function sheet(html){closeAll();$('sheetHost').innerHTML=`<div class="sheet" rol
 let draft=null;
 function addSheet(){
   sheet(`<div class="phead"><h2>予定を追加</h2><button class="pill sm" data-act="close">閉じる</button></div>
-  <label class="sub" for="addTxt">文章で入力（例：明日 15:00 美容院）</label>
-  <div class="btns" style="margin:8px 0 16px"><input type="text" id="addTxt" style="flex:1;min-width:0" placeholder="明日 15:00 美容院"><button class="pill" data-act="parse">候補にする</button></div><div id="addOut"></div><p style="margin:16px 0 0"><button class="link" data-act="new" style="min-height:36px">項目を指定して追加（繰り返しも設定できます）</button></p>`);
+  <label class="sub" for="addTxt">文章で入力</label>
+  <div class="btns" style="margin:8px 0 16px"><input type="text" id="addTxt" style="flex:1;min-width:0" placeholder="明日 15:00 美容院"><button class="pill" data-act="parse">候補にする</button></div><div id="addOut"></div><p style="margin:16px 0 0"><button class="link" data-act="new" style="min-height:36px">項目を指定して追加</button></p>`);
 }
 function parse(){
   const raw=$('addTxt').value.trim(); if(!raw) return;
@@ -940,8 +938,8 @@ function mkSheet(mode,k){
   const L=markList(), x=mode==='edit'?L.find(m=>m.k===k):null; if(mode==='edit'&&!x) return;
   const has=new Set(L.map(m=>m.ic).filter(Boolean));
   const top=x?`<h2>印「${esc(x.label)}」のデザイン</h2>
-    <div class="mks-now"><i class="mk mks-pv" style="--mk:${x.color}">${mkIc(x.ic,x.sym)}</i><span class="sub">アイコンを押すと、すぐに変わります。</span></div>`
-    :`<h2>印を追加</h2><p class="sub" style="margin:0 0 10px">予定の種類を選ぶと、名前とアイコンが入った印ができます。追加した後で名前は変えられます。</p>`;
+    <div class="mks-now"><i class="mk mks-pv" style="--mk:${x.color}">${mkIc(x.ic,x.sym)}</i></div>`
+    :`<h2>印を追加</h2>`;
   const sc=document.querySelector('#sheetHost .sheet'), keep=sc&&mode==='edit'?sc.scrollTop:0;
   sheet(top+'<div class="mks-gs">'+MKI.groups.map(g=>`<div class="mks-g"><div class="lbl">${esc(g.name)}</div><div class="mks-grid">${g.items.map(it=>{const on=x?x.ic===it[0]:has.has(it[0]);
     return `<button type="button" class="mks-b ${on?'on':''}" data-act="mkpickic" data-mode="${mode}" ${x?`data-k="${x.k}"`:''} data-ic="${it[0]}" aria-pressed="${on}"><i class="mk" style="--mk:${it[2]}">${MKI.html(it[0])}</i><span>${esc(it[1])}</span>${!x&&on?'<small>追加済み</small>':''}</button>`}).join('')}</div></div>`).join('')+'</div>'+
@@ -1057,13 +1055,12 @@ function showLogin(st){
     Api.get('/auth/google/config',{noAuthRedirect:true}).then(c=>c,()=>({enabled:false,linked:false})).then(g=>{
       let body;
       if(g.enabled&&g.linked) body=s.registered?
-        `<p class="sub">Face ID・指紋・画面ロックでログインできます。</p>
+        `
         <button class="pill fill" data-act="login">パスキーでログイン</button>
         <p class="sub login-or">または</p>
         <a class="pill login-alt" href="/api/v1/pub/google/start?mode=login">Google でログイン</a>`:
-        `<p class="sub">連携済みの Google アカウントでログインします。</p>
-        <a class="pill fill" href="/api/v1/pub/google/start?mode=login">Google でログイン</a>
-        <p class="sub login-hint">ログイン後、設定の「アカウント」でパスキーを追加すると、次から Face ID などだけで入れます。</p>`;
+        `
+        <a class="pill fill" href="/api/v1/pub/google/start?mode=login">Google でログイン</a>`;
       else if(g.enabled) body=`<p class="sub">初回設定です。サーバーに設定したセットアップ用トークンを入力し、使う Google アカウントを選んでください。選んだアカウントだけがログインできるようになります。</p>
         <label class="lbl" for="setupTok">セットアップ用トークン</label><input type="password" id="setupTok" autocomplete="off" style="width:100%;margin:6px 0 14px">
         <button class="pill fill" data-act="gsetup" style="width:100%;justify-content:center;min-height:44px">Google で初回設定</button>`;

@@ -73,13 +73,12 @@
   /* ---------- render ---------- */
   function render(v) {
     var isNew = ED.isNew;
-    ED.keep = ED.keep || { cat: v.cat, st: v.st, fixed: v.fixed, mark: v.mark };
+    ED.keep = ED.keep || { cat: v.cat, st: v.st, fixed: v.fixed, mark: v.mark, notes: v.notes };
     var html =
       '<div class="phead"><h2 id="ed-h">' + (ED.dup ? '予定を複製' : isNew ? '予定を作成' : '予定を編集') + '</h2><span class="phb">' +
       (isNew ? '' : '<button type="button" class="pill sm" data-ed="dup">複製</button>') +
       '<button type="button" class="pill sm" data-ed="close">閉じる</button></span></div>' +
       '<div class="ed" id="ed-form">' +
-        (ED.dup ? '<p class="sub" style="margin:0">元の予定はそのままで、同じ内容の予定をもう1つ作ります。日付や時刻を変えて保存してください。</p>' : '') +
         '<div class="ed-f"><label for="ed-title">タイトル</label>' +
           '<input type="text" id="ed-title" value="' + esc(v.t) + '" autocomplete="off" aria-describedby="ed-err-title">' +
           '<div class="bad ed-err" id="ed-err-title" role="alert"></div></div>' +
@@ -89,16 +88,15 @@
           '<input type="date" id="ed-date" value="' + esc(v.d) + '" aria-describedby="ed-err-date">' +
           '<div class="bad ed-err" id="ed-err-date" role="alert"></div></div>' +
         (isNew ? '<div class="ed-f"><label for="ed-edate">終了日（任意）</label>' +
-          '<input type="date" id="ed-edate" value="' + esc(v.ed) + '" aria-describedby="ed-err-edate ed-edate-note">' +
-          '<div class="bad ed-err" id="ed-err-edate" role="alert"></div></div></div>' +
-          '<div class="sub ed-trv-note" id="ed-edate-note">終了日は、複数日に続く予定のときだけ入れます。開始時刻は初日、終了時刻は最終日の時刻になり、間の日は終日の予定として登録します。</div></div>' : '') +
-        '<label class="ed-chk"><input type="checkbox" id="ed-allday" data-ed="allday"' + (v.allDay ? ' checked' : '') + '>終日（時刻を決めない）</label>' +
+          '<input type="date" id="ed-edate" value="' + esc(v.ed) + '" aria-describedby="ed-err-edate">' +
+          '<div class="bad ed-err" id="ed-err-edate" role="alert"></div></div></div></div>' : '') +
+        '<label class="ed-chk"><input type="checkbox" id="ed-allday" data-ed="allday"' + (v.allDay ? ' checked' : '') + '>終日</label>' +
         '<div class="ed-f" id="ed-timerow"' + (v.allDay ? ' hidden' : '') + '><div class="ed-2">' +
           '<div class="ed-f"><label for="ed-start">開始</label><input type="time" id="ed-start" value="' + esc(v.s) + '" aria-describedby="ed-err-time"></div>' +
           '<div class="ed-f"><label for="ed-end">終了</label><input type="time" id="ed-end" value="' + esc(v.open ? '' : v.e) + '" aria-describedby="ed-err-time"' + (v.open ? ' disabled' : '') + '></div>' +
-          '</div><label class="ed-chk"><input type="checkbox" id="ed-open" data-ed="open"' + (v.open ? ' checked' : '') + '>終了時刻を決めない（「' + esc(v.s || '10:00') + '〜」のように開始だけ登録）</label>' +
+          '</div><label class="ed-chk"><input type="checkbox" id="ed-open" data-ed="open"' + (v.open ? ' checked' : '') + '>終了時刻を決めない</label>' +
           '<div class="bad ed-err" id="ed-err-time" role="alert"></div></div>' +
-        '<div class="ed-f"><label for="ed-place">場所（予定の場所）</label>' +
+        '<div class="ed-f"><label for="ed-place">場所</label>' +
           '<input type="text" id="ed-place" list="ed-places" value="' + esc(v.p) + '" autocomplete="off" placeholder="例：本社"></div>' +
         /* 移動：行き・帰りそれぞれの出発場所と時間帯（どれも任意） */
         '<fieldset class="ed-move"><legend>移動（任意）</legend>' +
@@ -110,7 +108,6 @@
             '<div class="ed-f"><label for="ed-rfrom">出発場所</label>' +
               '<input type="text" id="ed-rfrom" list="ed-places" value="' + esc(v.rfp) + '" autocomplete="off" placeholder="空欄＝予定の場所から"></div>' +
             trvRow('a', '移動する時間帯', v.tas, v.tae, v.allDay) + '</div>' +
-          '<div class="sub ed-trv-note">時間帯は「10:00〜11:00」のように入れます。空欄なら登録なし。ほかの予定と重なると警告を出します。</div>' +
           '<div class="bad ed-err" id="ed-err-trv" role="alert"></div>' +
         '</fieldset>' +
         '<datalist id="ed-places">' + (App.PLACES || []).map(function (p) { return '<option value="' + esc(p) + '"></option>'; }).join('') + '</datalist>' +
@@ -121,19 +118,18 @@
             return '<label class="mkb' + (x[0] ? ' mk-' + x[0] : '') + '"' + st + '><input type="radio" name="ed-mark" value="' + x[0] + '"' + (v.mark === x[0] ? ' checked' : '') + '>' +
               (x[0] ? '<i class="mk mk-' + x[0] + '"' + st + '>' + (App.mkIn ? App.mkIn(x[0]) : esc(x[1])) + '</i>' : '') + '<span>' + esc(x[2]) + '</span></label>';
           }).join('') + '</div></div>' +
-        '<div class="ed-f"><label for="ed-url">URL（会議・予約・地図など）</label>' +
+        '<div class="ed-f"><label for="ed-url">URL</label>' +
           '<input type="url" id="ed-url" inputmode="url" value="' + esc(v.url) + '" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://" aria-describedby="ed-err-url">' +
           '<div class="bad ed-err" id="ed-err-url" role="alert"></div></div>' +
-        '<div class="ed-f"><label for="ed-notes">メモ</label><textarea id="ed-notes" rows="3">' + esc(v.notes) + '</textarea></div>' +
         (isNew ?
-          '<div class="ed-f" role="group" aria-labelledby="ed-rep-cap"><div class="ed-cap" id="ed-rep-cap">繰り返し（繰り返す曜日を選ぶ。選ばなければ1回だけ）</div>' +
+          '<div class="ed-f" role="group" aria-labelledby="ed-rep-cap"><div class="ed-cap" id="ed-rep-cap">繰り返し</div>' +
             '<div class="ed-wd">' + WD.map(function (w, i) {
               return '<label><input type="checkbox" id="ed-wd-' + i + '" value="' + i + '"' + (v.days.indexOf(i) >= 0 ? ' checked' : '') + '><span>' + w + '</span></label>';
             }).join('') + '</div>' +
-            '<div class="ed-f" style="margin-top:8px"><label for="ed-until">繰り返しの終了日（空欄なら終わりなし）</label>' +
+            '<div class="ed-f" style="margin-top:8px"><label for="ed-until">繰り返しの終了日（任意）</label>' +
             '<input type="date" id="ed-until" value="' + esc(v.until) + '" aria-describedby="ed-err-rep"></div>' +
             '<div class="bad ed-err" id="ed-err-rep" role="alert"></div></div>'
-          : (ED.series ? '<div class="sub">この予定は繰り返しの1回です。保存・削除のときに、どの回まで反映するかを選べます。</div>' : '')) +
+          : '') +
         '<div class="ed-foot" id="ed-foot"></div>' +
       '</div>';
     App.sheet(html);
@@ -164,7 +160,7 @@
       t: $('ed-title').value.trim(), d: $('ed-date').value, allDay: $('ed-allday').checked,
       s: $('ed-start').value, e: $('ed-end').value, p: $('ed-place').value.trim(), fp: $('ed-from').value.trim(), rfp: $('ed-rfrom').value.trim(), url: normUrl($('ed-url').value), mark: (document.querySelector('input[name="ed-mark"]:checked') || {}).value || '',
       cat: ED.keep.cat, st: ED.keep.st, fixed: ED.keep.fixed, gp: $('ed-gp') ? $('ed-gp').value === '1' : false,
-      open: !!($('ed-open') && $('ed-open').checked), notes: $('ed-notes').value, days: [], until: '',
+      open: !!($('ed-open') && $('ed-open').checked), notes: ED.keep.notes, days: [], until: '',
       tbs: $('ed-tbs').value, tbe: $('ed-tbe').value, tas: $('ed-tas').value, tae: $('ed-tae').value
     };
     // カテゴリ・状態・時間の扱いは入力欄がないので、元の値を保つ。状態は印「予定」の付け外しに合わせる
@@ -358,11 +354,12 @@
       if (a && z) {
         var f = fromEvent(a, from), l = fromEvent(z, to);
         v = Object.assign(f, { ed: to, rfp: l.rfp, tas: l.tas, tae: l.tae });
-        if (cur) ['p', 'url', 'mark', 'cat', 'st', 'fixed', 'notes'].forEach(function (k) { v[k] = cur[k]; }); // 編集中の内容（全日程に共通の項目）
+        if (cur) ['p', 'url', 'mark', 'cat', 'st', 'fixed'].forEach(function (k) { v[k] = cur[k]; }); // 編集中の内容（全日程に共通の項目）
         if (!f.allDay) { v.open = l.allDay || l.open; v.e = v.open ? '' : l.e; }
       }
       v.t = r[1];
     }
+    v.notes = ''; // メモは画面に出さないので、見えないまま写さない
     if (v.st !== 'confirmed') v.st = v.st === 'done' || v.st === 'active' ? 'confirmed' : 'tentative'; // 完了・中止などは写さない
     ED = { d: v.d, id: null, isNew: true, dup: true, dupD: v.d || d, series: false, orig: null, base: null, okKey: null };
     render(v);
