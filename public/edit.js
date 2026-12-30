@@ -84,9 +84,11 @@
   function render(v) {
     var isNew = ED.isNew;
     var html =
-      '<div class="phead"><h2 id="ed-h">' + (isNew ? '予定を作成' : '予定を編集') + '</h2>' +
-      '<button type="button" class="pill sm" data-ed="close">閉じる</button></div>' +
+      '<div class="phead"><h2 id="ed-h">' + (ED.dup ? '予定を複製' : isNew ? '予定を作成' : '予定を編集') + '</h2><span class="phb">' +
+      (isNew ? '' : '<button type="button" class="pill sm" data-ed="dup">複製</button>') +
+      '<button type="button" class="pill sm" data-ed="close">閉じる</button></span></div>' +
       '<div class="ed" id="ed-form">' +
+        (ED.dup ? '<p class="sub" style="margin:0">元の予定はそのままで、同じ内容の予定をもう1つ作ります。日付や時刻を変えて保存してください。</p>' : '') +
         '<div class="ed-f"><label for="ed-title">タイトル</label>' +
           '<input type="text" id="ed-title" value="' + esc(v.t) + '" autocomplete="off" aria-describedby="ed-err-title">' +
           '<div class="bad ed-err" id="ed-err-title" role="alert"></div></div>' +
@@ -262,13 +264,14 @@
     var v = read();
     if (!validate(v)) { foot('main'); ED.okKey = null; return; }
     if (ED.isNew) {
+      var made = ED.dup ? '複製' : '作成';
       var ev = { d: v.d, t: v.t, p: v.p, fp: v.fp, rfp: v.rfp, url: v.url, mark: v.mark, cat: v.cat, st: v.st, fixed: v.fixed, gp: !!v.gp, allDay: v.allDay, notes: v.notes, tbs: v.allDay ? '' : v.tbs, tbe: v.allDay ? '' : v.tbe, tas: v.allDay ? '' : v.tas, tae: v.allDay ? '' : v.tae };
       if (!v.allDay) { ev.s = v.s; ev.e = v.open ? null : v.e; }
       var cw = App.trvCheck ? App.trvCheck(ev, v.d, null) : [];
-      if (v.ed && v.ed > v.d) { addMulti(ev, v); done('予定を作成しました（' + U().jd(v.d) + '〜' + U().jd(v.ed) + '）' + (cw.length ? '（▲ ' + cw[0] + '）' : '')); return; }
+      if (v.ed && v.ed > v.d) { addMulti(ev, v); done('予定を' + made + 'しました（' + U().jd(v.d) + '〜' + U().jd(v.ed) + '）' + (cw.length ? '（▲ ' + cw[0] + '）' : '')); return; }
       if (v.days.length) App.addEvent(ev, { days: v.days.slice(), until: v.until || null });
       else App.addEvent(ev);
-      done((v.days.length ? '繰り返しの予定を作成しました' : '予定を作成しました') + (cw.length ? '（▲ ' + cw[0] + '）' : ''));
+      done((v.days.length ? '繰り返しの予定を作成しました' : '予定を' + made + 'しました') + (cw.length ? '（▲ ' + cw[0] + '）' : ''));
       return;
     }
     var patch = patchOf(v);
@@ -352,6 +355,31 @@
     render(base);
   };
 
+  /* 複製：同じ内容を入れた新規作成の画面を開く。cur は編集中の入力内容（あればそれを写す）。
+     繰り返しの予定はその1回分だけ、複数日の予定（「（i/n日目）」）は全日程をまとめて写す */
+  App.dupEvent = function (d, id, cur) {
+    var ev = App.find(d, id);
+    if (!ev) { App.toast('この予定が見つかりません。画面を開き直してください。'); return; }
+    var v = Object.assign(fromEvent(ev, d), cur || {}, { days: [], until: '', ed: '' });
+    var r = /^([\s\S]*)（(\d+)\/(\d+)日目）$/.exec(v.t);
+    if (r && +r[3] > 1) {
+      var i = +r[2], n = +r[3], from = U().addD(d, 1 - i), to = U().addD(d, n - i);
+      var part = function (day, k) { return App.evOn(day).find(function (e) { return e.t === r[1] + '（' + k + '/' + n + '日目）'; }); };
+      var a = part(from, 1), z = part(to, n);
+      if (a && z) {
+        var f = fromEvent(a, from), l = fromEvent(z, to);
+        v = Object.assign(f, { ed: to, rfp: l.rfp, tas: l.tas, tae: l.tae });
+        if (cur) ['p', 'url', 'mark', 'cat', 'st', 'fixed', 'notes'].forEach(function (k) { v[k] = cur[k]; }); // 編集中の内容（全日程に共通の項目）
+        if (!f.allDay) { v.open = l.allDay || l.open; v.e = v.open ? '' : l.e; }
+      }
+      v.t = r[1];
+    }
+    if (v.st !== 'confirmed') v.st = v.st === 'done' || v.st === 'active' ? 'confirmed' : 'tentative'; // 完了・中止などは写さない
+    ED = { d: v.d, id: null, isNew: true, dup: true, dupD: v.d || d, series: false, orig: null, base: null, okKey: null };
+    render(v);
+    var sh = document.querySelector('#sheetHost .sheet'); if (sh) sh.scrollTop = 0;
+  };
+
   /* ---------- events (delegated) ---------- */
   // 印「予定」を選んだら、状態を未確定に寄せる（確定のままだと意味が食い違うため）
   document.addEventListener('change', function (ev) {
@@ -364,6 +392,7 @@
     if (a === 'close') { ED = null; App.closeAll(); if (App.afterEdit) App.afterEdit(); return; }
     if (!ED || !$('ed-form')) return;
     if (a === 'save') save();
+    else if (a === 'dup') App.dupEvent(ED.d, ED.id, read());
     else if (a === 'del') foot('del');
     else if (a === 'del-yes') { if (Date.now() - delAt > 400) del(); } // 同じ位置なので、勢いの二度押し（ダブルタップ）では消さない
     else if (a === 'trvclear') { ['s', 'e'].forEach(function (x) { var i = $('ed-t' + b.dataset.k + x); if (i) i.value = ''; }); setErr('trv', ''); }
@@ -384,6 +413,11 @@
       $('ed-timerow').hidden = t.checked;
       [].forEach.call(document.querySelectorAll('#ed-form .ed-trv-row'), function (r) { r.hidden = t.checked; }); // 終日は移動の時間帯なし
       if (t.checked) setErr('time', '', ['ed-start', 'ed-end']);
+    }
+    // 複数日の予定の複製：日付を変えたら、日数を保って終了日も動かす
+    if (t.id === 'ed-date' && ED.dup && validDate(t.value)) {
+      var ee = $('ed-edate'); if (ee && validDate(ee.value)) ee.value = U().addD(t.value, dayCount(ED.dupD, ee.value) - 1);
+      ED.dupD = t.value;
     }
     // 日時・場所を変えたら、確認し直す
     if (ED.okKey && ['ed-date', 'ed-allday', 'ed-start', 'ed-end', 'ed-place', 'ed-from'].indexOf(t.id) >= 0) { ED.okKey = null; foot('main'); }

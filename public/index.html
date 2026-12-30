@@ -731,7 +731,7 @@ function vSide(){
       (e.rfp||wa?`<dt>帰り</dt><dd>${e.rfp||wa?`${esc(e.rfp||e.p||'予定の場所')} から`:''}${wa?'<br>':''}${tm(wa)}</dd>`:'')})()}<dt>カテゴリ</dt><dd>${CAT[e.cat]}</dd>
   <dt>印</dt><dd><span class="mkpick" role="group" aria-label="印">${Object.keys(MK).concat(e.mark&&MKA[e.mark]&&!MK[e.mark]?[e.mark]:[]).map(k=>`<button class="mkb mk-${k}" style="--mk:${MKA[k][2]}" data-act="mark" data-k="${k}" aria-pressed="${e.mark===k}" title="${esc(MKA[k][1])}"><i class="mk mk-${k}" style="--mk:${MKA[k][2]}">${mkIn(k)}</i><span>${esc(MKA[k][1])}</span></button>`).join('')}</span></dd>
   <dt>状態</dt><dd>${stOf(e,sel.d)!==e.st?`<span class="acc">${ST[stOf(e,sel.d)]}</span><span class="sub">（時刻により自動）</span><br>`:''}${ed?`<select id="stSel" data-ch="st" aria-label="状態">${['tentative','confirmed','postponed','cancelled'].concat(['tentative','confirmed','postponed','cancelled'].includes(e.st)?[]:[e.st]).map(k=>`<option value="${k}" ${e.st===k?'selected':''}>${ST[k]}</option>`).join('')}</select>`:ST[stOf(e,sel.d)]}</dd>
-  <dt>動かせるか</dt><dd>${e.fixed?'固定':'可動'}</dd>${rule?`<dt>繰り返し</dt><dd>毎週 ${rule.days.map(x=>WD[x]).join('・')}${rule.until?'（'+jd(rule.until)+'まで）':''}</dd>`:''}${e.notes?`<dt>メモ</dt><dd>${esc(e.notes)}</dd>`:''}</dl><div class="btns" style="margin-top:14px"><button class="pill sm" data-act="edit">編集</button></div>${tv}</section>`;
+  <dt>動かせるか</dt><dd>${e.fixed?'固定':'可動'}</dd>${rule?`<dt>繰り返し</dt><dd>毎週 ${rule.days.map(x=>WD[x]).join('・')}${rule.until?'（'+jd(rule.until)+'まで）':''}</dd>`:''}${e.notes?`<dt>メモ</dt><dd>${esc(e.notes)}</dd>`:''}</dl><div class="btns" style="margin-top:14px"><button class="pill sm" data-act="edit">編集</button><button class="pill sm" data-act="dup">複製</button></div>${tv}</section>`;
 }
 function legsHtml(p){
   const L=p.legs, out=[], na='<span class="sub">未取得</span>';
@@ -880,6 +880,7 @@ document.addEventListener('click',ev=>{
   else if(a==='cand'){SELC[d.d+'|'+d.to]=+d.i;render()}
   else if(a==='shift'){SHIFT[d.k]=+d.n;render()}
   else if(a==='edit'){LISTRET=sel.list||null;if(App.openEditor)App.openEditor(sel.d,sel.id)}
+  else if(a==='dup'){LISTRET=sel.list||null;if(App.dupEvent)App.dupEvent(sel.d,sel.id)}
   else if(a==='new'){closeAll();if(App.openEditor)App.openEditor(S.cur,null)}
   else if(a==='scope'){const r=scopeRes;scopeRes=null;closeAll();if(r)r(d.v)}
   else if(a==='view'){MS=null;S.view=d.v;render(true)}
