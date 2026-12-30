@@ -16,6 +16,7 @@
       '.ed-f{display:grid;gap:4px;min-width:0}',
       '.ed-f>label,.ed-f>.ed-cap{font-size:12px;color:var(--sub)}',
       '.ed-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}',
+      '.ed-dates{align-items:start}', // 片方だけにエラーが出ても、もう片方の入力欄が伸びない
       '.ed input[type=text],.ed select,.ed input[type=date],.ed input[type=time],.ed textarea{width:100%;min-width:0;max-width:100%;min-height:36px;box-sizing:border-box;font:inherit;font-size:14px;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 8px}',
       '.ed input[type=date],.ed input[type=time]{-webkit-appearance:none;appearance:none;display:block}',
       '.ed textarea{min-height:72px;resize:vertical;line-height:1.5}',
@@ -82,13 +83,15 @@
         '<div class="ed-f"><label for="ed-title">タイトル</label>' +
           '<input type="text" id="ed-title" value="' + esc(v.t) + '" autocomplete="off" aria-describedby="ed-err-title">' +
           '<div class="bad ed-err" id="ed-err-title" role="alert"></div></div>' +
+        /* 日付と終了日は左右に並べる（終了日は新しく作るときだけ） */
+        (isNew ? '<div class="ed-f"><div class="ed-2 ed-dates">' : '') +
         '<div class="ed-f"><label for="ed-date">日付</label>' +
           '<input type="date" id="ed-date" value="' + esc(v.d) + '" aria-describedby="ed-err-date">' +
           '<div class="bad ed-err" id="ed-err-date" role="alert"></div></div>' +
-        (isNew ? '<div class="ed-f"><label for="ed-edate">終了日（複数日に続く予定のとき。空欄なら1日だけ）</label>' +
-          '<input type="date" id="ed-edate" value="' + esc(v.ed) + '" aria-describedby="ed-err-edate">' +
-          '<div class="sub ed-trv-note">開始時刻は初日、終了時刻は最終日の時刻になります。間の日は終日の予定として登録します。</div>' +
-          '<div class="bad ed-err" id="ed-err-edate" role="alert"></div></div>' : '') +
+        (isNew ? '<div class="ed-f"><label for="ed-edate">終了日（任意）</label>' +
+          '<input type="date" id="ed-edate" value="' + esc(v.ed) + '" aria-describedby="ed-err-edate ed-edate-note">' +
+          '<div class="bad ed-err" id="ed-err-edate" role="alert"></div></div></div>' +
+          '<div class="sub ed-trv-note" id="ed-edate-note">終了日は、複数日に続く予定のときだけ入れます。開始時刻は初日、終了時刻は最終日の時刻になり、間の日は終日の予定として登録します。</div></div>' : '') +
         '<label class="ed-chk"><input type="checkbox" id="ed-allday" data-ed="allday"' + (v.allDay ? ' checked' : '') + '>終日（時刻を決めない）</label>' +
         '<div class="ed-f" id="ed-timerow"' + (v.allDay ? ' hidden' : '') + '><div class="ed-2">' +
           '<div class="ed-f"><label for="ed-start">開始</label><input type="time" id="ed-start" value="' + esc(v.s) + '" aria-describedby="ed-err-time"></div>' +
