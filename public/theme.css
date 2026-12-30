@@ -205,10 +205,8 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 .bnav button[aria-current="page"]{color:var(--fg);box-shadow:inset 0 3px 0 var(--accent)}
 @media (prefers-reduced-motion:reduce){.pill,.todo .td input{transition:none}}
 
-/* カレンダーの予定：左端をカテゴリ色のベタ帯に */
-.b.c-work,.b.c-study,.b.c-life,.b.c-meal,.b.c-fun{border-left-width:4px;background:var(--surface)}
-.b.c-work{border-left-color:var(--c-work)}.b.c-study{border-left-color:var(--c-study)}.b.c-life{border-left-color:var(--c-life)}
-.b.c-meal{border-left-color:var(--c-meal)}.b.c-fun{border-left-color:var(--c-fun)}
+/* カレンダーの予定：左端に帯（カテゴリはなくしたので1色） */
+.b.c-ev{border-left-width:4px;border-left-color:var(--c-life);background:var(--surface)}
 .b[data-ev]{border-top-color:var(--line);border-right-color:var(--line);border-bottom-color:var(--line);box-shadow:0 1px 0 var(--line)}
 .b[data-ev].sel{background:var(--accent);color:#FFF8EE}
 
@@ -473,13 +471,12 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 @media (prefers-reduced-motion:reduce){.nf-recent>summary .sec-h .em::before{transition:none}}
 
 /* 複数日に続く予定の棒線（月表示） */
-.span-me{--sc:var(--sub)}
+.span-me{--sc:var(--c-life)}
 .mcell .me.span-me{margin:0 -4px;width:calc(100% + 8px);padding:0 6px;border-radius:0;background:color-mix(in srgb,var(--sc) 22%,transparent);border-top:2px solid var(--sc);line-height:1.35}
 .mcell .me.span-me.sp-s{margin-left:0;width:calc(100% + 4px);border-radius:4px 0 0 4px}
 .mcell .me.span-me.sp-e{margin-right:0;width:calc(100% + 4px);border-radius:0 4px 4px 0}
 .mcell .me.span-me.sp-s.sp-e{width:100%;border-radius:4px}
 .mcell .me.span-me:hover{background:color-mix(in srgb,var(--sc) 36%,transparent)}
-.span-me.c-work{--sc:var(--c-work)}.span-me.c-study{--sc:var(--c-study)}.span-me.c-life{--sc:var(--c-life)}.span-me.c-meal{--sc:var(--c-meal)}.span-me.c-fun{--sc:var(--c-fun)}
 /* 日付の行は高さを固定（祝日名・TODO数は数字の横に並べる）。日によって予定・棒線の高さがずれないようにする */
 .mcell .d{display:flex;align-items:baseline;gap:4px;height:22px;min-height:0;flex:none;white-space:nowrap;overflow:hidden}
 .mcell .d .hn{display:inline;min-width:0;flex:0 1 auto}

@@ -24,7 +24,6 @@
     '.dg-conf .dg-new{font-weight:700}',
     '.dg-conf ul{list-style:none;margin:8px 0;padding:8px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}',
     '.dg-conf li{font-size:12px;margin:2px 0}',
-    '.dg-conf .dg-fx{font-size:12px;color:var(--warn);margin:6px 0}',
     '.dg-conf .btns{margin-top:12px}'
   ].join('');
   var st = document.createElement('style');
@@ -235,7 +234,6 @@
       '<p class="dg-t">' + esc(p.ev.t || '（無題）') + '</p>' +
       '<div class="dg-row"><span class="lbl">変更前</span><span class="sub">' + esc(jd(p.d)) + ' ' + toF(p.s) + (p.open ? '〜' : '–' + toF(p.e)) + '</span></div>' +
       '<div class="dg-row"><span class="lbl">変更後</span><span class="dg-new">' + esc(jd(p.nd)) + ' ' + patch.s + (p.open ? '〜' : '–' + patch.e) + '</span></div>' +
-      (p.ev.fixed ? '<p class="dg-fx">固定の予定です。動かしてよいか確認してください。</p>' : '') +
       '<ul>' + (warn.length ? warn.map(function (w) { return '<li class="bad">' + esc(w) + '</li>'; }).join('') : '<li class="sub">移動の警告なし</li>') + '</ul>' +
       '<div class="btns"><button type="button" class="pill fill" data-dg="save">保存</button>' +
       '<button type="button" class="pill" data-dg="cancel">やめる</button></div></div>';

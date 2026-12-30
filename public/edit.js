@@ -44,17 +44,6 @@
   function U() { return App.util; }
   function $(id) { return document.getElementById(id); }
   function esc(s) { return U().esc(s == null ? '' : String(s)); }
-  // 登録時に選べる状態は「未確定」「確定」だけ（進行中・完了は時刻で自動。延期・取消は詳細画面から）
-  function stChoices(cur) {
-    var S = App.ST || {}, o = { tentative: S.tentative, confirmed: S.confirmed };
-    if (cur && !o[cur] && S[cur]) o[cur] = S[cur];
-    return o;
-  }
-  function opts(map, cur) {
-    return Object.keys(map).map(function (k) {
-      return '<option value="' + esc(k) + '"' + (k === cur ? ' selected' : '') + '>' + esc(map[k]) + '</option>';
-    }).join('');
-  }
   function validDate(d) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d || '')) return false;
     var p = d.split('-'), x = new Date(+p[0], +p[1] - 1, +p[2]);
@@ -63,7 +52,7 @@
   function validTime(t) { return /^([01]\d|2[0-3]):[0-5]\d$/.test(t || ''); }
   function defaults(d) {
     var s = Math.min((Math.floor((App.NOW == null ? new Date().getHours() * 60 : App.NOW) / 60) + 1) * 60, 23 * 60), e = Math.min(s + 60, 23 * 60 + 59);
-    return { d: d, t: '', s: U().f(s), e: U().f(e), p: '', fp: '', rfp: '', url: '', mark: '', cat: 'life', st: 'tentative', fixed: false, allDay: false, open: false, tbs: '', tbe: '', tas: '', tae: '', notes: '', days: [], until: '', ed: '' };
+    return { d: d, t: '', s: U().f(s), e: U().f(e), p: '', fp: '', rfp: '', url: '', mark: '', cat: 'life', st: 'confirmed', fixed: false, allDay: false, open: false, tbs: '', tbe: '', tas: '', tae: '', notes: '', days: [], until: '', ed: '' };
   }
   function fromEvent(ev, d) {
     var v = defaults(d);
@@ -83,6 +72,7 @@
   /* ---------- render ---------- */
   function render(v) {
     var isNew = ED.isNew;
+    ED.keep = ED.keep || { cat: v.cat, st: v.st, fixed: v.fixed, mark: v.mark };
     var html =
       '<div class="phead"><h2 id="ed-h">' + (ED.dup ? '予定を複製' : isNew ? '予定を作成' : '予定を編集') + '</h2><span class="phb">' +
       (isNew ? '' : '<button type="button" class="pill sm" data-ed="dup">複製</button>') +
@@ -121,13 +111,6 @@
           '<div class="bad ed-err" id="ed-err-trv" role="alert"></div>' +
         '</fieldset>' +
         '<datalist id="ed-places">' + (App.PLACES || []).map(function (p) { return '<option value="' + esc(p) + '"></option>'; }).join('') + '</datalist>' +
-        '<div class="ed-2">' +
-          '<div class="ed-f"><label for="ed-cat">カテゴリ</label><select id="ed-cat">' + opts(App.CAT || {}, v.cat) + '</select></div>' +
-          '<div class="ed-f"><label for="ed-st">状態</label><select id="ed-st">' + opts(stChoices(v.st), v.st) + '</select></div>' +
-        '</div>' +
-        '<div class="ed-f"><label for="ed-fixed">時間の扱い</label><select id="ed-fixed">' +
-          '<option value="0"' + (v.fixed ? '' : ' selected') + '>可動（都合で動かしてよい）</option>' +
-          '<option value="1"' + (v.fixed ? ' selected' : '') + '>固定（動かさない）</option></select></div>' +
         (v.gp ? '<div class="ed-f"><label for="ed-gp">一覧での表示</label><select id="ed-gp"><option value="1" selected>空き時間の予定（空き時間○分：予定○○）</option><option value="0">ふつうの予定</option></select></div>' : '') +
         '<div class="ed-f" role="radiogroup" aria-labelledby="ed-mk-cap"><div class="ed-cap" id="ed-mk-cap">印</div><div class="mkpick">' +
           [['', '', 'なし', '']].concat(Object.keys(App.MK || {}).concat(v.mark && App.MKA && App.MKA[v.mark] && !(App.MK || {})[v.mark] ? [v.mark] : []).map(function (k) { var m = App.MKA[k]; return [k, m[0], m[1], m[2]]; })).map(function (x) {
@@ -177,10 +160,13 @@
     var v = {
       t: $('ed-title').value.trim(), d: $('ed-date').value, allDay: $('ed-allday').checked,
       s: $('ed-start').value, e: $('ed-end').value, p: $('ed-place').value.trim(), fp: $('ed-from').value.trim(), rfp: $('ed-rfrom').value.trim(), url: normUrl($('ed-url').value), mark: (document.querySelector('input[name="ed-mark"]:checked') || {}).value || '',
-      cat: $('ed-cat').value, st: $('ed-st').value, fixed: $('ed-fixed').value === '1', gp: $('ed-gp') ? $('ed-gp').value === '1' : false,
+      cat: ED.keep.cat, st: ED.keep.st, fixed: ED.keep.fixed, gp: $('ed-gp') ? $('ed-gp').value === '1' : false,
       open: !!($('ed-open') && $('ed-open').checked), notes: $('ed-notes').value, days: [], until: '',
       tbs: $('ed-tbs').value, tbe: $('ed-tbe').value, tas: $('ed-tas').value, tae: $('ed-tae').value
     };
+    // カテゴリ・状態・時間の扱いは入力欄がないので、元の値を保つ。状態は印「予定」の付け外しに合わせる
+    if (v.mark === 'plan' && v.st === 'confirmed') v.st = 'tentative';
+    else if (v.mark !== 'plan' && v.st === 'tentative' && (ED.isNew || ED.keep.mark === 'plan')) v.st = 'confirmed';
     if (v.open) v.e = '';
     if (ED.isNew) {
       for (var i = 0; i < 7; i++) if ($('ed-wd-' + i).checked) v.days.push(i);
@@ -381,11 +367,6 @@
   };
 
   /* ---------- events (delegated) ---------- */
-  // 印「予定」を選んだら、状態を未確定に寄せる（確定のままだと意味が食い違うため）
-  document.addEventListener('change', function (ev) {
-    var t = ev.target; if (!t || t.name !== 'ed-mark' || t.value !== 'plan') return;
-    var st = $('ed-st'); if (st && st.value === 'confirmed' && [].some.call(st.options, function (o) { return o.value === 'tentative'; })) st.value = 'tentative';
-  });
   document.addEventListener('click', function (ev) {
     var b = ev.target.closest && ev.target.closest('[data-ed]'); if (!b) return;
     var a = b.dataset.ed;
