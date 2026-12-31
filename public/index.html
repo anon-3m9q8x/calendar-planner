@@ -679,11 +679,14 @@ function vStats(){
 function vHelp(){return App.ext.help?App.ext.help():'<p class="stmt">説明を読み込めませんでした。</p>'}
 /* Google アカウントの連携状態（offline.js）。読み込みや解除のあとは offline.js がこの枠の中だけ描き直す */
 const gBox=()=>`<div data-gacct-box>${App.ext.gAcct?App.ext.gAcct(true):''}</div>`;
+let PFT='a'; /* 設定で開いている組（スマホ・タブレット）。a＝勤務・印・記念日、b＝通知ほか */
 function vPrefs(){
   /* Google アカウントとログアウトはメニュー（PCは左下、スマホは「その他」）にある */
   const pkacct=(()=>{try{return App.ext.pkAcct?App.ext.pkAcct():''}catch(e){console.error(e);return ''}})();
-  return `
-
+  const tab=(k,l)=>`<button data-act="pft" data-k="${k}" aria-pressed="${PFT===k}">${l}</button>`;
+  /* 一画面に収める：PCは2列、スマホ・タブレットは2つの組を切り替える */
+  return `<div class="seg pf-tabs" role="group" aria-label="設定の切り替え">${tab('a','勤務・印・記念日')}${tab('b','通知・その他')}</div>
+  <div class="pf" data-tab="${PFT}"><div class="pf-g" data-g="a">
   ${Work.prefs()}
 
   <section id="marks">${head('印',markList().length+'個')}<div class="mkedit">${markList().length?'':'<div class="row dim" style="grid-template-columns:1fr"><span>印はありません。「＋ 印を追加」か「最初の状態に戻す」で作れます。</span></div>'}${markList().map((x,i,L)=>`<div class="mkrow" data-k="${x.k}">
@@ -694,11 +697,11 @@ function vPrefs(){
     </div>`).join('')}</div>
     <div class="btns" style="margin-top:10px"><button class="pill sm fill" data-act="mkadd">＋ 印を追加</button><button class="pill sm" data-act="mkreset">最初の状態に戻す</button></div></section>
 
-  <section>${head('記念日・誕生日',ANV.length+'件')}<div class="rows">${ANV.map(a=>`<button class="row av-row" data-act="avedit" data-id="${esc(a.id)}" style="grid-template-columns:72px minmax(0,1fr) auto"><span>${a.mo}月${a.day}日</span><span>${avLabel(a,ds(new Date(pd(TODAY).getFullYear()+((a.mo*100+a.day)<(pd(TODAY).getMonth()+1)*100+pd(TODAY).getDate()?1:0),a.mo-1,1)))}${a.year?`<span class="sub">（${a.year}年〜）</span>`:''}</span><span class="r sub">編集</span></button>`).join('')||'<div class="row dim" style="grid-template-columns:1fr"><span>記念日はまだありません。</span></div>'}</div>
+  <section id="annivs">${head('記念日・誕生日',ANV.length+'件')}<div class="rows">${ANV.map(a=>`<button class="row av-row" data-act="avedit" data-id="${esc(a.id)}" style="grid-template-columns:72px minmax(0,1fr) auto"><span>${a.mo}月${a.day}日</span><span>${avLabel(a,ds(new Date(pd(TODAY).getFullYear()+((a.mo*100+a.day)<(pd(TODAY).getMonth()+1)*100+pd(TODAY).getDate()?1:0),a.mo-1,1)))}${a.year?`<span class="sub">（${a.year}年〜）</span>`:''}</span><span class="r sub">編集</span></button>`).join('')||'<div class="row dim" style="grid-template-columns:1fr"><span>記念日はまだありません。</span></div>'}</div>
     <div class="btns" style="margin-top:10px"><button class="pill sm fill" data-act="avadd" data-d="${TODAY}">＋ 記念日を追加</button></div></section>
-
+  </div><div class="pf-g" data-g="b">
   ${App.ext.prefs.map(fn=>{try{return fn()}catch(e){console.error(e);return ''}}).join('')}
-  <section>${head('パスキー','')}<div class="rows">${pkacct}</div></section>`;
+  <section>${head('パスキー','')}<div class="rows">${pkacct}</div></section></div></div>`;
 }
 
 /* ---------- detail pane ---------- */
@@ -786,11 +789,11 @@ function renderNow(anim){
     [['day','日'],['week','週'],['year','年']].map(x=>`<button data-act="cview" data-v="${x[0]}" ${cv(x[0])}>${x[1]}</button>`).join('')+
     `<button data-act="menu" ${route==='prefs'?'aria-current="page"':''}>その他</button>`;
   const top=`<div class="top"><span class="em">${NAV.find(n=>n[0]===route)[1]}</span></div>`;
-  const keep=$('tgs')?$('tgs').scrollTop:null, tds=$('main').dataset.route===route?[...document.querySelectorAll('#main .td-sc')].map(x=>x.scrollTop):[];
+  const keep=$('tgs')?$('tgs').scrollTop:null, tds=$('main').dataset.route===route?[...document.querySelectorAll('#main :is(.td-sc,.pf-g,#annivs>.rows)')].map(x=>x.scrollTop):[];
   $('main').innerHTML=`<div class="${anim?'fade':''}">${top}${{today:vToday,calendar:vCalendar,connect:vConnect,stats:vStats,prefs:vPrefs,help:vHelp}[route]()}</div>`;
   $('main').dataset.route=route;
   fitGrid();
-  document.querySelectorAll('#main .td-sc').forEach((x,i)=>{if(tds[i])x.scrollTop=tds[i]}); /* 描き直しても、今日の一覧の位置を保つ */
+  document.querySelectorAll('#main :is(.td-sc,.pf-g,#annivs>.rows)').forEach((x,i)=>{if(tds[i])x.scrollTop=tds[i]}); /* 描き直しても、今日の一覧の位置を保つ */
   if($('tgs')) $('tgs').scrollTop=keep!=null&&!anim?keep:6.5*40;
   msRestore();
   $('side').innerHTML=vSide(); document.body.classList.toggle('side-empty',!(sel.list&&!sel.id)&&!find(sel.d,sel.id));
@@ -907,6 +910,7 @@ document.addEventListener('click',ev=>{
   else if(a==='parse')parse();
   else if(a==='addok'){if(!addEvent(Object.assign({d:d.d},draft)))return;closeAll();S.cur=d.d;S.view='day';route='calendar';render(true);toast('予定を追加しました')}
   else if(a==='menu')sheet(`<div class="phead"><h2>その他</h2><button class="pill sm" data-act="close">閉じる</button></div><div class="rows"><button class="row" style="grid-template-columns:1fr auto;min-height:44px" data-act="theme" aria-label="テーマを切り替える"><span id="themeBtn3">${themeLabel()}</span><span class="sub">切り替え</span></button>${NAV.filter(n=>MENU.slice(2).includes(n[0])).map(n=>`<button class="row" style="grid-template-columns:1fr;min-height:44px" data-act="nav" data-r="${n[0]}"><span>${n[1]}</span></button>`).join('')}${gBox()}<button class="row" style="grid-template-columns:1fr;min-height:44px" data-act="logout"><span>ログアウト</span></button></div>`);
+  else if(a==='pft'){PFT=d.k;render()}
   else if(a==='gacct')sheet(`<div class="phead"><h2>Google アカウント</h2><button class="pill sm" data-act="close">閉じる</button></div><div class="rows">${gBox()}</div>`);
   else if(a==='help'){if(App.ext.helpSheet)App.ext.helpSheet(d.r)}
   else if(a==='dtdel'){delTodo(d.id)}

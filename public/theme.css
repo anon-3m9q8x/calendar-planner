@@ -617,7 +617,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 .nf-save{display:flex;align-items:center;justify-content:flex-end}
 @media (min-width:721px){
   .main[data-route="prefs"] .mkedit{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
-  .main[data-route="prefs"] [data-notify-sec]>.rows{--nf-c:112px;grid-template-columns:repeat(2,300px);column-gap:40px}
+  .main[data-route="prefs"] [data-notify-sec]>.rows{--nf-c:112px;grid-template-columns:repeat(2,minmax(0,300px));column-gap:40px}
   .main[data-route="prefs"] [data-notify-sec]>.rows>.row{gap:14px}
   .main[data-route="prefs"] [data-notify-sec]>.rows .lbl{font-size:14px}
 }
@@ -731,3 +731,39 @@ body{font-weight:500}
 }
 /* スマホの年表示：12月の下に空白を作らず、下のメニューのすぐ上で終える */
 @media (max-width:720px){.main:has(#yg){padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}}
+
+/* ---------- 設定：画面全体は動かさず一画面に収める ----------
+   PCは2列、スマホ・タブレットは上のボタンで2つの組を切り替える。記念日などが増えて入りきらないときだけ、その枠の中で送る */
+.main[data-route="prefs"] .pf-tabs{margin-bottom:12px}
+.main[data-route="prefs"] .pf-tabs button{flex:1;min-height:40px;justify-content:center;text-align:center;font-weight:700;color:var(--fg)}
+.main[data-route="prefs"] .pf-tabs button[aria-pressed="true"]{color:var(--bg)}
+.main[data-route="prefs"] .pf-g{container-type:inline-size}
+@media (max-width:999px){.main[data-route="prefs"] .top{display:none}.main[data-route="prefs"] .pf[data-tab="a"]>[data-g="b"],.main[data-route="prefs"] .pf[data-tab="b"]>[data-g="a"]{display:none}}
+@media (min-width:1000px){
+  .main[data-route="prefs"] .pf-tabs{display:none}
+  .main[data-route="prefs"] .pf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:36px}
+}
+@media (min-height:560px){
+  .main[data-route="prefs"]{overflow:hidden;padding-bottom:14px}
+  .main[data-route="prefs"]>div{height:100%;display:flex;flex-direction:column}
+  .main[data-route="prefs"]>div>*{flex:none}
+  .main[data-route="prefs"]>div>.pf{flex:1 1 0;min-height:0;grid-template-rows:minmax(0,1fr)}
+  .main[data-route="prefs"] .pf-g{height:100%;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column}
+  .main[data-route="prefs"] .pf-g>*{flex:none}
+  .main[data-route="prefs"] .pf-g>section:last-child{margin-bottom:0}
+  .main[data-route="prefs"] #annivs{flex:0 1 auto;min-height:132px;display:flex;flex-direction:column}
+  .main[data-route="prefs"] #annivs>*{flex:none}
+  .main[data-route="prefs"] #annivs>.rows{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+}
+@media (max-width:720px) and (min-height:560px){.main[data-route="prefs"]{padding-bottom:calc(74px + env(safe-area-inset-bottom,0px))}.main[data-route="prefs"] section{margin-bottom:16px}}
+/* PCの2列では、通知の項目を列の幅に合わせる */
+@media (min-width:1000px){
+  .main[data-route="prefs"] [data-notify-sec]>.rows{--nf-c:104px;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}
+  .main[data-route="prefs"] [data-notify-sec]>.rows>.row{gap:8px}
+}
+@media (min-width:721px){@container (max-width:520px){
+  .main[data-route="prefs"] [data-notify-sec]>.rows{--nf-c:92px;column-gap:14px}
+  .main[data-route="prefs"] [data-notify-sec]>.rows .lbl{font-size:12px}
+  .main[data-route="prefs"] [data-notify-sec]>.rows input[type=time]::-webkit-calendar-picker-indicator{display:none}
+}}
+@media (min-width:721px){@container (max-width:340px){.main[data-route="prefs"] [data-notify-sec]>.rows{--nf-c:112px;grid-template-columns:minmax(0,1fr)}}}
