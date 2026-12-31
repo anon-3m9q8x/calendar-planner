@@ -67,12 +67,13 @@
     if (w) seg.push([m(w.s), w.e < w.s ? 1440 : m(w.e)]);
     return seg.map(x => `<div class="wk-band" aria-hidden="true" style="top:${x[0] * H}px;height:${(x[1] - x[0]) * H}px"></div>`).join('');
   }
+  /* 最初に開く月：今月以降で登録済みのいちばん近い月。なければ最後に登録した月、未登録なら今月 */
+  const nearMonth = () => { const ks = Object.keys(all().months).sort(), now = ymOf(TODAY); return ks.find(k => k >= now) || ks[ks.length - 1] || now; };
+  /* 設定には登録内容を並べず、ボタンだけを出す（内容は「編集」「日ごとに変更」で見る） */
   function prefs() {
-    const ks = Object.keys(all().months).sort(), now = ymOf(TODAY), cur = ks.filter(k => k >= now), old = ks.filter(k => k < now).reverse();
-    const row = k => { const x = all().months[k]; return `<button class="row" data-wk="month" data-m="${k}" style="grid-template-columns:92px minmax(0,1fr) auto"><span>${ymL(k)}</span><span>${label(x)}<span class="sub wk-inf">${x.hol ? '土日祝休み' : '土日祝も勤務'}・${count(k)}日</span>${x.co ? `<span class="wk-co">${esc(x.co)}</span>` : ''}</span><span class="r sub">編集</span></button>`; };
-    return `<section id="work">${head('勤務時間', ks.length ? ks.length + 'か月' : '')}<div class="rows">${cur.map(row).join('') || '<div class="row dim" style="grid-template-columns:1fr"><span>今月以降の勤務時間はまだ登録されていません。</span></div>'}</div>
-      ${old.length ? `<details class="wk-old"><summary>過去の月（${old.length}か月）</summary><div class="rows">${old.map(row).join('')}</div></details>` : ''}
-      <div class="btns" style="margin-top:10px"><button class="pill sm fill" data-wk="reg">＋ 月単位で登録</button><button class="pill sm" data-wk="month" data-m="${now}">日ごとに変更</button></div></section>`;
+    const n = Object.keys(all().months).length;
+    return `<section id="work">${head('勤務時間', n ? n + 'か月 登録済み' : '未登録')}
+      <div class="btns"><button class="pill sm fill" data-wk="reg">＋ 月単位で登録</button><button class="pill sm" data-wk="month" data-m="${nearMonth()}">日ごとに変更</button>${n ? '<button class="pill sm" data-wk="edit">編集</button>' : ''}</div></section>`;
   }
 
   /* ---------- 入力 ---------- */
@@ -97,6 +98,22 @@
       <div class="btns" style="margin-top:8px"><button class="pill fill">登録</button><button type="button" class="pill" data-wk="close">やめる</button></div>
     </form>`);
   }
+  /* 登録済みの月の編集・削除。選べるのは登録済みの月だけ（範囲の途中に未登録の月があっても作らない） */
+  const inRange = (a, b) => Object.keys(all().months).filter(k => k >= a && k <= b).sort();
+  function editSheet(k, to) {
+    const ks = Object.keys(all().months).sort(); if (!ks.length) return regSheet();
+    const from = all().months[k] ? k : nearMonth(), v = all().months[from], end = to && to >= from ? to : from;
+    const sel1 = (id, n, l, c) => `<div class="ed-f"><label for="${id}">${l}</label><select id="${id}" name="${n}">${ks.map(x => `<option value="${x}" ${x === c ? 'selected' : ''}>${ymL(x)}</option>`).join('')}</select></div>`;
+    sheet(`<div class="phead"><h2>勤務時間を編集</h2>${closeBtn}</div>
+    <form class="ed" data-wkform="edit">
+      <div class="ed-2">${sel1('wk-from', 'from', '最初の月', from)}${sel1('wk-to', 'to', '最後の月', end)}</div>
+      ${coField(v)}
+      ${times(v)}
+      <label class="ed-chk"><input type="checkbox" name="hol" ${v.hol ? 'checked' : ''}>土日祝をまとめて休みにする</label>
+      <div class="bad ed-err" id="wk-err" role="alert"></div>
+      <div class="btns" style="margin-top:8px"><button class="pill fill">保存</button><button type="button" class="pill" data-wk="del">削除</button><button type="button" class="pill" data-wk="close">やめる</button></div>
+    </form>`);
+  }
   function monthSheet(k) {
     const x = all().months[k], ds0 = daysOf(k), sc = document.querySelector('#sheetHost .sheet'), keep = sc ? sc.scrollTop : 0;
     sheet(`<div class="phead"><h2>勤務日を日ごとに変更</h2>${closeBtn}</div>
@@ -104,7 +121,7 @@
     ${x ? `<p class="wk-sum">${x.co ? `<b>${esc(x.co)}</b>・` : ''}${label(x)}・${x.hol ? '土日祝は休み' : '土日祝も勤務'}・<b>勤務 ${count(k)}日</b></p>
     <div class="wk-cal">${WD.map((w, i) => `<div class="wk-wd ${i === 0 ? 'hol' : i === 6 ? 'sat' : ''}">${w}</div>`).join('')}${'<div></div>'.repeat(pd(ds0[0]).getDay())}${ds0.map(d => { const w = works(d), ex = all().days[d];
       return `<button type="button" class="wk-d ${w ? 'on' : ''} ${ex ? 'ex' : ''} ${dayCls(d)}" data-wk="toggle" data-d="${d}" aria-pressed="${!!w}" aria-label="${jd(d)}${holiday(d) ? ' ' + holiday(d) : ''} ${w ? '勤務' : '休み'}"><b>${+d.slice(8)}</b><small>${w ? (x.s === w.s && x.e === w.e ? '勤務' : short(w)) : '休み'}</small></button>`; }).join('')}</div>
-    <div class="btns" style="margin-top:14px"><button class="pill" data-wk="reg" data-m="${k}">企業名・時間・土日祝を変える</button><button class="pill" data-wk="del" data-m="${k}">この月を削除</button></div>`
+    <div class="btns" style="margin-top:14px"><button class="pill" data-wk="edit" data-m="${k}">編集</button></div>`
       : `<p class="sub">この月の勤務時間はまだ登録されていません。</p><div class="btns"><button class="pill fill" data-wk="reg" data-m="${k}">${ymL(k)}を登録</button></div>`}`);
     const nx = document.querySelector('#sheetHost .sheet'); if (nx) nx.scrollTop = keep;
   }
@@ -128,6 +145,7 @@
     if (a === 'close') { closeAll(); App.afterEdit(); }
     else if (a === 'reg') regSheet(k);
     else if (a === 'month') monthSheet(k);
+    else if (a === 'edit') editSheet(k);
     else if (a === 'day') { LISTRET = b.dataset.list || null; daySheet(d); }
     else if (a === 'toggle') {
       const want = !works(d); /* 月の基本と同じになるなら個別指定を消す */
@@ -135,11 +153,16 @@
       const n = document.querySelector(`.wk-d[data-d="${d}"]`); if (n) n.focus({ preventScroll: true });
     }
     else if (a === 'reset') { save({ days: { [d]: null } }); done('元に戻しました'); }
-    else if (a === 'del') { if (confirm(`${ymL(k)}の勤務時間を削除しますか？\n日ごとの変更も消えます。`)) { save({ months: { [k]: null } }); done('削除しました'); } }
+    else if (a === 'del') {
+      const f = b.closest('form').elements, ks = inRange(f.from.value, f.to.value); if (!ks.length) return;
+      const t = ks.length > 1 ? `${ymL(ks[0])}〜${ymL(ks[ks.length - 1])}（${ks.length}か月分）` : ymL(ks[0]);
+      if (confirm(`${t}の勤務時間を削除しますか？\n日ごとの変更も消えます。`)) { save({ months: Object.fromEntries(ks.map(x => [x, null])) }); done('削除しました'); }
+    }
   });
   document.addEventListener('change', ev => {
     const fm = ev.target.closest('[data-wkform]'); if (!fm) return;
     if (ev.target.name === 'k') $('wk-times').hidden = ev.target.value === 'off';
+    if (ev.target.name === 'from' && fm.dataset.wkform === 'edit') { editSheet(ev.target.value, fm.elements.to.value); $('wk-from').focus(); return; } /* 選んだ月の登録内容を入れ直す */
     if (ev.target.name === 'from' && fm.elements.to.value < ev.target.value) fm.elements.to.value = ev.target.value;
   });
   document.addEventListener('submit', ev => {
@@ -153,6 +176,12 @@
       const months = {}; for (let k = v.from; k <= v.to; k = ymAdd(k, 1)) months[k] = { s: v.s, e: v.e, hol: !!v.hol, co: v.co.trim() };
       const n = Object.keys(months).length; if (n > 36) return err('一度に登録できるのは36か月までです。');
       save({ months }); toast(`${n}か月分の勤務時間を登録しました`); monthSheet(v.from); return;
+    }
+    if (fm.dataset.wkform === 'edit') {
+      if (v.to < v.from) return err('最後の月は、最初の月以降にしてください。');
+      const ks = inRange(v.from, v.to);
+      save({ months: Object.fromEntries(ks.map(k => [k, { s: v.s, e: v.e, hol: !!v.hol, co: v.co.trim() }])) });
+      return done(`${ks.length}か月分の勤務時間を変更しました`);
     }
     const d = fm.dataset.d, bs = base(d), mo = all().months[ymOf(d)], same = mo && mo.s === v.s && mo.e === v.e && (mo.co || '') === v.co.trim();
     save({ days: { [d]: off ? (mo && !bs ? null : { off: true }) : same ? (bs ? null : { on: true }) : { s: v.s, e: v.e, co: v.co.trim() } } });
