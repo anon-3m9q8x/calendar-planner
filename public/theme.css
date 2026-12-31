@@ -711,3 +711,18 @@ body{font-weight:500}
   .ym>span{align-self:center}
   .main:has(#yg){padding-bottom:10px}
 }
+
+/* ---------- PC：文字・罫線・予定の色をさらに濃く ---------- */
+@media (min-width:721px){
+  .nav,#main,.side{--sub:color-mix(in srgb,var(--fg) 94%,var(--bg));--line:color-mix(in srgb,var(--fg) 42%,var(--bg));--c-work:var(--d-sat)}
+  .nav,#main,.side{font-weight:600}
+  .hours{color:var(--fg);font-size:14px}
+  .hours,.tg-head button,.tg-all>div:first-child,.mcell .d,.mgrid .wd,.ym,.cal-bar .em{-webkit-text-stroke:.35px currentColor}
+  .tg-all>div:first-child{color:var(--fg);font-weight:700}
+  .mcell .me,.mcell .wk-c span,.tg-wk button,.tg-wk .wk-wco{font-weight:700}
+  .tg .b.k-trv:not(.trv-bad),.tg .b.k-gap,.tg .b.k-move,.tg .b.k-prep,.tg .b.k-wait,.tg .b.k-na{opacity:.95}
+  .tg .b.st-done{opacity:1}
+  .tg .b.k-trv,.tg .b.k-gap{font-weight:700}
+  .tg .b.k-trv:not(.trv-bad),.row.trv-item>span:first-child,.dli.trv-dli .dli-t{color:#0F3A4C}
+  .tg .b.k-gap,.gap-t,.gap-add{color:#1B4D2C}
+}
