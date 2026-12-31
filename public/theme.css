@@ -769,3 +769,32 @@ body{font-weight:500}
 @media (min-width:721px){@container (max-width:340px){.main[data-route="prefs"] [data-notify-sec]>.rows{--nf-c:112px;grid-template-columns:minmax(0,1fr)}}}
 /* 黒く反転したボタンの文字に、背景写真用のふち取りを付けない */
 #main .pill:hover{text-shadow:none}
+
+/* ---------- 連携・候補：設定と同じ密度に詰める。PCは2列 ---------- */
+.main[data-route="connect"]{--sub:var(--fg);font-weight:500}
+.main[data-route="connect"] :is(.pill,.lbl,input,select){font-weight:600}
+.main[data-route="connect"] section{margin-bottom:18px}
+.main[data-route="connect"] .sec-h{padding-bottom:3px}
+.main[data-route="connect"] p{margin:6px 0 0;font-size:14px;line-height:1.5}
+.main[data-route="connect"] .row{padding:7px 0;font-size:14px}
+.main[data-route="connect"] .btns{margin-top:8px;gap:6px}
+.main[data-route="connect"] .lbl{display:block;margin:0 0 2px;font-size:12px;letter-spacing:0;color:var(--fg)}
+.main[data-route="connect"] details{margin-top:8px}
+.main[data-route="connect"] details>summary{min-height:36px;padding:4px 14px;font-size:13px}
+.main[data-route="connect"] :is(input[type=text],select,.note input[readonly]){width:100%;min-height:38px;padding:4px 8px;margin:0}
+.main[data-route="connect"] .note{margin:8px 0 0}
+.main[data-route="connect"] .note .lbl{margin-top:8px}
+.main[data-route="connect"] .note .pill{margin-top:6px}
+.main[data-route="connect"] #intIcs{max-width:100%;font-size:13px}
+.main[data-route="connect"] label[for="intIcs"]{margin-top:10px}
+.int-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;margin-top:8px}
+.int-w{grid-column:1/-1}
+.int-form .btns.int-w{margin-top:0}
+.int-sc{display:flex;flex-wrap:wrap;gap:0 16px}
+.int-sc label{display:inline-flex;align-items:center;gap:6px;min-height:40px;font-size:14px}
+.int-sc input{width:20px;height:20px;margin:0}
+@media (max-width:720px){.main[data-route="connect"] .top{display:none}}
+@media (min-width:1000px){.int{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:36px;align-items:start}}
+.main[data-route="connect"] :is(p,.sub){overflow-wrap:anywhere}
+.main[data-route="connect"] .note input[readonly]{background:var(--surface);border:1px solid var(--line);border-radius:6px;color:var(--fg)}
+.main[data-route="connect"] .row .btns .pill{min-height:40px;padding:0 11px;font-size:13px}

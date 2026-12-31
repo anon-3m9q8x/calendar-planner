@@ -35,7 +35,7 @@
     return '<div class="kv">' + rows.map(function (k) { return '<span class="lbl">' + k[1] + '</span><span>' + esc(c[k[0]] || '—') + ' → <b class="em">' + esc(p[k[0]] || '—') + '</b></span>'; }).join('<br>') + '</div>';
   }
   function inbox() {
-    var h = A.head('候補の受信箱', '外部アプリや ICS から届いた候補。承認すると予定になります');
+    var h = A.head('候補の受信箱', ST.props.length + '件');
     if (!ST.props.length) return h + '<p class="sub">承認待ちの候補はありません。</p>';
     return h + '<div class="rows">' + ST.props.map(function (pr) {
       var p = pr.payload || {};
@@ -49,7 +49,7 @@
     }).join('') + '</div>';
   }
   function connList() {
-    var h = A.head('接続', '自作の学習サイトなど、外部アプリとの接続');
+    var h = A.head('接続', ST.conns.length + '件');
     var sec = '';
     if (ST.secret) {
       sec = '<div class="note" role="status"><p class="warn">⚠ トークンと署名鍵はこの時だけ表示されます。外部アプリのサーバー側に保存してください（静的サイトには埋め込まない）。</p>' +
@@ -73,29 +73,29 @@
           log.map(function (d) { return '<div class="sub">' + esc(d.createdAt.slice(0, 19).replace('T', ' ')) + ' ' + esc(d.type) + ' ' + ({ accepted: '✓ 受理', duplicate: '＝ 重複', stale: '↺ 古い通知', rejected: '✕ 拒否' }[d.status] || esc(d.status)) + (d.detail ? ' (' + esc(d.detail) + ')' : '') + '</div>'; }).join('')) + '</div>' : '') +
         '</div>';
     }).join('') + '</div>' : '<p class="sub">接続はまだありません。</p>';
-    var form = '<details><summary class="pill">＋ 接続を追加</summary><div style="margin-top:8px">' +
-      '<label class="lbl" for="intName">名前</label><input id="intName" maxlength="100" style="width:100%" placeholder="例: AWS 学習サイト">' +
-      '<label class="lbl" for="intProv">種類</label><select id="intProv" style="width:100%">' + PROVIDERS.map(function (p) { return '<option value="' + p[0] + '">' + p[1] + '</option>'; }).join('') + '</select>' +
-      '<div class="lbl">権限</div>' + SCOPES.map(function (s, i) { return '<label style="display:block;min-height:44px"><input type="checkbox" class="intScope" value="' + s[0] + '" ' + (i === 0 ? 'checked' : '') + '> ' + s[1] + '</label>'; }).join('') +
-      '<label class="lbl" for="intOrig">ブラウザから呼ぶ場合の origin（任意・カンマ区切り）</label><input id="intOrig" style="width:100%" placeholder="https://example.github.io">' +
-      '<div class="btns"><button class="pill fill" data-int="create">作成</button></div></div></details>';
+    var form = '<details><summary class="pill">＋ 接続を追加</summary><div class="int-form">' +
+      '<div><label class="lbl" for="intName">名前</label><input type="text" id="intName" maxlength="100" placeholder="例: AWS 学習サイト"></div>' +
+      '<div><label class="lbl" for="intProv">種類</label><select id="intProv">' + PROVIDERS.map(function (p) { return '<option value="' + p[0] + '">' + p[1] + '</option>'; }).join('') + '</select></div>' +
+      '<div class="int-w"><div class="lbl">権限</div><div class="int-sc">' + SCOPES.map(function (s, i) { return '<label><input type="checkbox" class="intScope" value="' + s[0] + '" ' + (i === 0 ? 'checked' : '') + '> ' + s[1] + '</label>'; }).join('') + '</div></div>' +
+      '<div class="int-w"><label class="lbl" for="intOrig">ブラウザから呼ぶ場合の origin（任意・カンマ区切り）</label><input type="text" id="intOrig" placeholder="https://example.github.io"></div>' +
+      '<div class="btns int-w"><button class="pill sm fill" data-int="create">作成</button></div></div></details>';
     return h + sec + list + form;
   }
   function others() {
-    return A.head('Google Calendar / Outlook / Apple', '') + '<div class="rows">' + (ST.unsupported.length ? ST.unsupported : [{ name: 'Google Calendar' }, { name: 'Outlook' }, { name: 'Apple Calendar' }]).map(function (u) {
-      return '<div class="row"><span>' + esc(u.name) + '</span><span class="sub">○ 未接続・未実装</span></div>';
-    }).join('') + '</div><p class="sub">双方向同期は OAuth アプリの登録が必要なため未実装です。Apple は下の ICS 書き出し・取込を使ってください。</p>';
+    return A.head('ほかのカレンダー', '○ 未対応') + '<p>' + (ST.unsupported.length ? ST.unsupported : [{ name: 'Google Calendar' }, { name: 'Outlook' }, { name: 'Apple Calendar' }]).map(function (u) {
+      return esc(u.name);
+    }).join('・') + '<br>自動の同期はできません。下の ICS で移せます。</p>';
   }
   function files() {
     return A.head('ファイル', 'ICS / CSV') + '<div class="btns"><a class="pill" href="/api/v1/export.ics" download>ICS を書き出す</a><a class="pill" href="/api/v1/export.csv" download>CSV を書き出す</a></div>' +
-      '<label class="lbl" for="intIcs">ICS を取り込む（候補として受信箱に入ります）</label><input type="file" id="intIcs" accept=".ics,text/calendar">' +
+      '<label class="lbl" for="intIcs">ICS を取り込む</label><input type="file" id="intIcs" accept=".ics,text/calendar">' +
       (ST.imp ? '<p class="sub" role="status">' + esc(ST.imp) + '</p>' : '');
   }
   A.ext.connect = function () {
     if (!loadedOnce) { loadedOnce = true; load(); }
     if (ST.loading) return A.head('連携・候補', '') + '<p class="sub">読み込み中…</p>';
     if (ST.error) return A.head('連携・候補', '') + '<p class="bad">✕ ' + esc(ST.error) + '</p><button class="pill" data-int="retry">再試行</button>';
-    return '<section>' + inbox() + '</section><section>' + connList() + '</section><section>' + others() + '</section><section>' + files() + '</section>';
+    return '<div class="int"><div><section>' + inbox() + '</section><section>' + connList() + '</section></div><div><section>' + others() + '</section><section>' + files() + '</section></div></div>';
   };
   // 画面を離れて戻ったら取り直す
   addEventListener('hashchange', function () { loadedOnce = false; });
