@@ -34,6 +34,7 @@ Authorization: Bearer cpt_xxxxxxxx
 
 ### GET /events?from=YYYY-MM-DD&to=YYYY-MM-DD（events:read）
 単発と繰り返し（展開済み）を返します。最大 92 日。メモ（notes）は返しません。
+`&work=1` を付けると、勤務時間も `work: {months:{"YYYY-MM":{s,e,hol}}, days:{"YYYY-MM-DD":{off}|{on}|{s,e}}}` で返します（期間内のみ。企業名は返しません。形は docs/api.md の「勤務時間」と同じ）。
 
 ### POST /actuals（actuals:write）
 ```json

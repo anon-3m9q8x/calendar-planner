@@ -318,7 +318,13 @@ export async function register(ctx) {
     if (addDays(from, 92) < to) throw new HttpError(422, 'range_too_large', '期間は 92 日以内にしてください');
     const events = await expandEvents(req.conn.ownerId, from, to);
     await ok(req.conn);
-    res.json({ events });
+    if (req.query.work !== '1') return res.json({ events });
+    // work=1: 勤務時間（期間内の月の基本と日ごとの指定）も返す。企業名は返さない
+    const u = await prisma.user.findUnique({ where: { id: req.conn.ownerId }, select: { settings: true } });
+    const w = u?.settings?.work || {}, work = { months: {}, days: {} };
+    for (const [k, x] of Object.entries(w.months || {})) if (x && k >= from.slice(0, 7) && k <= to.slice(0, 7)) work.months[k] = { s: x.s, e: x.e, hol: !!x.hol };
+    for (const [k, x] of Object.entries(w.days || {})) if (x && k >= from && k <= to) work.days[k] = x.off ? { off: true } : x.s ? { s: x.s, e: x.e } : { on: true };
+    res.json({ events, work });
   }));
 
   // ================= Webhook 受信 =================
