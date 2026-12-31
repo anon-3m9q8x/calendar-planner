@@ -604,11 +604,10 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 .main[data-route="prefs"] .mkrow input{min-height:36px;padding-block:4px}
 /* 通知の項目は2列に並べ、項目名のすぐ横に入力欄を置く */
 .main[data-route="prefs"] [data-notify-sec]>.rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px;margin-top:6px}
-.main[data-route="prefs"] [data-notify-sec]>.rows>.row{grid-template-columns:minmax(0,1fr) auto;gap:6px;min-height:44px;padding:3px 0}
+.main[data-route="prefs"] [data-notify-sec]>.rows>.row{grid-template-columns:minmax(0,1fr) auto;gap:6px;min-height:40px;padding:1px 0}
 .main[data-route="prefs"] [data-notify-sec]>.rows .lbl{letter-spacing:0;font-size:13px}
 .main[data-route="prefs"] [data-notify-sec]>.rows input:not([type=checkbox]){min-height:36px;padding:4px 6px;width:auto}
 .main[data-route="prefs"] [data-notify-sec]>.rows input[type=number]{width:3.6em!important}
-.main[data-route="prefs"] [data-notify-sec]>.rows>.row:last-child{grid-column:1/-1}
 .main[data-route="prefs"] .sec-h .em{white-space:nowrap}
 @media (max-width:720px){
   .main[data-route="prefs"] [data-notify-sec]>.rows{column-gap:14px}
@@ -618,3 +617,62 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
   .main[data-route="prefs"] [data-notify-sec]>.rows input[type=time]::-webkit-calendar-picker-indicator{display:none}
 }
 @media (max-width:359px){.main[data-route="prefs"] [data-notify-sec]>.rows{grid-template-columns:minmax(0,1fr)}}
+
+/* 印：2列。アイコンを押すと絵柄・記号を変えられる */
+.main[data-route="prefs"] .mkedit{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));column-gap:14px}
+.main[data-route="prefs"] .mkedit>.row{grid-column:1/-1}
+.main[data-route="prefs"] .mkrow{grid-template-columns:20px 32px minmax(0,1fr) 30px;gap:4px;padding:2px 0}
+.main[data-route="prefs"] .mk-grip{width:20px}
+.main[data-route="prefs"] .mkrow input{padding-inline:6px}
+.main[data-route="prefs"] .mk-del{width:30px;min-height:36px;padding:0;justify-content:center;border-color:transparent;font-size:18px}
+.mks-now .mk-sym{width:4em}
+/* 通知：保存ボタンも項目の並びに入れる。広い画面では項目名と入力欄を離さない */
+.nf-save{display:flex;align-items:center;justify-content:flex-end}
+@media (min-width:721px){
+  .main[data-route="prefs"] .mkedit{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+  .main[data-route="prefs"] [data-notify-sec]>.rows{grid-template-columns:repeat(2,max-content);column-gap:40px}
+  .main[data-route="prefs"] [data-notify-sec]>.rows>.row{grid-template-columns:minmax(7em,1fr) auto;gap:14px}
+}
+
+/* ---------- 全体の余白を詰める ---------- */
+section{margin-bottom:22px}
+.main{padding-top:12px}
+.sec-h{padding-bottom:4px}
+.row{padding-block:6px}
+.stmt{margin-bottom:20px}
+.himekuri{gap:18px;margin:0 0 16px}
+.hm-pad{width:112px;min-height:0}.hm-top{padding:14px 6px 5px;font-size:12px}.hm-d{font-size:66px}.hm-w{font-size:11px;padding:4px 0 10px}
+.hm-now{font-size:34px;margin-bottom:6px}
+.wk-box{margin-bottom:12px;padding:4px 10px}
+.rows .wk-box,.side .wk-box{margin:5px 0}
+.todo{padding:10px 12px 12px 18px}
+.fgrid{margin-top:8px}
+.cal-bar{padding:4px 0;margin:-4px 0 6px}
+.mh{padding:6px 4px 4px;font-size:16px}
+.side{padding-top:14px;padding-bottom:28px}
+.sheet{padding-top:14px;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+.phead{--pt:14px;margin-bottom:6px;padding-bottom:6px}
+.sheet .phead{--pt:14px}
+@media (max-width:1100px){.side .phead{--pt:calc(14px + env(safe-area-inset-top,0px))}}
+.kv{grid-template-columns:56px minmax(0,1fr);gap:6px 10px}
+.dl-adds{margin-bottom:8px}
+.dli{padding:2px 0}.dli-main{padding:7px 0}
+.ed-move{padding:4px 10px 6px;margin-top:0}
+.ed-leg{gap:4px;padding:4px 0 8px}
+.ed-leg:last-of-type{padding-bottom:2px}
+@media (max-width:720px){
+  /* いまの画面名は下のメニューで分かるので、今日・カレンダーでは出さない */
+  .main:is([data-route="today"],[data-route="calendar"]) .top{display:none}
+  .top{margin-bottom:8px}
+  .himekuri{gap:14px;margin-bottom:12px}
+  .hm-pad{width:86px}.hm-top{padding:11px 4px 4px;font-size:11px}.hm-d{font-size:50px;padding-top:4px}.hm-w{padding:3px 0 8px}
+  .hm-now{font-size:28px}
+  .main{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+}
+/* PC：何も選んでいないときは、右の空の詳細欄を出さず本文を広く使う */
+@media (min-width:1101px){
+  body.side-empty .app{grid-template-columns:200px minmax(0,1fr) 0}
+  body.side-empty .side{display:none}
+  .app,body.side-off .app{grid-template-columns:200px minmax(0,1fr) 340px}
+  body.side-off .app{grid-template-columns:200px minmax(0,1fr) 0}
+}

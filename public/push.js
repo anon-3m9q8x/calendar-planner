@@ -87,10 +87,9 @@
     var unread = st.list.filter(function (n) { return !n.read; }).length;
     return '<section data-notify-sec>' + App.head('通知', push ? 'Web Push 利用可' : 'Web Push 未設定（アプリ内通知のみ）') +
       '<p class="note">' + esc(permText()) + '</p>' +
-      '<div class="btns"><button class="pill fill" data-notify="enable"' + (push && supported ? '' : ' disabled') + '>この端末で通知を受け取る</button><button class="pill" data-notify="disable">この端末の通知を止める</button><button class="pill" data-notify="test">テスト通知</button></div>' +
+      '<div class="btns"><button class="pill sm fill" data-notify="enable"' + (push && supported ? '' : ' disabled') + '>この端末で受け取る</button><button class="pill sm" data-notify="disable">止める</button><button class="pill sm" data-notify="test">テスト</button></div>' +
       '<div class="rows">' + chk('enabled', '通知を使う') + num('startBefore', '予定の開始') + num('departBefore', '出発') + num('boardBefore', '乗車（参考）') +
-      tm('morning', '朝のまとめ') + tm('evening', '翌日のまとめ') + tm('quietFrom', '静音 開始') + tm('quietTo', '静音 終了') + chk('hideDetails', 'ロック画面で詳細を隠す') + '</div>' +
-      '<div class="btns"><button class="pill fill" data-notify="save">通知設定を保存</button></div>' +
+      tm('morning', '朝のまとめ') + tm('evening', '翌日のまとめ') + tm('quietFrom', '静音 開始') + tm('quietTo', '静音 終了') + chk('hideDetails', 'ロック画面で詳細を隠す') + '<div class="nf-save"><button class="pill sm fill" data-notify="save">通知設定を保存</button></div></div>' +
       '<details class="nf-recent"' + (st.recentOpen ? ' open' : '') + ' data-nf-recent><summary>' + App.head('最近の通知', (unread ? '未読 ' + unread + '件' : 'すべて既読') + '・' + st.list.length + '件') + '</summary><div class="rows">' + items + '</div></details></section>';
   });
 

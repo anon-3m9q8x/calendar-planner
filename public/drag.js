@@ -79,7 +79,7 @@
     var d = t.getAttribute('data-d') || col.getAttribute('data-d'), id = t.getAttribute('data-id');
     var ev = A().find(d, id);
     if (!ev || ev.allDay) return;
-    var s = toM(ev.s), en = toM(ev.e);
+    var s = toM(ev.s), en = ev.e ? toM(ev.e) : 0; // 終了時刻なしは下で仮の長さにする
     var r = t.getBoundingClientRect();
     if (!(en > s)) { en = Math.min(DAY, s + Math.max(MIN_LEN, snap(r.height * DAY / (col.getBoundingClientRect().height || 960)))); }
     var open = !ev.e; // 終了時刻なしの予定は移動だけ（伸縮しない）

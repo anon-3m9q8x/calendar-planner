@@ -12,16 +12,16 @@
     var st = document.createElement('style');
     st.id = 'ed-style';
     st.textContent = [
-      '.ed{display:grid;gap:14px;min-width:0;font-size:14px}',
+      '.ed{display:grid;gap:9px;min-width:0;font-size:14px}',
       '.ed-f{display:grid;gap:4px;min-width:0}',
       '.ed-f>label,.ed-f>.ed-cap{font-size:12px;color:var(--sub)}',
       '.ed-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}',
       '.ed-dates{align-items:start}', // 片方だけにエラーが出ても、もう片方の入力欄が伸びない
-      '.ed input[type=text],.ed select,.ed input[type=date],.ed input[type=time],.ed textarea{width:100%;min-width:0;max-width:100%;min-height:36px;box-sizing:border-box;font:inherit;font-size:14px;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 8px}',
+      '.ed input[type=text],.ed input[type=url],.ed select,.ed input[type=date],.ed input[type=time],.ed textarea{width:100%;min-width:0;max-width:100%;min-height:36px;box-sizing:border-box;font:inherit;font-size:14px;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 8px}',
       '.ed input[type=date],.ed input[type=time]{-webkit-appearance:none;appearance:none;display:block}',
       '.ed textarea{min-height:72px;resize:vertical;line-height:1.5}',
       '.ed [aria-invalid="true"]{border-color:var(--bad)}',
-      '.ed-chk{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font-size:14px}',
+      '.ed-chk{display:inline-flex;align-items:center;gap:8px;min-height:36px;cursor:pointer;font-size:14px}',
       '.ed input[type=checkbox]{width:20px;height:20px;margin:0;flex:none;accent-color:var(--accent)}',
       '.ed-wd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}',
       '.ed-wd label{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:44px;border:1px solid var(--line);border-radius:6px;cursor:pointer;font-size:14px}',
@@ -31,7 +31,7 @@
       '.ed-box .kv{grid-template-columns:64px minmax(0,1fr)}',
       '.ed-err{font-size:14px}',
       '.ed-err:empty{display:none}',
-      '.ed-foot{display:grid;gap:12px;border-top:1px solid var(--line);padding-top:14px;position:relative}',
+      '.ed-foot{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:10px;position:relative}',
       '.ed-delmsg{position:absolute;left:0;right:0;bottom:100%;margin-bottom:8px;padding:10px 12px;border:1px solid var(--bad);border-radius:8px;background:var(--surface);color:var(--bad);font-weight:600;overflow-wrap:anywhere;box-shadow:0 4px 16px rgba(0,0,0,.2)}',
       '.ed-delmsg:empty{display:none}',
       '#ed-del.on{background:var(--bad);border-color:var(--bad);color:var(--surface)}',

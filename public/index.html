@@ -685,11 +685,10 @@ function vPrefs(){
   ${Work.prefs()}
 
   <section id="marks">${head('印',markList().length+'個')}<div class="mkedit">${markList().length?'':'<div class="row dim" style="grid-template-columns:1fr"><span>印はありません。「＋ 印を追加」か「最初の状態に戻す」で作れます。</span></div>'}${markList().map((x,i,L)=>`<div class="mkrow" data-k="${x.k}">
-      <button type="button" class="mk-grip" data-k="${x.k}" aria-label="${esc(x.label)}の並び替え（ドラッグ、または↑↓キー）" title="ドラッグで並び替え">⠿</button>
+      <button type="button" class="mk-grip" data-k="${x.k}" aria-label="${esc(x.label)}の並び替え（ドラッグ、または矢印キー）" title="ドラッグで並べ替え">⠿</button>
       <button type="button" class="mk-icbtn" data-act="mkic" data-k="${x.k}" aria-label="${esc(x.label)}のアイコンを変える" title="アイコンを変える"><i class="mk" id="mkpv-${x.k}" style="--mk:${x.color}">${mkIc(x.ic,x.sym)}</i></button>
-      ${x.ic?`<button type="button" class="pill sm mk-chg" data-act="mkic" data-k="${x.k}">変更</button>`:`<input type="text" data-ch="mk" data-k="${x.k}" data-f="sym" value="${esc(x.sym)}" maxlength="2" aria-label="記号（1〜2文字）" class="mk-sym">`}
       <input type="text" data-ch="mk" data-k="${x.k}" data-f="label" value="${esc(x.label)}" maxlength="20" aria-label="名前" class="mk-label">
-      <button class="pill sm mk-del" data-act="mkdel" data-k="${x.k}" aria-label="印「${esc(x.label)}」を削除">削除</button>
+      <button class="pill sm mk-del" data-act="mkdel" data-k="${x.k}" aria-label="印「${esc(x.label)}」を削除" title="削除">×</button>
     </div>`).join('')}</div>
     <div class="btns" style="margin-top:10px"><button class="pill sm fill" data-act="mkadd">＋ 印を追加</button><button class="pill sm" data-act="mkreset">最初の状態に戻す</button></div></section>
 
@@ -790,7 +789,7 @@ function renderNow(anim){
   $('main').dataset.route=route;
   if($('tgs')) $('tgs').scrollTop=keep!=null&&!anim?keep:6.5*40;
   msRestore();
-  $('side').innerHTML=vSide();
+  $('side').innerHTML=vSide(); document.body.classList.toggle('side-empty',!(sel.list&&!sel.id)&&!find(sel.d,sel.id));
   $('navDay').textContent=pd(TODAY).getDate(); $('main').dataset.month=pd(route==='calendar'?S.cur:TODAY).getMonth()+1;
   $('themeBtn').textContent=themeLabel(); if($('themeBtn2')) $('themeBtn2').textContent=themeLabel(); if($('themeBtn3')) $('themeBtn3').textContent=themeLabel();
 }
@@ -940,7 +939,7 @@ function mkSheet(mode,k){
   const L=markList(), x=mode==='edit'?L.find(m=>m.k===k):null; if(mode==='edit'&&!x) return;
   const has=new Set(L.map(m=>m.ic).filter(Boolean));
   const top=x?`<h2>印「${esc(x.label)}」のデザイン</h2>
-    <div class="mks-now"><i class="mk mks-pv" style="--mk:${x.color}">${mkIc(x.ic,x.sym)}</i></div>`
+    <div class="mks-now"><i class="mk mks-pv" style="--mk:${x.color}">${mkIc(x.ic,x.sym)}</i>${x.ic?'':`<label class="lbl">記号 <input type="text" data-ch="mk" data-k="${x.k}" data-f="sym" value="${esc(x.sym)}" maxlength="2" aria-label="記号（1〜2文字）" class="mk-sym"></label>`}</div>`
     :`<h2>印を追加</h2>`;
   const sc=document.querySelector('#sheetHost .sheet'), keep=sc&&mode==='edit'?sc.scrollTop:0;
   sheet(top+'<div class="mks-gs">'+MKI.groups.map(g=>`<div class="mks-g"><div class="lbl">${esc(g.name)}</div><div class="mks-grid">${g.items.map(it=>{const on=x?x.ic===it[0]:has.has(it[0]);
@@ -957,10 +956,10 @@ function moveMark(k,to){const L=markList(),i=L.findIndex(m=>m.k===k); if(i<0||to
     if(ok&&d.to!==d.from) moveMark(d.row.dataset.k,d.to)};
   document.addEventListener('pointerdown',e=>{
     const g=e.target.closest&&e.target.closest('.mk-grip'); if(!g||e.button>0) return;
-    const row=g.closest('.mkrow'), box=row.parentNode, rows=[...box.querySelectorAll('.mkrow')], top=box.getBoundingClientRect().top;
+    const row=g.closest('.mkrow'), box=row.parentNode, rows=[...box.querySelectorAll('.mkrow')], B=box.getBoundingClientRect();
     e.preventDefault(); try{g.setPointerCapture(e.pointerId)}catch(_){}
-    D={id:e.pointerId,row,box,rows,from:rows.indexOf(row),to:rows.indexOf(row),y0:e.clientY-top,h:row.offsetHeight,
-       mids:rows.map(r=>{const b=r.getBoundingClientRect();return b.top-top+b.height/2})};
+    D={id:e.pointerId,row,box,rows,from:rows.indexOf(row),to:rows.indexOf(row),x0:e.clientX-B.left,y0:e.clientY-B.top,
+       at:rows.map(r=>{const b=r.getBoundingClientRect();return [b.left-B.left+b.width/2,b.top-B.top+b.height/2]})};
     row.classList.add('dragging'); box.classList.add('mk-sorting');
     rows.forEach(r=>{if(r!==row)r.style.transition='transform .15s ease'});
   });
@@ -968,17 +967,18 @@ function moveMark(k,to){const L=markList(),i=L.findIndex(m=>m.k===k); if(i<0||to
     if(!D||e.pointerId!==D.id) return;
     /* 画面の端に来たら一覧をスクロール */
     const sc=document.getElementById('main'); if(sc){if(e.clientY<60)sc.scrollTop-=10;else if(e.clientY>innerHeight-60)sc.scrollTop+=10}
-    const y=e.clientY-D.box.getBoundingClientRect().top, dy=y-D.y0, c=D.mids[D.from]+dy;
-    D.row.style.transform=`translateY(${dy}px)`;
-    D.to=D.mids.filter((m,j)=>j!==D.from&&m<c).length;
-    D.rows.forEach((r,j)=>{if(j===D.from)return; const s=D.from<D.to&&j>D.from&&j<=D.to?-D.h:D.to<D.from&&j>=D.to&&j<D.from?D.h:0; r.style.transform=s?`translateY(${s}px)`:''});
+    const B=D.box.getBoundingClientRect(), dx=e.clientX-B.left-D.x0, dy=e.clientY-B.top-D.y0, [ax,ay]=D.at[D.from];
+    D.row.style.transform=`translate(${dx}px,${dy}px)`;
+    /* 2列なので、いちばん近いマスを移動先にする */
+    let best=Infinity; D.at.forEach(([x,y],j)=>{const q=(x-ax-dx)**2+(y-ay-dy)**2; if(q<best){best=q;D.to=j}});
+    D.rows.forEach((r,j)=>{if(j===D.from)return; const n=D.from<D.to&&j>D.from&&j<=D.to?j-1:D.to<D.from&&j>=D.to&&j<D.from?j+1:j; r.style.transform=n!==j?`translate(${D.at[n][0]-D.at[j][0]}px,${D.at[n][1]-D.at[j][1]}px)`:''});
   });
   document.addEventListener('pointerup',e=>{if(D&&e.pointerId===D.id)end(true)});
   document.addEventListener('pointercancel',e=>{if(D&&e.pointerId===D.id)end(false)});
   document.addEventListener('keydown',e=>{
-    const g=e.target.closest&&e.target.closest('.mk-grip'); if(!g||(e.key!=='ArrowUp'&&e.key!=='ArrowDown')) return;
+    const g=e.target.closest&&e.target.closest('.mk-grip'); if(!g||!/^Arrow/.test(e.key)) return;
     e.preventDefault(); const k=g.dataset.k, i=markList().findIndex(m=>m.k===k);
-    moveMark(k,i+(e.key==='ArrowUp'?-1:1)); const n=document.querySelector(`.mk-grip[data-k="${k}"]`); if(n) n.focus();
+    moveMark(k,i+(e.key==='ArrowUp'||e.key==='ArrowLeft'?-1:1)); const n=document.querySelector(`.mk-grip[data-k="${k}"]`); if(n) n.focus();
   });
 })();
 function saveMarks(L,quiet){if(refuseOffline())return;S.marks=L;buildMK();if(!quiet)render();clearTimeout(saveMarks.h);saveMarks.h=setTimeout(()=>send(()=>Api.put('/settings/marks',{marks:S.marks})),quiet?600:0)}
