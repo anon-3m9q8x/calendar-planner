@@ -69,7 +69,7 @@
   }
   function prefs() {
     const ks = Object.keys(all().months).sort(), now = ymOf(TODAY), cur = ks.filter(k => k >= now), old = ks.filter(k => k < now).reverse();
-    const row = k => { const x = all().months[k]; return `<button class="row" data-wk="month" data-m="${k}" style="grid-template-columns:92px minmax(0,1fr) auto"><span>${ymL(k)}</span><span>${label(x)}${x.co ? `<span class="wk-co">${esc(x.co)}</span>` : ''}<span class="sub">　${x.hol ? '土日祝は休み' : '土日祝も勤務'}・${count(k)}日</span></span><span class="r sub">編集</span></button>`; };
+    const row = k => { const x = all().months[k]; return `<button class="row" data-wk="month" data-m="${k}" style="grid-template-columns:92px minmax(0,1fr) auto"><span>${ymL(k)}</span><span>${label(x)}<span class="sub wk-inf">${x.hol ? '土日祝休み' : '土日祝も勤務'}・${count(k)}日</span>${x.co ? `<span class="wk-co">${esc(x.co)}</span>` : ''}</span><span class="r sub">編集</span></button>`; };
     return `<section id="work">${head('勤務時間', ks.length ? ks.length + 'か月' : '')}<div class="rows">${cur.map(row).join('') || '<div class="row dim" style="grid-template-columns:1fr"><span>今月以降の勤務時間はまだ登録されていません。</span></div>'}</div>
       ${old.length ? `<details class="wk-old"><summary>過去の月（${old.length}か月）</summary><div class="rows">${old.map(row).join('')}</div></details>` : ''}
       <div class="btns" style="margin-top:10px"><button class="pill sm fill" data-wk="reg">＋ 月単位で登録</button><button class="pill sm" data-wk="month" data-m="${now}">日ごとに変更</button></div></section>`;
