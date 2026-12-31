@@ -2,22 +2,22 @@
    機能・情報は index.html 側のまま。ここでは配色・書体・背景・細部だけを上書きする。
    色: 生成り(地) / 墨(文字) / 朱(今日・現在・主操作) / 若竹(移動) / 山吹(TODO・注意) */
 :root{
-  --bg:#F4ECDD; --surface:#FBF7EE; --fg:#16130F; --sub:#4A433A; --line:#DDD1BC; --mute:#EDE3D0;
+  --bg:#F4ECDD; --surface:#FBF7EE; --fg:#0A0806; --sub:#241E17; --line:#DDD1BC; --mute:#EDE3D0;
   --accent:#C8401F; --accent-soft:#F6D9CC; --warn:#9A5B00; --bad:#B3261E; --ok:#2F7A57;
   --move:#2F7A57; --move-soft:#D6E8DB; --todo:#E3A52B; --todo-soft:#F6E2B5;
-  --c-work:#3E5C9A; --c-study:#7A4E9E; --c-life:#2F7A57; --c-meal:#C9861C; --c-fun:#C8401F;
+  --c-work:#23458C; --c-study:#7A4E9E; --c-life:#2F7A57; --c-meal:#C9861C; --c-fun:#C8401F;
   --font:"Zen Kaku Gothic New",system-ui,-apple-system,"Hiragino Sans","Yu Gothic UI",sans-serif;
   --head:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif;
   --paper-light:radial-gradient(120% 80% at 0% 0%,#FFF8EA 0%,transparent 55%),radial-gradient(90% 70% at 100% 100%,#EAD9BC 0%,transparent 60%);
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#1D1A16; --surface:#26221D; --fg:#FFF9EF; --sub:#DDD2C0; --line:#3A342C; --mute:#2E2923;
+  --bg:#1D1A16; --surface:#26221D; --fg:#FFFFFF; --sub:#F3EBDD; --line:#3A342C; --mute:#2E2923;
   --accent:#F0714F; --accent-soft:#4A2A20; --warn:#F0BE55; --bad:#FF8A80; --ok:#6CC596;
   --move:#5DB58A; --move-soft:#1F3A2C; --todo:#F0BE55; --todo-soft:#43361A;
   --c-work:#8AA6E0; --c-study:#B897DA; --c-life:#6CC596; --c-meal:#F0BE55; --c-fun:#F0714F;
   --paper-light:radial-gradient(120% 80% at 0% 0%,#2C2620 0%,transparent 55%),radial-gradient(90% 70% at 100% 100%,#14110E 0%,transparent 60%)}}
 :root[data-theme="dark"]{
-  --bg:#1D1A16; --surface:#26221D; --fg:#FFF9EF; --sub:#DDD2C0; --line:#3A342C; --mute:#2E2923;
+  --bg:#1D1A16; --surface:#26221D; --fg:#FFFFFF; --sub:#F3EBDD; --line:#3A342C; --mute:#2E2923;
   --accent:#F0714F; --accent-soft:#4A2A20; --warn:#F0BE55; --bad:#FF8A80; --ok:#6CC596;
   --move:#5DB58A; --move-soft:#1F3A2C; --todo:#F0BE55; --todo-soft:#43361A;
   --c-work:#8AA6E0; --c-study:#B897DA; --c-life:#6CC596; --c-meal:#F0BE55; --c-fun:#F0714F;
@@ -462,13 +462,6 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 .ad-box .row.ev-row>span:first-child{visibility:hidden}
 .tg-all{background:var(--accent-soft)}
 .tg-all > div > button{font-weight:700}
-/* 設定：「最近の通知」は見出しを押して開閉 */
-.nf-recent>summary{list-style:none;cursor:pointer;margin-top:18px}
-.nf-recent>summary::-webkit-details-marker{display:none}
-.nf-recent>summary .sec-h .em::before{content:"▸";display:inline-block;width:1.1em;transition:transform .2s;color:var(--sub)}
-.nf-recent[open]>summary .sec-h .em::before{transform:rotate(90deg)}
-.nf-recent>summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-@media (prefers-reduced-motion:reduce){.nf-recent>summary .sec-h .em::before{transition:none}}
 
 /* 複数日に続く予定の棒線（月表示） */
 .span-me{--sc:var(--c-life)}
@@ -596,7 +589,6 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 .main[data-route="prefs"] .row.dim>span:only-child{padding:4px 0 4px 34px}
 .main[data-route="prefs"] .btns{margin-top:8px!important;gap:6px}
 .main[data-route="prefs"] .note{margin:6px 0 0;font-size:13px}
-.main[data-route="prefs"] .nf-recent>summary{margin-top:12px}
 .main[data-route="prefs"] .mkrow{padding:3px 0}
 .main[data-route="prefs"] .mkrow input{min-height:36px;padding-block:4px}
 /* 通知の項目は2列に並べ、項目名のすぐ横に入力欄を置く */
@@ -686,4 +678,36 @@ section{margin-bottom:22px}
   .main[data-route="today"] .td-av>.td-sc{max-height:78px}
   .main[data-route="today"]>div>.td-ev{flex:0 1 auto;min-height:110px}
   .main[data-route="today"]>div>.todo{flex:0 1 auto;min-height:150px;margin-bottom:0}
+}
+
+/* ---------- 文字を濃く：全体を中太に、日付と時刻は太字に ---------- */
+:root{--d-hol:#B02A0C;--d-sat:#1B3C82}
+:root[data-theme="dark"]{--d-hol:#FF9A7E;--d-sat:#B4C8F5}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--d-hol:#FF9A7E;--d-sat:#B4C8F5}}
+body{font-weight:500}
+.sub,.row.mv,.mcell.out{opacity:1}
+.row.st-done>span:not(.r),.dli.st-cancelled .dli-n,.dli.st-done .dli-n{opacity:.92}
+.tg .b.st-done{opacity:.8}
+.mcell .d,.tg-head button,.tg-head .today,.hours,.ym,.ym .has,.ym b,.cal-bar .em,.mgrid .wd,.rows>.row>.lbl,.row.ev-row>span:first-child,.dli-t,.wk-d b,.hm-w,.hm-now small{font-weight:700}
+.rows>.row>.lbl{color:var(--fg);font-size:14px;letter-spacing:.02em}
+.rows>.row>.lbl.acc{color:var(--d-hol)}
+.mcell .d{font-size:15px}
+.mcell .hn{font-weight:700}
+.ym{color:var(--fg)}
+.mcell.hol .d,.mcell .hn,.tg-head .hol,.ym .hol,.mwd .wd.sun,.wk-wd.hol,.wk-d.hol b{color:var(--d-hol)}
+.mcell.sat .d,.tg-head .sat,.ym .sat,.mwd .wd.sat,.wk-wd.sat,.wk-d.sat b{color:var(--d-sat)}
+.nav li button,.bnav button{font-weight:600;color:var(--fg)}
+.bnav button[aria-current="page"],.nav li button[aria-current="page"]{font-weight:700}
+
+/* 年表示：予定のある日は下線、今日は丸で囲む */
+.ym .has{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+.ym .today{position:relative;color:var(--d-hol);font-weight:700}
+.ym .today::after{content:"";position:absolute;left:50%;top:50%;width:2em;height:2em;transform:translate(-50%,-50%);border:2px solid var(--accent);border-radius:50%;pointer-events:none}
+/* PC：12か月を4列×3段で画面いっぱいに */
+@media (min-width:1000px){
+  .ygrid{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:14px 36px;padding-top:10px}
+  .ym{height:100%;grid-template-rows:auto repeat(6,minmax(0,1fr));gap:0;font-size:clamp(13px,2vh,22px);line-height:1.2}
+  .ym b{font-size:clamp(15px,2.2vh,24px);padding-bottom:2px}
+  .ym>span{align-self:center}
+  .main:has(#yg){padding-bottom:10px}
 }

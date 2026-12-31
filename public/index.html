@@ -613,7 +613,7 @@ function vCalendar(){
     body=`<div class="mgrid mwd">${WD.map((w,i)=>`<div class="wd ${i===0?'sun':i===6?'sat':''}">${w}</div>`).join('')}</div><div class="mscroll" id="ms">${Array.from({length:25},(_,i)=>monthBlock(x.getFullYear(),x.getMonth()+i-12)).join('')}</div>`;
   } else if(v==='year'){
     title=x.getFullYear()+'年';
-    body=`<div class="ygrid">${Array.from({length:12},(_,mo)=>{const n=new Date(x.getFullYear(),mo+1,0).getDate(), off=new Date(x.getFullYear(),mo,1).getDay();
+    body=`<div class="ygrid" id="yg">${Array.from({length:12},(_,mo)=>{const n=new Date(x.getFullYear(),mo+1,0).getDate(), off=new Date(x.getFullYear(),mo,1).getDay();
       return `<button class="ym" data-act="month" data-d="${ds(new Date(x.getFullYear(),mo,1))}"><b>${mo+1}月</b>${'<span></span>'.repeat(off)}${Array.from({length:n},(_,i)=>{const d=ds(new Date(x.getFullYear(),mo,i+1)), has=evOn(d).length>0;return `<span class="${d===TODAY?'today':''} ${has?'has':''} ${dayCls(d)}">${i+1}</span>`}).join('')}</button>`}).join('')}</div>`;
   } else {
     title=jd(c)+' から14日間';
@@ -795,9 +795,9 @@ function renderNow(anim){
   $('navDay').textContent=pd(TODAY).getDate(); $('main').dataset.month=pd(route==='calendar'?S.cur:TODAY).getMonth()+1;
   $('themeBtn').textContent=themeLabel(); if($('themeBtn2')) $('themeBtn2').textContent=themeLabel(); if($('themeBtn3')) $('themeBtn3').textContent=themeLabel();
 }
-/* 日・週の時間の表を、画面の下（スマホは下のメニューの上）まで伸ばす */
-function fitGrid(){const g=$('tgs'),mn=$('main'); if(!g) return; const r=mn.getBoundingClientRect(), nav=document.querySelector('.bnav'), nt=nav&&nav.offsetHeight?nav.getBoundingClientRect().top:Infinity;
-  const top=g.getBoundingClientRect().top+mn.scrollTop; g.style.height=Math.max(260,Math.min(960,Math.min(r.bottom,nt)-top-10))+'px'}
+/* 日・週の時間の表とPCの年表示を、画面の下（スマホは下のメニューの上）まで伸ばす */
+function fitGrid(){const yg=$('yg'), g=$('tgs')||(yg&&matchMedia('(min-width:1000px)').matches?yg:null), mn=$('main'); if(yg&&!g) yg.style.height=''; if(!g) return; const r=mn.getBoundingClientRect(), nav=document.querySelector('.bnav'), nt=nav&&nav.offsetHeight?nav.getBoundingClientRect().top:Infinity;
+  const top=g.getBoundingClientRect().top+mn.scrollTop; g.style.height=(g===yg?Math.max(560,r.bottom-top-10):Math.max(260,Math.min(960,Math.min(r.bottom,nt)-top-10)))+'px'}
 addEventListener('resize',fitGrid);
 /* メニューで画面を切り替えたら、その画面の先頭を表示する（描画後のレイアウト変化にも追従） */
 function toTop(){const go=()=>{const mn=$('main');if(mn)mn.scrollTop=0;window.scrollTo(0,0);if(document.scrollingElement)document.scrollingElement.scrollTop=0};go();requestAnimationFrame(go);setTimeout(go,120)}

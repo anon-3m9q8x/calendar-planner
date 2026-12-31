@@ -65,11 +65,6 @@
       return list();
     }).then(function () { App.render(); }).catch(function (e) { App.toast(e.message); });
   }
-  function read(id) {
-    Api.post('/notifications/' + encodeURIComponent(id) + '/read', {}).then(function () {
-      st.list.forEach(function (n) { if (n.id === id) n.read = true; }); App.render();
-    }).catch(function () {});
-  }
 
   App.ext.prefs.push(function () {
     if (!st.loaded) return '<section data-notify-sec>' + App.head('通知', '読込中…') + '</section>';
@@ -79,26 +74,17 @@
     var num = function (k, l) { return '<label class="row"><span class="lbl">' + l + '</span><span><input type="number" min="0" max="240" inputmode="numeric" data-nf="' + k + '" value="' + esc(String(p[k])) + '" style="width:5em"> 分前</span></label>'; };
     var tm = function (k, l) { return '<label class="row"><span class="lbl">' + l + '</span><input type="time" data-nf="' + k + '" value="' + esc(p[k]) + '"></label>'; };
     var chk = function (k, l) { return '<label class="row"><span>' + l + '</span><input type="checkbox" data-nf="' + k + '"' + (p[k] ? ' checked' : '') + ' style="width:24px;height:24px"></label>'; };
-    var items = st.list.map(function (n) {
-      return '<div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span' + (n.read ? '' : ' style="font-weight:700"') + '>' + (n.read ? '' : '● ') + esc(n.title) +
-        '<br><span class="sub">' + esc(n.body) + '・' + esc(new Date(n.sentAt || n.scheduleAt).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })) + (n.state === 'inapp' ? '・アプリ内' : '') + '</span></span>' +
-        (n.read ? '<span class="sub">既読</span>' : '<button class="pill sm" data-notify="read" data-nid="' + esc(n.id) + '" aria-label="' + esc(n.title) + 'を既読にする">既読</button>') + '</div>';
-    }).join('') || '<div class="row dim" style="grid-template-columns:1fr"><span>通知はまだありません。</span></div>';
-    var unread = st.list.filter(function (n) { return !n.read; }).length;
     return '<section data-notify-sec>' + App.head('通知', push ? 'Web Push 利用可' : 'Web Push 未設定（アプリ内通知のみ）') +
       '<p class="note">' + esc(permText()) + '</p>' +
       '<div class="btns"><button class="pill sm fill" data-notify="enable"' + (push && supported ? '' : ' disabled') + '>この端末で受け取る</button><button class="pill sm" data-notify="disable">止める</button><button class="pill sm" data-notify="test">テスト</button></div>' +
       '<div class="rows">' + chk('enabled', '通知を使う') + num('startBefore', '予定の開始') + num('departBefore', '出発') + num('boardBefore', '乗車（参考）') +
-      tm('morning', '朝のまとめ') + tm('evening', '翌日のまとめ') + tm('quietFrom', '静音 開始') + tm('quietTo', '静音 終了') + chk('hideDetails', 'ロック画面で詳細を隠す') + '<div class="nf-save"><button class="pill sm fill" data-notify="save">通知設定を保存</button></div></div>' +
-      '<details class="nf-recent"' + (st.recentOpen ? ' open' : '') + ' data-nf-recent><summary>' + App.head('最近の通知', (unread ? '未読 ' + unread + '件' : 'すべて既読') + '・' + st.list.length + '件') + '</summary><div class="rows">' + items + '</div></details></section>';
+      tm('morning', '朝のまとめ') + tm('evening', '翌日のまとめ') + tm('quietFrom', '静音 開始') + tm('quietTo', '静音 終了') + chk('hideDetails', 'ロック画面で詳細を隠す') + '<div class="nf-save"><button class="pill sm fill" data-notify="save">通知設定を保存</button></div></div></section>';
   });
 
-  // 「最近の通知」の開閉を覚えておく（画面を描き直しても閉じない）
-  document.addEventListener('toggle', function (e) { if (e.target && e.target.matches && e.target.matches('[data-nf-recent]')) st.recentOpen = e.target.open; }, true);
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-notify]'); if (!t) return;
     var a = t.getAttribute('data-notify');
-    if (a === 'enable') enable(); else if (a === 'disable') disable(); else if (a === 'save') save(); else if (a === 'test') test(); else if (a === 'read') read(t.getAttribute('data-nid'));
+    if (a === 'enable') enable(); else if (a === 'disable') disable(); else if (a === 'save') save(); else if (a === 'test') test();
   });
   // ログインして予定を読み込むまで通知 API は呼ばない（未ログインの 401 を出さない）
   var started = false;
