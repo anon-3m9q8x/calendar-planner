@@ -677,8 +677,10 @@ section{margin-bottom:22px}
   .main[data-route="today"] section>.td-sc{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
   .main[data-route="today"] .td-av>.td-sc{max-height:78px}
   /* TODOの枠は、予定の件数にかかわらず画面の真ん中あたりから始める */
-  .main[data-route="today"]>div>.td-ev{flex:1 1 0;min-height:110px}
-  .main[data-route="today"]>div>.td-low{flex:0 1 56%;min-height:150px;display:flex;flex-direction:column}
+  /* 日付・勤務・予定は上に離さず、TODOのすぐ上まで下げる（空きは画面の上側にまとめる） */
+  .main[data-route="today"]>div>.himekuri{margin-top:auto;padding-top:22px}
+  .main[data-route="today"]>div>.td-ev{flex:0 9999 auto;min-height:110px}
+  .main[data-route="today"]>div>.td-low{flex:0 1 52%;min-height:150px;display:flex;flex-direction:column}
   .main[data-route="today"] .td-low>.todo{flex:0 1 auto;margin-bottom:0}
 }
 
