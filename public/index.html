@@ -533,7 +533,7 @@ const todosOn=d=>DTODO.filter(t=>t.d===d);
 function todoBox(d,label){
   const all=!d; if(all) d=TODAY;
   const ts=all?DTODO.slice().sort((x,y)=>(x.done-y.done)||x.d.localeCompare(y.d)||(x.sort-y.sort)):todosOn(d), dn=ts.filter(t=>t.done).length;
-  return `<section class="todo">${head(label||'TODO',ts.length?`${dn}/${ts.length} 完了`:'')}<div class="rows">${ts.map(t=>`<div class="row td ${t.done?'done':''}"><label><input type="checkbox" data-ch="dtodo" data-id="${esc(t.id)}" ${t.done?'checked':''}><span>${esc(t.title)}</span></label><button class="pill sm" data-act="dtdel" data-id="${esc(t.id)}" aria-label="${esc(t.title)}を削除">削除</button></div>`).join('')||`<div class="row dim" style="grid-template-columns:1fr"><span>${all?'':jd(d)+'の '}TODO はまだありません。</span></div>`}</div>
+  return `<section class="todo">${head(label||'TODO',ts.length?`${dn}/${ts.length} 完了`:'')}<div class="rows td-sc">${ts.map(t=>`<div class="row td ${t.done?'done':''}"><label><input type="checkbox" data-ch="dtodo" data-id="${esc(t.id)}" ${t.done?'checked':''}><span>${esc(t.title)}</span></label><button class="pill sm" data-act="dtdel" data-id="${esc(t.id)}" aria-label="${esc(t.title)}を削除">削除</button></div>`).join('')||`<div class="row dim" style="grid-template-columns:1fr"><span>${all?'':jd(d)+'の '}TODO はまだありません。</span></div>`}</div>
   <form class="fgrid" data-form="dtodo"><input type="hidden" name="d" value="${d}"><input name="title" required maxlength="200" placeholder="やること（例：牛乳を買う）" aria-label="${all?'':jd(d)+'の '}TODO" autocomplete="off"><button class="pill">追加</button></form></section>`;
 }
 function addTodo(d,title){
@@ -592,12 +592,12 @@ function vToday(){
   if(nextMv){const r=nextMv.r; stmt=`次は ${f(nextMv.s)} に${esc(r.A.p)}を出発。<span class="sub">あと${nextMv.s-NOW}分。${esc(nextMv.p.mode)}${nextMv.e-nextMv.s}分で${esc(r.B.p)}に ${f(nextMv.e)} 着、${esc(r.B.t)}（${r.B.s}）の到着期限 ${f(r.deadline)} まで${r.pick.slack>=0?r.pick.slack+'分の余り':'<span class="bad">'+(-r.pick.slack)+'分の不足</span>'}。</span>`}
   else if(nextEv) stmt=`次は ${nextEv.s} の${esc(nextEv.t)}。`;
   return `<div class="himekuri">${padHtml(TODAY)}<p class="stmt"><span class="hm-now">${f(NOW)}<small>現在</small></span>${stmt}</p></div>
-  ${(n=>n.length?`<section>${head('記念日','今日から30日以内')}<div class="rows">${n.map(x=>`<button class="row av-row ${x.k===0?'av-today':''}" data-act="avedit" data-id="${esc(x.a.id)}" data-d="${x.d}" style="grid-template-columns:104px minmax(0,1fr) auto"><span>${x.k===0?'<b class="acc">今日</b>':jd(x.d).replace(/^\d+年/,'')}</span><span>${avLabel(x.a,x.d)}</span><span class="r sub">${x.k===0?'':'あと'+x.k+'日'}</span></button>`).join('')}</div></section>`:'')(annivNext(30))}
+  ${(n=>n.length?`<section class="td-av">${head('記念日','今日から30日以内')}<div class="rows td-sc">${n.map(x=>`<button class="row av-row ${x.k===0?'av-today':''}" data-act="avedit" data-id="${esc(x.a.id)}" data-d="${x.d}" style="grid-template-columns:104px minmax(0,1fr) auto"><span>${x.k===0?'<b class="acc">今日</b>':jd(x.d).replace(/^\d+年/,'')}</span><span>${avLabel(x.a,x.d)}</span><span class="r sub">${x.k===0?'':'あと'+x.k+'日'}</span></button>`).join('')}</div></section>`:'')(annivNext(30))}
   ${Work.box(TODAY)}
-  <section>${head('今日の予定',evOn(TODAY).filter(live).length+'件')}${adBox(evOn(TODAY).filter(e=>live(e)&&e.allDay),TODAY,evRow)}<div class="rows">${evOn(TODAY).length?'':'<div class="row dim" style="grid-template-columns:1fr"><span>今日の予定はありません。「＋ 追加」から登録できます。</span></div>'}${
+  <section class="td-ev">${head('今日の予定',evOn(TODAY).filter(live).length+'件')}<div class="td-sc">${adBox(evOn(TODAY).filter(e=>live(e)&&e.allDay),TODAY,evRow)}<div class="rows">${evOn(TODAY).length?'':'<div class="row dim" style="grid-template-columns:1fr"><span>今日の予定はありません。「＋ 追加」から登録できます。</span></div>'}${
     /* 予定・登録した移動・空き時間を時刻順に並べる */
     withGaps(evOn(TODAY).filter(e=>live(e)&&!e.allDay).map(e=>({k:'ev',s:m(e.s),ev:e})).concat(trvItems(TODAY).filter(t=>live(t.ev))).concat(bl.filter(b=>b.k==='move'||b.k==='na')).sort((x,y)=>x.s-y.s||(x.k==='ev'?-1:1))).map(b=>b.k==='ev'?evRow(b.ev,TODAY):b.k==='trv'?trvRow(b,TODAY):b.k==='gap'?gapRow(b,TODAY):
-      `<button class="row ${b.k==='move'?'mv':'warn'}" data-act="sel" data-d="${TODAY}" data-id="${b.to}"><span>${f(b.s)}–${f(b.e)}</span><span>→ ${esc(b.t)}</span><span class="pl">${b.p?(b.p.tr?'乗換'+b.p.tr+'回':'乗換なし'):''}</span><span class="r">${b.k==='move'?dur(b.e-b.s):'未判定'}</span></button>`).join('')}</div></section>
+      `<button class="row ${b.k==='move'?'mv':'warn'}" data-act="sel" data-d="${TODAY}" data-id="${b.to}"><span>${f(b.s)}–${f(b.e)}</span><span>→ ${esc(b.t)}</span><span class="pl">${b.p?(b.p.tr?'乗換'+b.p.tr+'回':'乗換なし'):''}</span><span class="r">${b.k==='move'?dur(b.e-b.s):'未判定'}</span></button>`).join('')}</div></div></section>
   ${todoBox(null,'TODO')}`;
 }
 
@@ -784,10 +784,11 @@ function renderNow(anim){
     [['day','日'],['week','週'],['year','年']].map(x=>`<button data-act="cview" data-v="${x[0]}" ${cv(x[0])}>${x[1]}</button>`).join('')+
     `<button data-act="menu" ${route==='prefs'?'aria-current="page"':''}>その他</button>`;
   const top=`<div class="top"><span class="em">${NAV.find(n=>n[0]===route)[1]}</span></div>`;
-  const keep=$('tgs')?$('tgs').scrollTop:null;
+  const keep=$('tgs')?$('tgs').scrollTop:null, tds=$('main').dataset.route===route?[...document.querySelectorAll('#main .td-sc')].map(x=>x.scrollTop):[];
   $('main').innerHTML=`<div class="${anim?'fade':''}">${top}${{today:vToday,calendar:vCalendar,connect:vConnect,stats:vStats,prefs:vPrefs,help:vHelp}[route]()}</div>`;
   $('main').dataset.route=route;
   fitGrid();
+  document.querySelectorAll('#main .td-sc').forEach((x,i)=>{if(tds[i])x.scrollTop=tds[i]}); /* 描き直しても、今日の一覧の位置を保つ */
   if($('tgs')) $('tgs').scrollTop=keep!=null&&!anim?keep:6.5*40;
   msRestore();
   $('side').innerHTML=vSide(); document.body.classList.toggle('side-empty',!(sel.list&&!sel.id)&&!find(sel.d,sel.id));

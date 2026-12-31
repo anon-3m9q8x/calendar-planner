@@ -678,3 +678,15 @@ section{margin-bottom:22px}
 }
 /* 日・週は表が画面いっぱいなので、下の余白は要らない */
 @media (min-width:721px){.main:has(#tgs){padding-bottom:10px}}
+/* スマホの「今日」：画面全体は動かさず一画面に収める。入りきらない一覧だけ、その枠の中で送る（横向きなど背の低い画面は従来どおり） */
+@media (max-width:720px) and (min-height:600px){
+  .main[data-route="today"]{overflow:hidden;padding-bottom:64px}
+  .main[data-route="today"]>div{height:100%;display:flex;flex-direction:column}
+  .main[data-route="today"]>div>*{flex:none}
+  .main[data-route="today"] section{display:flex;flex-direction:column;min-height:0;margin-bottom:12px}
+  .main[data-route="today"] section>*{flex:none}
+  .main[data-route="today"] section>.td-sc{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+  .main[data-route="today"] .td-av>.td-sc{max-height:78px}
+  .main[data-route="today"]>div>.td-ev{flex:0 1 auto;min-height:110px}
+  .main[data-route="today"]>div>.todo{flex:0 1 auto;min-height:150px;margin-bottom:0}
+}
