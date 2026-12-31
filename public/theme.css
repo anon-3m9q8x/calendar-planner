@@ -583,3 +583,8 @@ select:focus,input:focus,textarea:focus{border-color:var(--fg);outline:none;box-
 .tg-multi .tg-wk button{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 /* スマホの狭いマスでは「…」に幅を使わず、入るだけ文字を見せる */
 @media (max-width:720px){.mcell .wk-c .wk-cn,.tg-multi .tg-wk .wk-wco{text-overflow:clip;font-size:10px;letter-spacing:-.02em}.mcell .wk-c{margin-inline:-2px}}
+
+/* 設定：背景の絵の上でも読めるよう、薄い文字も本文と同じ濃さにして少し太くする */
+.main[data-route="prefs"]{--sub:var(--fg);font-weight:500}
+.main[data-route="prefs"] :is(.row,.sub,.lbl,.pill,input,select,textarea){font-weight:600}
+.main[data-route="prefs"] :is(.sub,.lbl,.row.dim,.row.dim>span){opacity:1;color:var(--fg)}

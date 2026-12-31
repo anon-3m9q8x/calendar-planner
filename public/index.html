@@ -787,6 +787,7 @@ function renderNow(anim){
   const top=`<div class="top"><span class="em">${NAV.find(n=>n[0]===route)[1]}</span></div>`;
   const keep=$('tgs')?$('tgs').scrollTop:null;
   $('main').innerHTML=`<div class="${anim?'fade':''}">${top}${{today:vToday,calendar:vCalendar,connect:vConnect,stats:vStats,prefs:vPrefs,help:vHelp}[route]()}</div>`;
+  $('main').dataset.route=route;
   if($('tgs')) $('tgs').scrollTop=keep!=null&&!anim?keep:6.5*40;
   msRestore();
   $('side').innerHTML=vSide();
