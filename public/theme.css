@@ -669,15 +669,17 @@ section{margin-bottom:22px}
 @media (min-width:721px){.main:has(#tgs){padding-bottom:10px}}
 /* スマホの「今日」：画面全体は動かさず一画面に収める。入りきらない一覧だけ、その枠の中で送る（横向きなど背の低い画面は従来どおり） */
 @media (max-width:720px) and (min-height:600px){
-  .main[data-route="today"]{overflow:hidden;padding-bottom:64px}
+  .main[data-route="today"]{overflow:hidden;padding-bottom:74px}
   .main[data-route="today"]>div{height:100%;display:flex;flex-direction:column}
   .main[data-route="today"]>div>*{flex:none}
   .main[data-route="today"] section{display:flex;flex-direction:column;min-height:0;margin-bottom:12px}
   .main[data-route="today"] section>*{flex:none}
   .main[data-route="today"] section>.td-sc{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
   .main[data-route="today"] .td-av>.td-sc{max-height:78px}
-  .main[data-route="today"]>div>.td-ev{flex:0 1 auto;min-height:110px}
-  .main[data-route="today"]>div>.todo{flex:0 1 auto;min-height:150px;margin-bottom:0}
+  /* TODOの枠は、予定の件数にかかわらず画面の真ん中あたりから始める */
+  .main[data-route="today"]>div>.td-ev{flex:1 1 0;min-height:110px}
+  .main[data-route="today"]>div>.td-low{flex:0 1 56%;min-height:150px;display:flex;flex-direction:column}
+  .main[data-route="today"] .td-low>.todo{flex:0 1 auto;margin-bottom:0}
 }
 
 /* ---------- 文字を濃く：全体を中太に、日付と時刻は太字に ---------- */
@@ -726,3 +728,5 @@ body{font-weight:500}
   .tg .b.k-trv:not(.trv-bad),.row.trv-item>span:first-child,.dli.trv-dli .dli-t{color:#0F3A4C}
   .tg .b.k-gap,.gap-t,.gap-add{color:#1B4D2C}
 }
+/* スマホの年表示：年末でも今日が下のメニューに張り付かず、画面の中ほどに来るよう下に余裕を持たせる */
+@media (max-width:720px){.main:has(#yg){padding-bottom:30vh}}

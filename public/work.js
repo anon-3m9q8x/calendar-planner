@@ -98,22 +98,24 @@
       <div class="btns" style="margin-top:8px"><button class="pill fill">登録</button><button type="button" class="pill" data-wk="close">やめる</button></div>
     </form>`);
   }
-  /* 登録済みの月の編集・削除。選べるのは登録済みの月だけ（範囲の途中に未登録の月があっても作らない） */
-  const inRange = (a, b) => Object.keys(all().months).filter(k => k >= a && k <= b).sort();
-  function editSheet(k, to) {
+  /* 登録済みの月を1か月ずつ編集・削除する。← → と月の選択は、登録済みの月だけを移動する */
+  function editSheet(k) {
     const ks = Object.keys(all().months).sort(); if (!ks.length) return regSheet();
-    const from = all().months[k] ? k : nearMonth(), v = all().months[from], end = to && to >= from ? to : from;
-    const sel1 = (id, n, l, c) => `<div class="ed-f"><label for="${id}">${l}</label><select id="${id}" name="${n}">${ks.map(x => `<option value="${x}" ${x === c ? 'selected' : ''}>${ymL(x)}</option>`).join('')}</select></div>`;
+    const cur = all().months[k] ? k : nearMonth(), v = all().months[cur], i = ks.indexOf(cur);
+    const nav = (n, l, t) => `<button type="button" class="pill sm" data-wk="edit" data-m="${n || ''}" aria-label="${l}" ${n ? '' : 'disabled'}>${t}</button>`;
     sheet(`<div class="phead"><h2>勤務時間を編集</h2>${closeBtn}</div>
-    <form class="ed" data-wkform="edit">
-      <div class="ed-2">${sel1('wk-from', 'from', '最初の月', from)}${sel1('wk-to', 'to', '最後の月', end)}</div>
+    <form class="ed" data-wkform="edit" data-m="${cur}">
+      <div class="wk-nav">${nav(ks[i - 1], '前の登録月', '←')}<select id="wk-m" name="m" aria-label="編集する月">${ks.map(x => `<option value="${x}" ${x === cur ? 'selected' : ''}>${ymL(x)}</option>`).join('')}</select>${nav(ks[i + 1], '次の登録月', '→')}</div>
       ${coField(v)}
       ${times(v)}
       <label class="ed-chk"><input type="checkbox" name="hol" ${v.hol ? 'checked' : ''}>土日祝をまとめて休みにする</label>
       <div class="bad ed-err" id="wk-err" role="alert"></div>
-      <div class="btns" style="margin-top:8px"><button class="pill fill">保存</button><button type="button" class="pill" data-wk="del">削除</button><button type="button" class="pill" data-wk="close">やめる</button></div>
+      <div class="btns" style="margin-top:8px"><button class="pill fill">${+cur.slice(5)}月を保存</button><button type="button" class="pill" data-wk="del" data-m="${cur}">${+cur.slice(5)}月を削除</button></div>
     </form>`);
   }
+  /* 保存していない入力があるときだけ、月を移る前に確かめる */
+  const leaveOk = () => { const f = document.querySelector('[data-wkform="edit"]');
+    return !f || ![...f.elements].some(x => x.name && x.name !== 'm' && (x.type === 'checkbox' ? x.checked !== x.defaultChecked : x.value !== x.defaultValue)) || confirm(`${ymL(f.dataset.m)}の変更を保存せずに移動しますか？`); };
   function monthSheet(k) {
     const x = all().months[k], ds0 = daysOf(k), sc = document.querySelector('#sheetHost .sheet'), keep = sc ? sc.scrollTop : 0;
     sheet(`<div class="phead"><h2>勤務日を日ごとに変更</h2>${closeBtn}</div>
@@ -145,7 +147,7 @@
     if (a === 'close') { closeAll(); App.afterEdit(); }
     else if (a === 'reg') regSheet(k);
     else if (a === 'month') monthSheet(k);
-    else if (a === 'edit') editSheet(k);
+    else if (a === 'edit') { if (leaveOk()) editSheet(k); }
     else if (a === 'day') { LISTRET = b.dataset.list || null; daySheet(d); }
     else if (a === 'toggle') {
       const want = !works(d); /* 月の基本と同じになるなら個別指定を消す */
@@ -153,16 +155,12 @@
       const n = document.querySelector(`.wk-d[data-d="${d}"]`); if (n) n.focus({ preventScroll: true });
     }
     else if (a === 'reset') { save({ days: { [d]: null } }); done('元に戻しました'); }
-    else if (a === 'del') {
-      const f = b.closest('form').elements, ks = inRange(f.from.value, f.to.value); if (!ks.length) return;
-      const t = ks.length > 1 ? `${ymL(ks[0])}〜${ymL(ks[ks.length - 1])}（${ks.length}か月分）` : ymL(ks[0]);
-      if (confirm(`${t}の勤務時間を削除しますか？\n日ごとの変更も消えます。`)) { save({ months: Object.fromEntries(ks.map(x => [x, null])) }); done('削除しました'); }
-    }
+    else if (a === 'del') { if (confirm(`${ymL(k)}の勤務時間を削除しますか？\n日ごとの変更も消えます。`)) { save({ months: { [k]: null } }); done('削除しました'); } }
   });
   document.addEventListener('change', ev => {
     const fm = ev.target.closest('[data-wkform]'); if (!fm) return;
     if (ev.target.name === 'k') $('wk-times').hidden = ev.target.value === 'off';
-    if (ev.target.name === 'from' && fm.dataset.wkform === 'edit') { editSheet(ev.target.value, fm.elements.to.value); $('wk-from').focus(); return; } /* 選んだ月の登録内容を入れ直す */
+    if (ev.target.name === 'm') { if (leaveOk()) { editSheet(ev.target.value); $('wk-m').focus(); } else ev.target.value = fm.dataset.m; return; } /* 選んだ月の登録内容を入れ直す */
     if (ev.target.name === 'from' && fm.elements.to.value < ev.target.value) fm.elements.to.value = ev.target.value;
   });
   document.addEventListener('submit', ev => {
@@ -178,10 +176,8 @@
       save({ months }); toast(`${n}か月分の勤務時間を登録しました`); monthSheet(v.from); return;
     }
     if (fm.dataset.wkform === 'edit') {
-      if (v.to < v.from) return err('最後の月は、最初の月以降にしてください。');
-      const ks = inRange(v.from, v.to);
-      save({ months: Object.fromEntries(ks.map(k => [k, { s: v.s, e: v.e, hol: !!v.hol, co: v.co.trim() }])) });
-      return done(`${ks.length}か月分の勤務時間を変更しました`);
+      const k = fm.dataset.m; save({ months: { [k]: { s: v.s, e: v.e, hol: !!v.hol, co: v.co.trim() } } });
+      toast(`${ymL(k)}の勤務時間を変更しました`); editSheet(k); return; /* 続けてほかの月も直せるよう開いたままにする */
     }
     const d = fm.dataset.d, bs = base(d), mo = all().months[ymOf(d)], same = mo && mo.s === v.s && mo.e === v.e && (mo.co || '') === v.co.trim();
     save({ days: { [d]: off ? (mo && !bs ? null : { off: true }) : same ? (bs ? null : { on: true }) : { s: v.s, e: v.e, co: v.co.trim() } } });

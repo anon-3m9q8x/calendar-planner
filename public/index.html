@@ -598,7 +598,7 @@ function vToday(){
     /* 予定・登録した移動・空き時間を時刻順に並べる */
     withGaps(evOn(TODAY).filter(e=>live(e)&&!e.allDay).map(e=>({k:'ev',s:m(e.s),ev:e})).concat(trvItems(TODAY).filter(t=>live(t.ev))).concat(bl.filter(b=>b.k==='move'||b.k==='na')).sort((x,y)=>x.s-y.s||(x.k==='ev'?-1:1))).map(b=>b.k==='ev'?evRow(b.ev,TODAY):b.k==='trv'?trvRow(b,TODAY):b.k==='gap'?gapRow(b,TODAY):
       `<button class="row ${b.k==='move'?'mv':'warn'}" data-act="sel" data-d="${TODAY}" data-id="${b.to}"><span>${f(b.s)}–${f(b.e)}</span><span>→ ${esc(b.t)}</span><span class="pl">${b.p?(b.p.tr?'乗換'+b.p.tr+'回':'乗換なし'):''}</span><span class="r">${b.k==='move'?dur(b.e-b.s):'未判定'}</span></button>`).join('')}</div></div></section>
-  ${todoBox(null,'TODO')}`;
+  <div class="td-low">${todoBox(null,'TODO')}</div>`;
 }
 
 function vCalendar(){
@@ -800,7 +800,7 @@ function fitGrid(){const yg=$('yg'), g=$('tgs')||(yg&&matchMedia('(min-width:100
   const top=g.getBoundingClientRect().top+mn.scrollTop; g.style.height=(g===yg?Math.max(560,r.bottom-top-10):Math.max(260,Math.min(960,Math.min(r.bottom,nt)-top-10)))+'px'}
 addEventListener('resize',fitGrid);
 /* メニューで画面を切り替えたら、その画面の先頭を表示する（描画後のレイアウト変化にも追従） */
-function toTop(){const go=()=>{const mn=$('main');if(mn)mn.scrollTop=0;window.scrollTo(0,0);if(document.scrollingElement)document.scrollingElement.scrollTop=0};go();requestAnimationFrame(go);setTimeout(go,120)}
+function toTop(){const go=()=>{const mn=$('main'),t=document.querySelector('#yg .today');if(mn){mn.scrollTop=0;if(t){const r=t.getBoundingClientRect();mn.scrollTop=r.top+r.height/2-mn.getBoundingClientRect().top-mn.clientHeight/2}} /* 年表示は今日が真ん中に来る位置から */window.scrollTo(0,0);if(document.scrollingElement)document.scrollingElement.scrollTop=0};go();requestAnimationFrame(go);setTimeout(go,120)}
 function toast(t){$('toastHost').innerHTML=`<div class="toast">${esc(t)}</div>`;clearTimeout(toast.h);toast.h=setTimeout(()=>$('toastHost').innerHTML='',2400)}
 let scopeRes=null;
 function askScope(title){return new Promise(res=>{sheet(`<h2>${esc(title||'繰り返しの予定です')}</h2><p class="sub" style="margin:0 0 14px">どの範囲に反映しますか。</p><div class="btns"><button class="pill fill" data-act="scope" data-v="one">この回だけ</button><button class="pill" data-act="scope" data-v="following">この回以降</button><button class="pill" data-act="scope" data-v="all">系列全体</button><button class="pill" data-act="close">やめる</button></div>`);scopeRes=res})}
