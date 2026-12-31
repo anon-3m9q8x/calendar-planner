@@ -685,9 +685,9 @@ section{margin-bottom:22px}
 }
 
 /* ---------- 文字を濃く：全体を中太に、日付と時刻は太字に ---------- */
-:root{--today:#C8401F;--d-hol:#B02A0C;--d-sat:#1B3C82}
-:root[data-theme="dark"]{--d-hol:#FF9A7E;--d-sat:#B4C8F5}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--d-hol:#FF9A7E;--d-sat:#B4C8F5}}
+:root{--today:#C8401F;--d-hol:#B02A0C;--d-sat:#0A5FE0;--d-work:#1B3C82}
+:root[data-theme="dark"]{--d-hol:#FF9A7E;--d-sat:#6FA8FF;--d-work:#B4C8F5}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--d-hol:#FF9A7E;--d-sat:#6FA8FF;--d-work:#B4C8F5}}
 body{font-weight:500}
 .sub,.row.mv,.mcell.out{opacity:1}
 .row.st-done>span:not(.r),.dli.st-cancelled .dli-n,.dli.st-done .dli-n{opacity:.92}
@@ -718,7 +718,7 @@ body{font-weight:500}
 
 /* ---------- PC：文字・罫線・予定の色をさらに濃く ---------- */
 @media (min-width:721px){
-  .nav,#main,.side{--sub:color-mix(in srgb,var(--fg) 94%,var(--bg));--line:color-mix(in srgb,var(--fg) 42%,var(--bg));--c-work:var(--d-sat)}
+  .nav,#main,.side{--sub:color-mix(in srgb,var(--fg) 94%,var(--bg));--line:color-mix(in srgb,var(--fg) 42%,var(--bg));--c-work:var(--d-work)}
   .nav,#main,.side{font-weight:600}
   .hours{color:var(--fg);font-size:14px}
   .hours,.tg-head button,.tg-all>div:first-child,.mcell .d,.mgrid .wd,.ym,.cal-bar .em{-webkit-text-stroke:.35px currentColor}
