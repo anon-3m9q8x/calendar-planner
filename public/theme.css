@@ -730,5 +730,5 @@ body{font-weight:500}
   .tg .b.k-trv:not(.trv-bad),.row.trv-item>span:first-child,.dli.trv-dli .dli-t{color:#0F3A4C}
   .tg .b.k-gap,.gap-t,.gap-add{color:#1B4D2C}
 }
-/* スマホの年表示：年末でも今日が下のメニューに張り付かず、画面の中ほどに来るよう下に余裕を持たせる */
-@media (max-width:720px){.main:has(#yg){padding-bottom:30vh}}
+/* スマホの年表示：12月の下に空白を作らず、下のメニューのすぐ上で終える */
+@media (max-width:720px){.main:has(#yg){padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}}
