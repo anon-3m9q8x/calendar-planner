@@ -681,7 +681,7 @@ section{margin-bottom:22px}
 }
 
 /* ---------- 文字を濃く：全体を中太に、日付と時刻は太字に ---------- */
-:root{--d-hol:#B02A0C;--d-sat:#1B3C82}
+:root{--today:#C8401F;--d-hol:#B02A0C;--d-sat:#1B3C82}
 :root[data-theme="dark"]{--d-hol:#FF9A7E;--d-sat:#B4C8F5}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--d-hol:#FF9A7E;--d-sat:#B4C8F5}}
 body{font-weight:500}
@@ -699,10 +699,10 @@ body{font-weight:500}
 .nav li button,.bnav button{font-weight:600;color:var(--fg)}
 .bnav button[aria-current="page"],.nav li button[aria-current="page"]{font-weight:700}
 
-/* 年表示：予定のある日は下線、今日は丸で囲む */
+/* 年表示：予定のある日は下線、今日は塗りつぶした丸に白い数字 */
 .ym .has{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
-.ym .today{position:relative;color:var(--d-hol);font-weight:700}
-.ym .today::after{content:"";position:absolute;left:50%;top:50%;width:2em;height:2em;transform:translate(-50%,-50%);border:2px solid var(--accent);border-radius:50%;pointer-events:none}
+.ym .today{position:relative;isolation:isolate;color:#FFF;font-weight:700;text-shadow:none}
+.ym .today::after{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:2em;height:2em;transform:translate(-50%,-50%);background:var(--today);border-radius:50%;pointer-events:none}
 /* PC：12か月を4列×3段で画面いっぱいに */
 @media (min-width:1000px){
   .ygrid{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:14px 36px;padding-top:10px}
