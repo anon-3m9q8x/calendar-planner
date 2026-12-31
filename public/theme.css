@@ -667,7 +667,7 @@ section{margin-bottom:22px}
   .himekuri{gap:14px;margin-bottom:12px}
   .hm-pad{width:86px}.hm-top{padding:11px 4px 4px;font-size:11px}.hm-d{font-size:50px;padding-top:4px}.hm-w{padding:3px 0 8px}
   .hm-now{font-size:28px}
-  .main{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+  .main{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px))}
 }
 /* PC：何も選んでいないときは、右の空の詳細欄を出さず本文を広く使う */
 @media (min-width:1101px){
@@ -676,3 +676,5 @@ section{margin-bottom:22px}
   .app,body.side-off .app{grid-template-columns:200px minmax(0,1fr) 340px}
   body.side-off .app{grid-template-columns:200px minmax(0,1fr) 0}
 }
+/* 日・週は表が画面いっぱいなので、下の余白は要らない */
+@media (min-width:721px){.main:has(#tgs){padding-bottom:10px}}

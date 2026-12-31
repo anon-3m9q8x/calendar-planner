@@ -606,7 +606,7 @@ function vCalendar(){
   const mon=addD(c,-x.getDay()); /* 週の始まりは日曜 */
   if(v==='day'||v==='3day'||v==='week'){
     const days=v==='day'?[c]:v==='3day'?[c,addD(c,1),addD(c,2)]:[0,1,2,3,4,5,6].map(i=>addD(mon,i));
-    title=days.length===1?jd(c):jd(days[0])+' – '+jd(days[days.length-1]); body=grid(days)+(v==='day'?`<div style="margin-top:28px">${todoBox(c,jd(c)+'の TODO')}</div>`:'');
+    title=days.length===1?jd(c):jd(days[0])+' – '+jd(days[days.length-1]); body=grid(days);
   } else if(v==='month'){
     /* 月表示は縦に続けてスクロールする。前後12か月ずつを描き、端に近づいたらスクロールが止まってから描き足す */
     title=x.getFullYear()+'年'+(x.getMonth()+1)+'月';
@@ -787,12 +787,17 @@ function renderNow(anim){
   const keep=$('tgs')?$('tgs').scrollTop:null;
   $('main').innerHTML=`<div class="${anim?'fade':''}">${top}${{today:vToday,calendar:vCalendar,connect:vConnect,stats:vStats,prefs:vPrefs,help:vHelp}[route]()}</div>`;
   $('main').dataset.route=route;
+  fitGrid();
   if($('tgs')) $('tgs').scrollTop=keep!=null&&!anim?keep:6.5*40;
   msRestore();
   $('side').innerHTML=vSide(); document.body.classList.toggle('side-empty',!(sel.list&&!sel.id)&&!find(sel.d,sel.id));
   $('navDay').textContent=pd(TODAY).getDate(); $('main').dataset.month=pd(route==='calendar'?S.cur:TODAY).getMonth()+1;
   $('themeBtn').textContent=themeLabel(); if($('themeBtn2')) $('themeBtn2').textContent=themeLabel(); if($('themeBtn3')) $('themeBtn3').textContent=themeLabel();
 }
+/* 日・週の時間の表を、画面の下（スマホは下のメニューの上）まで伸ばす */
+function fitGrid(){const g=$('tgs'),mn=$('main'); if(!g) return; const r=mn.getBoundingClientRect(), nav=document.querySelector('.bnav'), nt=nav&&nav.offsetHeight?nav.getBoundingClientRect().top:Infinity;
+  const top=g.getBoundingClientRect().top+mn.scrollTop; g.style.height=Math.max(260,Math.min(960,Math.min(r.bottom,nt)-top-10))+'px'}
+addEventListener('resize',fitGrid);
 /* メニューで画面を切り替えたら、その画面の先頭を表示する（描画後のレイアウト変化にも追従） */
 function toTop(){const go=()=>{const mn=$('main');if(mn)mn.scrollTop=0;window.scrollTo(0,0);if(document.scrollingElement)document.scrollingElement.scrollTop=0};go();requestAnimationFrame(go);setTimeout(go,120)}
 function toast(t){$('toastHost').innerHTML=`<div class="toast">${esc(t)}</div>`;clearTimeout(toast.h);toast.h=setTimeout(()=>$('toastHost').innerHTML='',2400)}
