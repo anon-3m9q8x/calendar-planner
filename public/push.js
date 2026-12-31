@@ -71,9 +71,9 @@
     if (st.err) return '<section data-notify-sec>' + App.head('通知', '') + '<p class="note bad">⚠ 通知設定を読み込めませんでした: ' + esc(st.err) + '</p></section>';
     if (!st.cfg) return '';
     var p = st.cfg.prefs, push = !!st.cfg.vapidPublicKey;
-    var num = function (k, l) { return '<label class="row"><span class="lbl">' + l + '</span><span><input type="number" min="0" max="240" inputmode="numeric" data-nf="' + k + '" value="' + esc(String(p[k])) + '" style="width:5em"> 分前</span></label>'; };
+    var num = function (k, l) { return '<label class="row"><span class="lbl">' + l + '</span><span class="nf-n"><input type="number" min="0" max="240" inputmode="numeric" data-nf="' + k + '" value="' + esc(String(p[k])) + '"><span>分前</span></span></label>'; };
     var tm = function (k, l) { return '<label class="row"><span class="lbl">' + l + '</span><input type="time" data-nf="' + k + '" value="' + esc(p[k]) + '"></label>'; };
-    var chk = function (k, l) { return '<label class="row"><span>' + l + '</span><input type="checkbox" data-nf="' + k + '"' + (p[k] ? ' checked' : '') + ' style="width:24px;height:24px"></label>'; };
+    var chk = function (k, l) { return '<label class="row"><span class="lbl">' + l + '</span><input type="checkbox" data-nf="' + k + '"' + (p[k] ? ' checked' : '') + ' style="width:24px;height:24px"></label>'; };
     return '<section data-notify-sec>' + App.head('通知', push ? 'Web Push 利用可' : 'Web Push 未設定（アプリ内通知のみ）') +
       '<p class="note">' + esc(permText()) + '</p>' +
       '<div class="btns"><button class="pill sm fill" data-notify="enable"' + (push && supported ? '' : ' disabled') + '>この端末で受け取る</button><button class="pill sm" data-notify="disable">止める</button><button class="pill sm" data-notify="test">テスト</button></div>' +
