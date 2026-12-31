@@ -767,3 +767,5 @@ body{font-weight:500}
   .main[data-route="prefs"] [data-notify-sec]>.rows input[type=time]::-webkit-calendar-picker-indicator{display:none}
 }}
 @media (min-width:721px){@container (max-width:340px){.main[data-route="prefs"] [data-notify-sec]>.rows{--nf-c:112px;grid-template-columns:minmax(0,1fr)}}}
+/* 黒く反転したボタンの文字に、背景写真用のふち取りを付けない */
+#main .pill:hover{text-shadow:none}

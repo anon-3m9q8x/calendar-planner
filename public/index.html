@@ -553,8 +553,8 @@ function delTodo(id){
 
 /* ---------- screens ---------- */
 const NAV=[['today','今日'],['calendar','カレンダー'],['connect','連携・候補'],['stats','分析'],['prefs','設定'],['help','使い方']];
-/* メニューに出す画面（連携・候補／分析／使い方はメニューから外した） */
-const MENU=['today','calendar','prefs'];
+/* メニューに出す画面（分析／使い方はメニューから外した） */
+const MENU=['today','calendar','connect','prefs'];
 const navBtn=(n,cls)=>`<button class="${cls||''}" data-act="nav" data-r="${n[0]}" ${route===n[0]?'aria-current="page"':''}><span>${n[1]}</span></button>`;
 function navTree(){return NAV.filter(n=>MENU.includes(n[0])).map(n=>`<li>${navBtn(n)}</li>`).join('')}
 const head=(a,b)=>`<div class="sec-h"><span class="em">${a}</span><span class="sub">${b||''}</span></div>`;
@@ -787,7 +787,7 @@ function renderNow(anim){
   const cv=v=>route==='calendar'&&S.view===v?'aria-current="page"':'';
   $('bnav').innerHTML=`<button data-act="nav" data-r="today" ${route==='today'?'aria-current="page"':''}>今日</button><button data-act="nav" data-r="calendar" ${route==='calendar'&&['month','agenda'].includes(S.view)?'aria-current="page"':''}>月</button>`+
     [['day','日'],['week','週'],['year','年']].map(x=>`<button data-act="cview" data-v="${x[0]}" ${cv(x[0])}>${x[1]}</button>`).join('')+
-    `<button data-act="menu" ${route==='prefs'?'aria-current="page"':''}>その他</button>`;
+    `<button data-act="menu" ${route==='prefs'||route==='connect'?'aria-current="page"':''}>その他</button>`;
   const top=`<div class="top"><span class="em">${NAV.find(n=>n[0]===route)[1]}</span></div>`;
   const keep=$('tgs')?$('tgs').scrollTop:null, tds=$('main').dataset.route===route?[...document.querySelectorAll('#main :is(.td-sc,.pf-g,#annivs>.rows)')].map(x=>x.scrollTop):[];
   $('main').innerHTML=`<div class="${anim?'fade':''}">${top}${{today:vToday,calendar:vCalendar,connect:vConnect,stats:vStats,prefs:vPrefs,help:vHelp}[route]()}</div>`;
