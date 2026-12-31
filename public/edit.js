@@ -96,6 +96,12 @@
           '<div class="ed-f"><label for="ed-end">終了</label><input type="time" id="ed-end" value="' + esc(v.open ? '' : v.e) + '" aria-describedby="ed-err-time"' + (v.open ? ' disabled' : '') + '></div>' +
           '</div><label class="ed-chk"><input type="checkbox" id="ed-open" data-ed="open"' + (v.open ? ' checked' : '') + '>終了時刻を決めない</label>' +
           '<div class="bad ed-err" id="ed-err-time" role="alert"></div></div>' +
+        '<div class="ed-f" role="radiogroup" aria-labelledby="ed-mk-cap"><div class="ed-cap" id="ed-mk-cap">印</div><div class="mkpick">' +
+          [['', '', 'なし', '']].concat(Object.keys(App.MK || {}).concat(v.mark && App.MKA && App.MKA[v.mark] && !(App.MK || {})[v.mark] ? [v.mark] : []).map(function (k) { var m = App.MKA[k]; return [k, m[0], m[1], m[2]]; })).map(function (x) {
+            var st = x[3] ? ' style="--mk:' + x[3] + '"' : '';
+            return '<label class="mkb' + (x[0] ? ' mk-' + x[0] : '') + '"' + st + '><input type="radio" name="ed-mark" value="' + x[0] + '"' + (v.mark === x[0] ? ' checked' : '') + '>' +
+              (x[0] ? '<i class="mk mk-' + x[0] + '"' + st + '>' + (App.mkIn ? App.mkIn(x[0]) : esc(x[1])) + '</i>' : '') + '<span>' + esc(x[2]) + '</span></label>';
+          }).join('') + '</div></div>' +
         '<div class="ed-f"><label for="ed-place">場所</label>' +
           '<input type="text" id="ed-place" list="ed-places" value="' + esc(v.p) + '" autocomplete="off" placeholder="例：本社"></div>' +
         /* 移動：行き・帰りそれぞれの出発場所と時間帯（どれも任意） */
@@ -112,12 +118,6 @@
         '</fieldset>' +
         '<datalist id="ed-places">' + (App.PLACES || []).map(function (p) { return '<option value="' + esc(p) + '"></option>'; }).join('') + '</datalist>' +
         (v.gp ? '<div class="ed-f"><label for="ed-gp">一覧での表示</label><select id="ed-gp"><option value="1" selected>空き時間の予定（空き時間○分：予定○○）</option><option value="0">ふつうの予定</option></select></div>' : '') +
-        '<div class="ed-f" role="radiogroup" aria-labelledby="ed-mk-cap"><div class="ed-cap" id="ed-mk-cap">印</div><div class="mkpick">' +
-          [['', '', 'なし', '']].concat(Object.keys(App.MK || {}).concat(v.mark && App.MKA && App.MKA[v.mark] && !(App.MK || {})[v.mark] ? [v.mark] : []).map(function (k) { var m = App.MKA[k]; return [k, m[0], m[1], m[2]]; })).map(function (x) {
-            var st = x[3] ? ' style="--mk:' + x[3] + '"' : '';
-            return '<label class="mkb' + (x[0] ? ' mk-' + x[0] : '') + '"' + st + '><input type="radio" name="ed-mark" value="' + x[0] + '"' + (v.mark === x[0] ? ' checked' : '') + '>' +
-              (x[0] ? '<i class="mk mk-' + x[0] + '"' + st + '>' + (App.mkIn ? App.mkIn(x[0]) : esc(x[1])) + '</i>' : '') + '<span>' + esc(x[2]) + '</span></label>';
-          }).join('') + '</div></div>' +
         '<div class="ed-f"><label for="ed-url">URL</label>' +
           '<input type="url" id="ed-url" inputmode="url" value="' + esc(v.url) + '" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://" aria-describedby="ed-err-url">' +
           '<div class="bad ed-err" id="ed-err-url" role="alert"></div></div>' +

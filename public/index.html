@@ -727,10 +727,11 @@ function vSide(){
   const ta=tw?`<div class="trv-alert" role="alert"><b>▲ 移動時間が重なっています</b><ul>${tw.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`:'';
   return `<div class="phead"><h2>${esc(e.t)}</h2>${x}</div>${pc}${ta}
   ${okUrl(e.url)?`<a class="pill fill urlgo" href="${esc(e.url)}" target="_blank" rel="noopener noreferrer">サイトを開く ↗</a>`:''}
-  <section><dl class="kv"><dt>日時</dt><dd>${jd(sel.d)} ${tlab(e)}</dd><dt>場所</dt><dd>${esc(e.p||'—')}</dd>${(()=>{const wb=tws.find(w=>w.k==='b'),wa=tws.find(w=>w.k==='a'),tm=w=>w?`<span class="kv-tm">${f(w.s)}〜${f(w.e)}（${dur(w.e-w.s)}）</span>`:'';
+  <section><dl class="kv"><dt>日時</dt><dd>${jd(sel.d)} ${tlab(e)}</dd>
+  <dt>印</dt><dd><span class="mkpick" role="group" aria-label="印">${Object.keys(MK).concat(e.mark&&MKA[e.mark]&&!MK[e.mark]?[e.mark]:[]).map(k=>`<button class="mkb mk-${k}" style="--mk:${MKA[k][2]}" data-act="mark" data-k="${k}" aria-pressed="${e.mark===k}" title="${esc(MKA[k][1])}"><i class="mk mk-${k}" style="--mk:${MKA[k][2]}">${mkIn(k)}</i><span>${esc(MKA[k][1])}</span></button>`).join('')}</span></dd>
+  <dt>場所</dt><dd>${esc(e.p||'—')}</dd>${(()=>{const wb=tws.find(w=>w.k==='b'),wa=tws.find(w=>w.k==='a'),tm=w=>w?`<span class="kv-tm">${f(w.s)}〜${f(w.e)}（${dur(w.e-w.s)}）</span>`:'';
     return (e.fp||wb?`<dt>行き</dt><dd>${e.fp?`${esc(e.fp)} → ${esc(e.p||'予定の場所')}`:''}${e.fp&&wb?'<br>':''}${tm(wb)}</dd>`:'')+
       (e.rfp||wa?`<dt>帰り</dt><dd>${e.rfp||wa?`${esc(e.rfp||e.p||'予定の場所')} から`:''}${wa?'<br>':''}${tm(wa)}</dd>`:'')})()}
-  <dt>印</dt><dd><span class="mkpick" role="group" aria-label="印">${Object.keys(MK).concat(e.mark&&MKA[e.mark]&&!MK[e.mark]?[e.mark]:[]).map(k=>`<button class="mkb mk-${k}" style="--mk:${MKA[k][2]}" data-act="mark" data-k="${k}" aria-pressed="${e.mark===k}" title="${esc(MKA[k][1])}"><i class="mk mk-${k}" style="--mk:${MKA[k][2]}">${mkIn(k)}</i><span>${esc(MKA[k][1])}</span></button>`).join('')}</span></dd>
   ${e.st==='cancelled'||e.st==='postponed'?`<dt>状態</dt><dd>${ST[e.st]} <button class="pill sm" data-act="stback">元に戻す</button></dd>`:''}${rule?`<dt>繰り返し</dt><dd>毎週 ${rule.days.map(x=>WD[x]).join('・')}${rule.until?'（'+jd(rule.until)+'まで）':''}</dd>`:''}</dl><div class="btns" style="margin-top:14px"><button class="pill sm" data-act="edit">編集</button><button class="pill sm" data-act="dup">複製</button></div>${tv}</section>`;
 }
 function legsHtml(p){
