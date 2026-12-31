@@ -1,4 +1,4 @@
-/* オフライン中の変更の保存と再送（IndexedDB）＋ 設定画面の「Google アカウント」セクション。
+/* オフライン中の変更の保存と再送（IndexedDB）＋ 設定画面の「パスキー」、メニューの「Google アカウント」。
    window.OfflineQ を公開する。index.html の send()/startApp()/doLogout() から使う。 */
 (function () {
   'use strict';
@@ -113,16 +113,18 @@
   };
   addEventListener('online', function () { setTimeout(drain, 300); });
 
-  /* ---------- 設定：Google アカウント ---------- */
+  /* ---------- メニュー：Google アカウント ---------- */
   var G = null, gLoading = false;
   function loadG() {
     if (gLoading) return; gLoading = true;
     Api.get('/auth/google/status', { noAuthRedirect: true }).then(function (s) { G = s; }, function (e) { G = { error: e.message }; })
-      .then(function () { gLoading = false; if (window.App && App.route === 'prefs') App.render(); });
+      .then(function () { gLoading = false; drawG(); });
   }
-  /* 設定の「アカウント」欄に入る行（Google アカウントの連携状態）。欄の見出しは index.html 側 */
-  if (window.App && App.ext) App.ext.gAcct = (function () {
+  function drawG() { document.querySelectorAll('[data-gacct-box]').forEach(function (x) { x.innerHTML = App.ext.gAcct(); }); }
+  /* メニューに入る行（Google アカウントの連携状態）。枠 data-gacct-box は index.html 側。開いたとき（open）は、前回失敗していれば読み直す */
+  if (window.App && App.ext) App.ext.gAcct = (function (open) {
     var esc = App.util.esc, body;
+    if (open && G && G.error) G = null;
     if (!G) { loadG(); body = '<p class="sub">確認しています…</p>'; }
     else if (G.error) body = '<p class="bad">✕ ' + esc(G.error) + '</p>';
     else if (!G.enabled) body = '<p class="sub">— Google ログインはサーバーで未設定です（GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET）。</p>';
@@ -172,7 +174,7 @@
     if (a === 'link') { if (offline()) return toast('オフラインのため連携できません'); location.href = '/api/v1/pub/google/start?mode=link'; }
     else if (a === 'unlink') {
       if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'もう一度押すと解除'; return; }
-      Api.del('/auth/google/link').then(function () { toast('Google アカウントの連携を解除しました'); G = null; App.render(); }, function (e) { toast(e.message); });
+      Api.del('/auth/google/link').then(function () { toast('Google アカウントの連携を解除しました'); G = null; drawG(); }, function (e) { toast(e.message); });
     }
   });
 })();

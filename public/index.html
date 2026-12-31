@@ -218,6 +218,7 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:10
     <div class="foot">
       <button class="pill fill" data-act="add" style="justify-content:center">＋ 予定を追加</button>
       <button class="sub" data-act="theme" id="themeBtn" style="min-height:36px"></button>
+      <button class="sub" data-act="gacct" style="min-height:36px">Google アカウント</button>
       <button class="sub" data-act="logout" style="min-height:36px">ログアウト</button>
     </div>
   </nav>
@@ -676,9 +677,10 @@ function vStats(){
   return `<p class="stmt">カテゴリ別の時間や達成率などの分析。<span class="sub">この機能は Phase 3/4 で実装します。</span></p>`;
 }
 function vHelp(){return App.ext.help?App.ext.help():'<p class="stmt">説明を読み込めませんでした。</p>'}
+/* Google アカウントの連携状態（offline.js）。読み込みや解除のあとは offline.js がこの枠の中だけ描き直す */
+const gBox=()=>`<div data-gacct-box>${App.ext.gAcct?App.ext.gAcct(true):''}</div>`;
 function vPrefs(){
-  /* アカウント：Google アカウントの連携（offline.js）とログアウトをひとつにまとめる */
-  const gacct=(()=>{try{return App.ext.gAcct?App.ext.gAcct():''}catch(e){console.error(e);return ''}})();
+  /* Google アカウントとログアウトはメニュー（PCは左下、スマホは「その他」）にある */
   const pkacct=(()=>{try{return App.ext.pkAcct?App.ext.pkAcct():''}catch(e){console.error(e);return ''}})();
   return `
 
@@ -696,7 +698,7 @@ function vPrefs(){
     <div class="btns" style="margin-top:10px"><button class="pill sm fill" data-act="avadd" data-d="${TODAY}">＋ 記念日を追加</button></div></section>
 
   ${App.ext.prefs.map(fn=>{try{return fn()}catch(e){console.error(e);return ''}}).join('')}
-  <section>${head('アカウント','')}<div class="rows">${pkacct}${gacct}<div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span>この端末からログアウト</span><button class="pill sm" data-act="logout">ログアウト</button></div></div></section>`;
+  <section>${head('パスキー','')}<div class="rows">${pkacct}</div></section>`;
 }
 
 /* ---------- detail pane ---------- */
@@ -904,7 +906,8 @@ document.addEventListener('click',ev=>{
   else if(a==='add')addSheet();
   else if(a==='parse')parse();
   else if(a==='addok'){if(!addEvent(Object.assign({d:d.d},draft)))return;closeAll();S.cur=d.d;S.view='day';route='calendar';render(true);toast('予定を追加しました')}
-  else if(a==='menu')sheet(`<div class="phead"><h2>その他</h2><button class="pill sm" data-act="close">閉じる</button></div><div class="rows"><button class="row" style="grid-template-columns:1fr auto;min-height:44px" data-act="theme" aria-label="テーマを切り替える"><span id="themeBtn3">${themeLabel()}</span><span class="sub">切り替え</span></button>${NAV.filter(n=>MENU.slice(2).includes(n[0])).map(n=>`<button class="row" style="grid-template-columns:1fr;min-height:44px" data-act="nav" data-r="${n[0]}"><span>${n[1]}</span></button>`).join('')}<button class="row" style="grid-template-columns:1fr;min-height:44px" data-act="logout"><span>ログアウト</span></button></div>`);
+  else if(a==='menu')sheet(`<div class="phead"><h2>その他</h2><button class="pill sm" data-act="close">閉じる</button></div><div class="rows"><button class="row" style="grid-template-columns:1fr auto;min-height:44px" data-act="theme" aria-label="テーマを切り替える"><span id="themeBtn3">${themeLabel()}</span><span class="sub">切り替え</span></button>${NAV.filter(n=>MENU.slice(2).includes(n[0])).map(n=>`<button class="row" style="grid-template-columns:1fr;min-height:44px" data-act="nav" data-r="${n[0]}"><span>${n[1]}</span></button>`).join('')}${gBox()}<button class="row" style="grid-template-columns:1fr;min-height:44px" data-act="logout"><span>ログアウト</span></button></div>`);
+  else if(a==='gacct')sheet(`<div class="phead"><h2>Google アカウント</h2><button class="pill sm" data-act="close">閉じる</button></div><div class="rows">${gBox()}</div>`);
   else if(a==='help'){if(App.ext.helpSheet)App.ext.helpSheet(d.r)}
   else if(a==='dtdel'){delTodo(d.id)}
   else if(a==='mapnext'){const nx=blocks(TODAY).find(b=>b.k==='move'&&b.s>NOW);if(!nx){toast('この後の移動はありません');return}sel={d:TODAY,id:nx.to};render();openSide()}
